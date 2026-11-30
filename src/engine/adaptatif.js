@@ -61,7 +61,7 @@ export function appliquerReponse(fiche, statut) {
 /**
  * Difficulté à utiliser pour la prochaine question.
  * @param {object} fiche fiche de maîtrise
- * @param {{ mode: 'aventure'|'revision'|'entrainement'|'test-blanc', difficulteBase?: number }} contexte
+ * @param {{ mode: 'aventure'|'exercice'|'entrainement'|'test-blanc', difficulteBase?: number }} contexte
  */
 export function difficultePour(fiche, contexte) {
   const { mode, difficulteBase } = contexte
@@ -78,7 +78,7 @@ export function difficultePour(fiche, contexte) {
     return borner(base + ecart)
   }
 
-  // Révision et devoir « Entraînement » : la difficulté suit le niveau de maîtrise.
+  // Exercice et devoir « Entraînement » : la difficulté suit le niveau de maîtrise.
   return borner(fiche.niveau)
 }
 

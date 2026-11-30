@@ -198,6 +198,68 @@ export function Jouer({ taille = 26 }) {
   )
 }
 
+/** Petit livre : ouvre les fiches d'exercices à imprimer. */
+export function Livre({ taille = 28 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 32 32" aria-hidden="true">
+      {/* Les deux pages ouvertes, posées sur la reliure centrale */}
+      <path
+        d="M16 8 Q10 4.5 4 6 V25 Q10 23.5 16 27 Z"
+        fill="#FFF8EC"
+        stroke="#3A2E39"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16 8 Q22 4.5 28 6 V25 Q22 23.5 16 27 Z"
+        fill="#FFFFFF"
+        stroke="#3A2E39"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path d="M16 8 V27" stroke="#3A2E39" strokeWidth="2.2" />
+      {/* Quelques lignes d'écriture */}
+      <path
+        d="M7.5 11 h5.5 M7.5 15 h5.5 M7.5 19 h5.5 M19 11 h5.5 M19 15 h5.5 M19 19 h5.5"
+        stroke="#BBA8EA"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+/** Imprimante : lance l'impression d'une fiche. */
+export function Imprimante({ taille = 24 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 9 V3.5 h10 V9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+      <rect x="3" y="9" width="18" height="8" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path d="M7 14 h10 v6.5 H7 Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** Flèche vers le bas sur un plateau : télécharger en PDF. */
+export function Telecharger({ taille = 24 }) {
+  return (
+    <svg
+      width={taille}
+      height={taille}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3.5 V14 M7.5 10 L12 14.5 L16.5 10" />
+      <path d="M4 17.5 V19.5 a1 1 0 0 0 1 1 h14 a1 1 0 0 0 1 -1 V17.5" />
+    </svg>
+  )
+}
+
 export function Etoile({ taille = 26, pleine = true }) {
   const points = []
   for (let i = 0; i < 10; i += 1) {
@@ -243,7 +305,7 @@ export function TuileAventure({ taille = 72 }) {
   )
 }
 
-export function TuileRevision({ taille = 72 }) {
+export function TuileExercice({ taille = 72 }) {
   return (
     <svg width={taille} height={taille} viewBox="0 0 64 64" aria-hidden="true">
       <rect

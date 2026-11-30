@@ -16,7 +16,7 @@ export default function Resultat() {
 
   const { medaille, score, scoreMax, ratio, piecesTotales, contexte, mode, parCompetence, premierCoup, total } =
     resultat
-  const reussi = Boolean(medaille) || mode === 'revision'
+  const reussi = Boolean(medaille) || mode === 'exercice'
 
   // Le château fini ouvre le monde suivant ; sinon on revient à la carte.
   const estAventure = mode === 'aventure'
@@ -44,8 +44,8 @@ export default function Resultat() {
               ? contexte.estChateau
                 ? `${contexte.nomMonde} · Château`
                 : `${contexte.nomMonde} · Niveau ${contexte.numeroNiveau}`
-              : mode === 'revision'
-                ? 'Révision'
+              : mode === 'exercice'
+                ? 'Exercice'
                 : contexte.titre}
           </div>
           <h1 className="text-[34px] font-black leading-tight">{titre}</h1>
@@ -64,7 +64,7 @@ export default function Resultat() {
               <div className="mt-1 text-[17px] font-black">{NOMS_MEDAILLES[medaille]}</div>
             </motion.div>
           ) : (
-            mode !== 'revision' && (
+            mode !== 'exercice' && (
               <div className="text-center">
                 <Medaille type="bronze" taille={88} />
                 <div className="mt-1 text-[15px] font-extrabold text-doux">Pas encore de médaille</div>
@@ -75,7 +75,7 @@ export default function Resultat() {
         </div>
 
         {/* La jauge se remplit */}
-        {mode !== 'revision' && (
+        {mode !== 'exercice' && (
           <div className="carte flex flex-col gap-2.5 p-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[26px] font-black leading-none">
@@ -173,7 +173,7 @@ export default function Resultat() {
               className="bouton bouton-secondaire w-full"
               onClick={() => {
                 if (estAventure) jouerNiveau(contexte.idMonde, contexte.numeroNiveau)
-                else if (mode === 'revision') useStore.getState().demarrerRevision(null)
+                else if (mode === 'exercice') useStore.getState().demarrerExercice(null)
                 else useStore.getState().demarrerDevoir(contexte.idDevoir, mode)
               }}
             >
@@ -183,7 +183,7 @@ export default function Resultat() {
             <button
               type="button"
               className={`bouton w-full ${peutContinuer ? 'bouton-secondaire' : 'bouton-principal'}`}
-              onClick={() => aller(estAventure ? 'aventure' : mode === 'revision' ? 'accueil' : 'devoir')}
+              onClick={() => aller(estAventure ? 'aventure' : mode === 'exercice' ? 'accueil' : 'devoir')}
             >
               Continuer
             </button>

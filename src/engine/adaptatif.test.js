@@ -79,15 +79,15 @@ describe('difficultePour', () => {
     expect(difficultePour(fiche(2), { mode: 'aventure', difficulteBase: 2 })).toBe(2)
   })
 
-  it('révision et entraînement : suit entièrement la maîtrise', () => {
-    expect(difficultePour(fiche(4), { mode: 'revision' })).toBe(4)
+  it('exercice et entraînement : suit entièrement la maîtrise', () => {
+    expect(difficultePour(fiche(4), { mode: 'exercice' })).toBe(4)
     expect(difficultePour(fiche(2), { mode: 'entrainement' })).toBe(2)
   })
 
   it('reste toujours entre 1 et 5', () => {
     for (let niveau = 1; niveau <= 5; niveau += 1) {
       for (let base = 1; base <= 5; base += 1) {
-        for (const mode of ['aventure', 'revision', 'entrainement', 'test-blanc']) {
+        for (const mode of ['aventure', 'exercice', 'entrainement', 'test-blanc']) {
           const d = difficultePour(fiche(niveau), { mode, difficulteBase: base })
           expect(d).toBeGreaterThanOrEqual(1)
           expect(d).toBeLessThanOrEqual(5)

@@ -19,6 +19,14 @@ depuis, et ces changements priment sur le cahier des charges.
   (étoiles gagnées / étoiles possibles) avec un message d'encouragement.
   Les étoiles affichent le **meilleur niveau atteint** et ne baissent jamais ; la baisse de difficulté
   reste invisible. Le parent voit le niveau réel dans Paramètres.
+- **« Révision » s'appelle maintenant « Exercice »** : écran `src/screens/Exercice.jsx`, clé d'écran
+  `exercice`, mode de session `'exercice'`, `LONGUEURS.questionsExercice`, action `demarrerExercice`.
+- **Fiches d'exercices à imprimer** : devant chaque sujet de l'écran Exercice, une icône de petit livre
+  ouvre les fiches de ce sujet (plusieurs pages, feuilletables), avec « Télécharger en PDF » et
+  « Imprimer ». Le contenu vit dans `src/data/fiches.json` (une entrée par compétence, pages figées, pas
+  de tirage aléatoire) ; `src/data/fiches.js` l'expose et `src/utils/impressionFiches.js` fabrique la
+  page A4. PDF et impression passent par la fenêtre d'impression du navigateur, qui propose les deux :
+  aucune bibliothèque PDF embarquée, l'app reste légère et hors ligne.
 - **Paramètres** : bouton « + Ajouter un test ou un devoir ».
 - **Icônes** : SVG plats (dans `src/assets/svg/`) à la place des emojis du cahier des charges.
 

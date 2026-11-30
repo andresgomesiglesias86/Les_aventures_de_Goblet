@@ -172,9 +172,9 @@ describe('difficulté adaptative', () => {
   })
 })
 
-describe('révision', () => {
+describe('exercice', () => {
   it('10 questions, des pièces, pas de médaille', () => {
-    useStore.getState().demarrerRevision(['bonds-5'])
+    useStore.getState().demarrerExercice(['bonds-5'])
     expect(useStore.getState().session.nombreQuestions).toBe(10)
     jouerToutJuste()
     const r = useStore.getState().resultatSession

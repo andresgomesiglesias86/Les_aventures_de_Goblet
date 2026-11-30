@@ -144,8 +144,8 @@ describe('bilan', () => {
     expect(b.parCompetence.addition.posees).toBe(3)
   })
 
-  it('la révision ne donne pas de médaille', () => {
-    let s = creerSession({ mode: 'revision', nombreQuestions: 2 })
+  it('l’exercice ne donne pas de médaille', () => {
+    let s = creerSession({ mode: 'exercice', nombreQuestions: 2 })
     s = avancer(repondre(s, Q(42), 42).session)
     s = avancer(repondre(s, Q(42), 42).session)
     expect(bilan(s).medaille).toBe(null)

@@ -1,7 +1,7 @@
 import { useStore, MATIERES, compterMedailles, devoirsTries } from '../state/store.js'
 import Globlet from '../components/Globlet.jsx'
 import { Page, CompteurPieces, CompteurMedailles, Bulle, Tuile, Legende } from '../components/Ui.jsx'
-import { Parametres, TuileAventure, TuileRevision, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
+import { Parametres, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
 
 export default function Accueil() {
   const donnees = useStore((e) => e.donnees)
@@ -72,11 +72,13 @@ export default function Accueil() {
       {/* Sélecteur de matière */}
       <div className="flex flex-col gap-2">
         <Legende>Matière</Legende>
-        <div className="flex gap-2">
+        {/* Quatre matières : en grille, elles restent lisibles sur un écran de 390 px. */}
+        <div className="grid grid-cols-2 gap-2">
           {[
             { id: 'maths', nom: 'Maths' },
             { id: 'francais', nom: 'Français' },
             { id: 'allemand', nom: 'Allemand' },
+            { id: 'autre', nom: 'Autre' },
           ].map((m) => {
             const disponible = Boolean(MATIERES[m.id])
             const active = matiereActive === m.id
@@ -87,7 +89,7 @@ export default function Accueil() {
                 disabled={!disponible}
                 aria-pressed={active}
                 onClick={() => choisirMatiere(m.id)}
-                className={`flex-1 rounded-full text-[19px] font-black leading-none ${
+                className={`rounded-full text-[19px] font-black leading-none ${
                   active
                     ? 'bg-encre text-white'
                     : disponible
@@ -123,11 +125,11 @@ export default function Accueil() {
           onClick={() => aller('aventure')}
         />
         <Tuile
-          icone={<TuileRevision />}
-          libelle="Révision"
+          icone={<TuileExercice />}
+          libelle="Exercice"
           fond="#DCCFF7"
           ombre="#BBA8EA"
-          onClick={() => aller('revision')}
+          onClick={() => aller('exercice')}
         />
         <Tuile
           icone={<TuileDevoir />}
@@ -137,7 +139,17 @@ export default function Accueil() {
           badge={badgeDevoir}
           onClick={() => aller('devoir')}
         />
-        <Tuile icone={<TuileClasse />} libelle="Classe" fond="#FFE49A" ombre="#F0CB63" onClick={() => aller('classe')} />
+        {/* Classe en pause, comme l'aventure : la boutique attend que les pièces
+            aient une source régulière. */}
+        <Tuile
+          icone={<TuileClasse />}
+          libelle="Classe"
+          fond="#FFE49A"
+          ombre="#F0CB63"
+          desactivee
+          mention="bientôt"
+          onClick={() => aller('classe')}
+        />
       </div>
 
       {donnees.dernierExport && (

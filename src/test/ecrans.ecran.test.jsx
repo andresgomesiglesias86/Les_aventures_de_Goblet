@@ -63,27 +63,30 @@ describe('Accueil', () => {
     render(<App />)
     expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
     expect(screen.getByRole('button', { name: /Aventure/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Révision' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Exercice' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Devoir/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Classe' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Classe/ })).toBeTruthy()
     expect(screen.getByLabelText('0 pièces')).toBeTruthy()
   })
 
-  it('l’aventure est grisée et ne s’ouvre pas', async () => {
+  it('l’aventure et la classe sont grisées et ne s’ouvrent pas', async () => {
     const u = userEvent.setup()
     render(<App />)
-    const tuile = screen.getByRole('button', { name: /Aventure/ })
-    expect(tuile.hasAttribute('disabled')).toBe(true)
-    await u.click(tuile)
-    // On reste sur l'accueil.
-    expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
+    for (const nom of [/Aventure/, /Classe/]) {
+      const tuile = screen.getByRole('button', { name: nom })
+      expect(tuile.hasAttribute('disabled')).toBe(true)
+      await u.click(tuile)
+      // On reste sur l'accueil.
+      expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
+    }
   })
 
   it('n’active que la matière Maths', () => {
     render(<App />)
     expect(screen.getByRole('button', { name: 'Maths' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: /Français/ }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByRole('button', { name: /Allemand/ }).hasAttribute('disabled')).toBe(true)
+    for (const nom of [/Français/, /Allemand/, /Autre/]) {
+      expect(screen.getByRole('button', { name: nom }).hasAttribute('disabled')).toBe(true)
+    }
   })
 
   it('montre le compte à rebours du prochain devoir', () => {
@@ -96,10 +99,11 @@ describe('Accueil', () => {
 
 describe('navigation', () => {
   it('ouvre chaque écran depuis l’accueil et revient', async () => {
-    // L'aventure est grisée pour l'instant : elle n'est plus dans ce parcours.
+    // L'aventure et la classe sont grisées : seuls Exercice et Devoir s'ouvrent.
     for (const [bouton, attendu] of [
-      ['Révision', /Qu’est-ce qu’on révise/],
-      ['Classe', /Ma classe/],
+      [/^Exercice/, /Qu’est-ce qu’on travaille/],
+      // La tuile Devoir porte son compte à rebours en tête de nom (« J-4 Devoir »).
+      [/Devoir$/, /Mes devoirs/],
     ]) {
       const u = userEvent.setup()
       render(<App />)
@@ -251,12 +255,12 @@ describe('Question', () => {
     expect(screen.getAllByText(/Médaille de bronze/)).toHaveLength(1)
   })
 
-  it('ne fête pas de médaille pendant une révision', async () => {
-    useStore.getState().demarrerRevision(['bonds-5'])
+  it('ne fête pas de médaille pendant un exercice', async () => {
+    useStore.getState().demarrerExercice(['bonds-5'])
     render(<App />)
     vi.useFakeTimers()
 
-    // La révision ne donne pas de médaille : aucun palier ne doit être fêté.
+    // L’exercice ne donne pas de médaille : aucun palier ne doit être fêté.
     await act(async () => {
       useStore.setState((e) => ({
         session: { ...e.session, score: scoreMaximum(e.session.nombreQuestions) },
@@ -330,7 +334,7 @@ describe('tous les types de saisie se rendent', () => {
   for (const [saisie, competence] of Object.entries(parSaisie)) {
     it(`saisie « ${saisie} »`, () => {
       useStore.getState().demarrerSession({
-        mode: 'revision',
+        mode: 'exercice',
         competences: [competence],
         nombreQuestions: 10,
       })
@@ -418,8 +422,9 @@ describe('Devoir', () => {
 describe('Classe, Boutique et Mes objets', () => {
   it('la classe mène à la boutique et aux objets', async () => {
     const u = userEvent.setup()
+    // La tuile de l'accueil est grisée : on ouvre l'écran par le store.
+    useStore.setState({ ecran: 'classe' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Classe' }))
     await u.click(screen.getByRole('button', { name: 'Boutique' }))
     expect(screen.getAllByText('Boutique').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Chapeaux' })).toBeTruthy()
@@ -598,14 +603,41 @@ describe('Paramètres', () => {
   })
 })
 
-describe('Révision', () => {
+describe('Exercice', () => {
+  it('explique les deux gestes de l’écran', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    expect(screen.getByText(/Qu’est-ce qu’on travaille/)).toBeTruthy()
+    expect(screen.getByText(/Touche un sujet pour le choisir/)).toBeTruthy()
+    expect(screen.getByText(/pour imprimer des exercices/)).toBeTruthy()
+  })
+
   it('permet de choisir les compétences et lance 10 questions', async () => {
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Révision' }))
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
     expect(screen.getByRole('button', { name: /Tout mélanger/ })).toBeTruthy()
-    await u.click(screen.getByRole('button', { name: /Compter de 5 en 5/ }))
+    // Chaque sujet a deux boutons : le livre des fiches et le sujet lui-même.
+    await u.click(screen.getByRole('button', { name: /^Compter de 5 en 5/ }))
     await u.click(screen.getByRole('button', { name: /C’est parti/ }))
     expect(screen.getByText(/Question 1 sur 10/)).toBeTruthy()
+  })
+
+  it('ouvre les fiches d’un sujet, avec les boutons PDF et impression', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
+
+    expect(screen.getByText(/Fiches — Compter de 5 en 5/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Télécharger en PDF/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Imprimer cette fiche/ })).toBeTruthy()
+    // La première fiche de « de 5 en 5 » s'affiche avec sa consigne et ses exercices.
+    expect(screen.getByText('Avance de cinq en cinq.')).toBeTruthy()
+    expect(screen.getByText('Complète les suites de 5 en 5.')).toBeTruthy()
+
+    await u.click(screen.getByRole('button', { name: 'Fermer les fiches' }))
+    expect(screen.queryByText(/Fiches — Compter de 5 en 5/)).toBe(null)
   })
 })

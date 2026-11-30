@@ -32,7 +32,7 @@ export const useStore = create((set, get) => ({
   },
 
   // ───────────────────────── Navigation ─────────────────────────
-  ecran: 'accueil', // accueil | aventure | question | resultat | devoir | classe | boutique | objets | parametres | revision
+  ecran: 'accueil', // accueil | aventure | question | resultat | devoir | classe | boutique | objets | parametres | exercice
   matiereActive: 'maths',
   mondeActif: 0, // index dans MATIERES[matiere].mondes
   devoirActif: null, // id du devoir sélectionné
@@ -62,7 +62,7 @@ export const useStore = create((set, get) => ({
   /**
    * Démarre une session.
    * @param {object} config
-   * @param {'aventure'|'revision'|'entrainement'|'test-blanc'} config.mode
+   * @param {'aventure'|'exercice'|'entrainement'|'test-blanc'} config.mode
    * @param {string[]} config.competences compétences piochées
    * @param {number} config.nombreQuestions
    * @param {number} [config.difficulteBase] pour l'aventure et le test blanc
@@ -267,9 +267,9 @@ export const useStore = create((set, get) => ({
     })
   },
 
-  // ───────────────────────── Révision ─────────────────────────
+  // ───────────────────────── Exercice ─────────────────────────
 
-  demarrerRevision(competencesChoisies) {
+  demarrerExercice(competencesChoisies) {
     const { matiereActive } = get()
     const matiere = MATIERES[matiereActive]
     const competences =
@@ -278,10 +278,10 @@ export const useStore = create((set, get) => ({
         : matiere.listeCompetences.map((c) => c.id)
 
     get().demarrerSession({
-      mode: 'revision',
+      mode: 'exercice',
       competences: melangerListe(competences),
-      nombreQuestions: LONGUEURS.questionsRevision,
-      contexte: { titre: 'Révision' },
+      nombreQuestions: LONGUEURS.questionsExercice,
+      contexte: { titre: 'Exercice' },
     })
   },
 
@@ -463,7 +463,7 @@ export function devoirsTries(donnees, aujourdhui = new Date()) {
 
 /**
  * Les compétences réellement au programme : celles qui apparaissent dans au
- * moins un devoir ou test. C'est ce que la révision propose, pour que l'enfant
+ * moins un devoir ou test. C'est ce que l'écran Exercice propose, pour que l'enfant
  * ne s'entraîne pas sur des sujets qu'elle n'a pas encore vus en classe.
  * Sans aucun devoir enregistré, on retombe sur tout le catalogue.
  */

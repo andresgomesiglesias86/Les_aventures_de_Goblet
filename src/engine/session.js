@@ -6,7 +6,7 @@ import { SCORE, pointsReponse, piecesReponse, scoreMaximum, medaillePour } from 
 /**
  * Crée une session.
  * @param {object} config
- * @param {'aventure'|'revision'|'entrainement'|'test-blanc'} config.mode
+ * @param {'aventure'|'exercice'|'entrainement'|'test-blanc'} config.mode
  * @param {number} config.nombreQuestions
  * @param {object} [config.contexte] { monde, niveau, devoirId… } pour l'enregistrement du résultat
  */
@@ -125,7 +125,7 @@ export function verifier(question, reponseDonnee) {
 /** Bilan de fin de session. */
 export function bilan(session) {
   const max = scoreMaximum(session.nombreQuestions)
-  const medaille = session.mode === 'revision' ? null : medaillePour(session.score, session.nombreQuestions)
+  const medaille = session.mode === 'exercice' ? null : medaillePour(session.score, session.nombreQuestions)
   const parCompetence = {}
 
   for (const entree of session.historique) {

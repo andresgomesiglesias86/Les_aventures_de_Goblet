@@ -78,7 +78,7 @@ export default function Question() {
   // Franchissement d'un palier de médaille, pendant la partie : on le fête
   // tout de suite au lieu d'attendre l'écran de fin.
   useEffect(() => {
-    if (!session || session.mode === 'revision') return
+    if (!session || session.mode === 'exercice') return
     const atteint = palierAtteint(session.score / scoreMaximum(session.nombreQuestions))
 
     // Au premier rendu on mémorise sans fêter : reprendre une partie en cours
@@ -178,8 +178,8 @@ export default function Question() {
           </div>
         </header>
 
-        {/* Jauge de score, sauf en révision (pas de médaille) */}
-        {session.mode !== 'revision' && <JaugeScore ratio={session.score / max} seuils={MEDAILLES} />}
+        {/* Jauge de score, sauf en exercice (pas de médaille) */}
+        {session.mode !== 'exercice' && <JaugeScore ratio={session.score / max} seuils={MEDAILLES} />}
 
         {/* L'énoncé */}
         <div
