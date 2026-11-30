@@ -84,6 +84,35 @@ export function Etoiles({ nombre, taille = 22, total = 5 }) {
  * Jauge de score avec les trois repères de médaille.
  * `ratio` : 0 à 1.
  */
+/**
+ * Dégradé de la jauge : corail avant le bronze, puis la couleur de chaque
+ * médaille jusqu'au palier suivant. Les bornes sont exprimées en pourcentage
+ * de la largeur TOTALE de la jauge (`backgroundSize` est figé plus bas), pour
+ * que les couleurs restent alignées sur les médailles quand la barre grandit.
+ */
+/**
+ * Largeur du calque coloré, exprimée en % de la fenêtre qui le découvre.
+ * La fenêtre fait `pourcent` % du rail ; pour que le calque couvre le rail
+ * entier, il lui faut 100 / pourcent fois cette largeur.
+ */
+function largeurRelative(pourcent) {
+  if (pourcent <= 0) return 100
+  return (100 / pourcent) * 100
+}
+
+function degradeMedailles(seuils) {
+  const bronze = seuils.bronze * 100
+  const argent = seuils.argent * 100
+  const or = seuils.or * 100
+  return (
+    'linear-gradient(90deg,' +
+    ` #F2655F 0%, #F2655F ${bronze}%,` +
+    ` #D68A4F ${bronze}%, #D68A4F ${argent}%,` +
+    ` #C9D1D9 ${argent}%, #C9D1D9 ${or}%,` +
+    ` #F2B632 ${or}%, #F2B632 100%)`
+  )
+}
+
 export function JaugeScore({ ratio, seuils = { bronze: 0.4, argent: 0.65, or: 0.85 }, anime = false }) {
   const borne = Math.max(0, Math.min(1, ratio))
   const pourcent = borne * 100
@@ -93,12 +122,19 @@ export function JaugeScore({ ratio, seuils = { bronze: 0.4, argent: 0.65, or: 0.
   return (
     <div className="relative h-11" role="img" aria-label={`Score : ${Math.round(pourcent)} %${resume}`}>
       <div className="absolute inset-x-0 top-[21px] h-[18px] overflow-hidden rounded-full bg-sable">
+        {/* Une fenêtre qui s'élargit découvre un dégradé figé à la largeur du
+            rail : chaque couleur reste ainsi sous sa médaille. */}
         <motion.div
-          className="h-full rounded-full bg-corail"
+          className="h-full overflow-hidden rounded-full"
           initial={anime ? { width: 0 } : false}
           animate={{ width: `${pourcent}%` }}
           transition={{ duration: anime ? 1.1 : 0.6, ease: 'easeOut' }}
-        />
+        >
+          <div
+            className="h-full"
+            style={{ width: `${largeurRelative(pourcent)}%`, background: degradeMedailles(seuils) }}
+          />
+        </motion.div>
       </div>
       {['bronze', 'argent', 'or'].map((nom) => {
         const atteinte = borne >= seuils[nom]
