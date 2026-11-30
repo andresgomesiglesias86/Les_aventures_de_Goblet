@@ -38,7 +38,6 @@ export default function Devoir() {
           <div className="flex flex-col gap-2.5">
             {liste.map((devoir) => {
               const actif = selectionne?.id === devoir.id
-              const urgent = devoir.jours >= 0 && devoir.jours <= 3
               return (
                 <button
                   key={devoir.id}
@@ -68,16 +67,6 @@ export default function Devoir() {
                       {formaterDate(devoir.date)}
                     </span>
                   </span>
-
-                  <span
-                    className="flex shrink-0 items-center rounded-full px-2.5 py-1 text-[15px] font-black"
-                    style={{
-                      background: devoir.jours < 0 ? '#EADFD2' : urgent ? '#C2413B' : '#FFE49A',
-                      color: devoir.jours < 0 ? '#6B5E68' : urgent ? '#FFFFFF' : '#3A2E39',
-                    }}
-                  >
-                    {devoir.jours < 0 ? 'passé' : devoir.jours === 0 ? "aujourd'hui" : `J-${devoir.jours}`}
-                  </span>
                 </button>
               )
             })}
@@ -102,18 +91,6 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col gap-4"
     >
-      <div className="carte p-5">
-        <div className="text-sm font-extrabold text-doux">{matiere.nom}</div>
-        <h2 className="mt-0.5 text-[21px] font-black leading-tight">{devoir.titre}</h2>
-        {devoir.objectif && (
-          <p className="mt-2 text-[15px] font-extrabold leading-snug text-doux">{devoir.objectif}</p>
-        )}
-        <div className="mt-2 text-[14px] font-extrabold text-doux">
-          {devoir.competences.length} compétence{devoir.competences.length > 1 ? 's' : ''} ·{' '}
-          {devoir.nombreQuestions} questions
-        </div>
-      </div>
-
       {/* Progression visible par la joueuse */}
       <div className="carte p-5">
         <Legende>Prête pour le jour J</Legende>
@@ -131,18 +108,9 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
           </span>
         </div>
         <p className="mt-2 text-[16px] font-extrabold text-vert">{progression.message}</p>
-
-        <div className="mt-4 flex flex-col gap-2.5">
-          {progression.competences.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
-              <Etoiles nombre={c.etoiles} taille={19} />
-            </div>
-          ))}
-        </div>
       </div>
 
-      <div className="mt-auto flex flex-col gap-2.5 pt-1">
+      <div className="flex flex-col gap-2.5">
         <button type="button" className="bouton-principal w-full" onClick={() => onJouer(devoir.id, 'entrainement')}>
           <span className="flex flex-col items-center leading-tight">
             <span>Entraînement</span>
@@ -155,6 +123,21 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
             <span className="text-[13px] font-extrabold opacity-85">Comme le vrai</span>
           </span>
         </button>
+      </div>
+
+      {/* Les sujets du devoir, en bas de l'écran */}
+      <div className="carte mt-auto p-5">
+        <Legende>
+          Ce qu’on va réviser · {devoir.nombreQuestions} questions
+        </Legende>
+        <div className="mt-3 flex flex-col gap-2.5">
+          {progression.competences.map((c) => (
+            <div key={c.id} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
+              <Etoiles nombre={c.etoiles} taille={19} />
+            </div>
+          ))}
+        </div>
       </div>
     </motion.div>
   )

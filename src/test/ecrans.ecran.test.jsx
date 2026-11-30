@@ -40,11 +40,21 @@ describe('Accueil', () => {
   it('affiche le prénom, les compteurs et les 4 tuiles', () => {
     render(<App />)
     expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Aventure' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Aventure/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Révision' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Devoir/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Classe' })).toBeTruthy()
     expect(screen.getByLabelText('0 pièces')).toBeTruthy()
+  })
+
+  it('l’aventure est grisée et ne s’ouvre pas', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    const tuile = screen.getByRole('button', { name: /Aventure/ })
+    expect(tuile.hasAttribute('disabled')).toBe(true)
+    await u.click(tuile)
+    // On reste sur l'accueil.
+    expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
   })
 
   it('n’active que la matière Maths', () => {
@@ -64,8 +74,8 @@ describe('Accueil', () => {
 
 describe('navigation', () => {
   it('ouvre chaque écran depuis l’accueil et revient', async () => {
+    // L'aventure est grisée pour l'instant : elle n'est plus dans ce parcours.
     for (const [bouton, attendu] of [
-      ['Aventure', /Prairie des Nombres/],
       ['Révision', /Qu’est-ce qu’on révise/],
       ['Classe', /Ma classe/],
     ]) {
@@ -89,10 +99,10 @@ describe('navigation', () => {
 })
 
 describe('Aventure', () => {
-  it('affiche 10 niveaux, le château et la princesse', async () => {
-    const u = userEvent.setup()
+  // La tuile de l'accueil est grisée : on ouvre l'écran directement par le store.
+  it('affiche 10 niveaux, le château et la princesse', () => {
+    useStore.setState({ ecran: 'aventure' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Aventure' }))
 
     expect(screen.getByText(/Monde 1 sur 5 · 10 niveaux/)).toBeTruthy()
     expect(screen.getByText('Sauve la princesse !')).toBeTruthy()
@@ -109,8 +119,8 @@ describe('Aventure', () => {
 
   it('sélectionne un niveau sur la carte, puis le lance avec « Jouer »', async () => {
     const u = userEvent.setup()
+    useStore.setState({ ecran: 'aventure' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Aventure' }))
 
     // Toucher le point ne lance rien : il met le niveau en avant dans la carte d'info.
     await u.click(screen.getByRole('button', { name: /^Niveau 1 :/ }))
@@ -123,8 +133,8 @@ describe('Aventure', () => {
 
   it('ne propose pas de jouer un niveau encore verrouillé', async () => {
     const u = userEvent.setup()
+    useStore.setState({ ecran: 'aventure' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Aventure' }))
     // Le niveau 5 est fermé tant que le 4 n'est pas réussi : il reste insensible.
     await u.click(screen.getByRole('button', { name: /^Niveau 5 :/ }))
     expect(screen.getByText(/Niveau 1 · 6 questions/)).toBeTruthy()

@@ -112,11 +112,14 @@ export default function Accueil() {
 
       {/* Les 4 tuiles, 2×2 sur tous les formats */}
       <div className="grid grid-cols-2 gap-3.5">
+        {/* Aventure mise en pause : elle rouvrira quand les mondes suivront les sujets du devoir. */}
         <Tuile
           icone={<TuileAventure />}
           libelle="Aventure"
           fond="#BDEBD6"
           ombre="#8FD2B4"
+          desactivee
+          mention="bientôt"
           onClick={() => aller('aventure')}
         />
         <Tuile

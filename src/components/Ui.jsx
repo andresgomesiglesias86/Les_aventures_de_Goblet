@@ -188,22 +188,34 @@ export function Confettis({ nombre = 28 }) {
   )
 }
 
-/** Grande tuile carrée de l'accueil. */
-export function Tuile({ icone, libelle, fond, ombre, badge, onClick }) {
+/**
+ * Grande tuile carrée de l'accueil.
+ * `desactivee` grise la tuile et affiche une mention à la place du badge.
+ */
+export function Tuile({ icone, libelle, fond, ombre, badge, onClick, desactivee = false, mention }) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="relative flex aspect-square flex-col items-center justify-center gap-2.5 rounded-4xl transition-transform active:translate-y-1"
-      style={{ background: fond, boxShadow: `0 6px 0 ${ombre}` }}
+      onClick={desactivee ? undefined : onClick}
+      disabled={desactivee}
+      aria-label={desactivee && mention ? `${libelle} — ${mention}` : undefined}
+      className={`relative flex aspect-square flex-col items-center justify-center gap-2.5 rounded-4xl ${
+        desactivee ? 'cursor-not-allowed' : 'transition-transform active:translate-y-1'
+      }`}
+      style={
+        desactivee
+          ? { background: '#EFE7DC', boxShadow: '0 6px 0 #E0D5C6' }
+          : { background: fond, boxShadow: `0 6px 0 ${ombre}` }
+      }
     >
-      {badge && (
+      {badge && !desactivee && (
         <span className="absolute right-3 top-3 flex h-[30px] items-center rounded-full bg-corail-fonce px-2.5 text-base font-black text-white">
           {badge}
         </span>
       )}
-      {icone}
-      <span className="text-[23px] font-black">{libelle}</span>
+      <span className={desactivee ? 'opacity-40 grayscale' : undefined}>{icone}</span>
+      <span className={`text-[23px] font-black ${desactivee ? 'text-doux' : ''}`}>{libelle}</span>
+      {desactivee && mention && <span className="text-[14px] font-extrabold text-doux">{mention}</span>}
     </button>
   )
 }

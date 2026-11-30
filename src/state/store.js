@@ -461,6 +461,24 @@ export function devoirsTries(donnees, aujourdhui = new Date()) {
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
+/**
+ * Les compétences réellement au programme : celles qui apparaissent dans au
+ * moins un devoir ou test. C'est ce que la révision propose, pour que l'enfant
+ * ne s'entraîne pas sur des sujets qu'elle n'a pas encore vus en classe.
+ * Sans aucun devoir enregistré, on retombe sur tout le catalogue.
+ */
+export function competencesAuProgramme(donnees, matiere) {
+  const vues = []
+  for (const devoir of donnees.devoirs ?? []) {
+    for (const id of devoir.competences ?? []) {
+      if (matiere.competences[id] && !vues.includes(id)) vues.push(id)
+    }
+  }
+  if (vues.length === 0) return matiere.listeCompetences
+  // On garde l'ordre du catalogue : il va du plus simple au plus avancé.
+  return matiere.listeCompetences.filter((c) => vues.includes(c.id))
+}
+
 /** Étiquette d'erreur pour le tableau du parent. */
 function etiquetteErreur(question, reponseDonnee) {
   const attendue = question.reponse

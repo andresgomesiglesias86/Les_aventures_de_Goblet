@@ -9,7 +9,7 @@ vi.stubGlobal('localStorage', {
   clear: () => memoire.clear(),
 })
 
-const { useStore, cleNiveau, niveauDebloque, niveauEnCours, compterMedailles, compterMedaillesOr, joursRestants, devoirsTries, progressionDevoir, meilleureDesDeux, MATIERES } =
+const { useStore, cleNiveau, niveauDebloque, niveauEnCours, compterMedailles, compterMedaillesOr, joursRestants, devoirsTries, progressionDevoir, competencesAuProgramme, meilleureDesDeux, MATIERES } =
   await import('./store.js')
 
 /** Répond juste à toute la session en cours. */
@@ -308,6 +308,44 @@ describe('paramètres', () => {
     useStore.getState().reinitialiser()
     expect(useStore.getState().donnees.pieces).toBe(0)
     expect(useStore.getState().ecran).toBe('accueil')
+  })
+})
+
+describe('competencesAuProgramme', () => {
+  it('ne garde que les compétences inscrites dans un devoir', () => {
+    const competences = competencesAuProgramme(useStore.getState().donnees, MATIERES.maths)
+    const ids = competences.map((c) => c.id)
+    // Les devoirs d'exemple ne couvrent pas les calculs : ils ne sont pas proposés.
+    expect(ids).toContain('bonds-5')
+    expect(ids).not.toContain('addition')
+    expect(ids).not.toContain('soustraction')
+  })
+
+  it('suit l’ordre du catalogue, du plus simple au plus avancé', () => {
+    const ids = competencesAuProgramme(useStore.getState().donnees, MATIERES.maths).map((c) => c.id)
+    const reference = MATIERES.maths.listeCompetences.map((c) => c.id)
+    const attendu = reference.filter((id) => ids.includes(id))
+    expect(ids).toEqual(attendu)
+  })
+
+  it('s’élargit quand un devoir ajoute un sujet', () => {
+    useStore.getState().ajouterDevoir({
+      type: 'devoir',
+      matiere: 'maths',
+      titre: 'Fiche de calcul',
+      date: '2027-01-15',
+      competences: ['addition'],
+      nombreQuestions: 6,
+    })
+    const ids = competencesAuProgramme(useStore.getState().donnees, MATIERES.maths).map((c) => c.id)
+    expect(ids).toContain('addition')
+  })
+
+  it('propose tout le catalogue s’il n’y a aucun devoir', () => {
+    // Sauvegarde sans devoir : on passe les données directement, sans toucher au store.
+    const sansDevoir = { ...useStore.getState().donnees, devoirs: [] }
+    const competences = competencesAuProgramme(sansDevoir, MATIERES.maths)
+    expect(competences).toHaveLength(MATIERES.maths.listeCompetences.length)
   })
 })
 

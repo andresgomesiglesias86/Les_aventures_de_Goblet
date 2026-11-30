@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, MATIERES } from '../state/store.js'
+import { useStore, MATIERES, competencesAuProgramme } from '../state/store.js'
 import { LONGUEURS } from '../config/economie.js'
 import Globlet from '../components/Globlet.jsx'
 import { Page, EnTete, CompteurPieces, Etoiles, Legende, Bulle } from '../components/Ui.jsx'
@@ -10,6 +10,9 @@ export default function Revision() {
   const aller = useStore((e) => e.aller)
   const demarrerRevision = useStore((e) => e.demarrerRevision)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
+
+  // On ne révise que les sujets inscrits dans un devoir ou un test.
+  const competences = competencesAuProgramme(donnees, matiere)
 
   const [choisies, setChoisies] = useState([])
   const toutMelanger = choisies.length === 0
@@ -48,12 +51,12 @@ export default function Revision() {
       >
         <span className="text-[19px] font-black">Tout mélanger</span>
         <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
-          toutes les compétences
+          {competences.length} sujet{competences.length > 1 ? 's' : ''}
         </span>
       </button>
 
       <div className="flex flex-col gap-2.5">
-        {matiere.listeCompetences.map((competence) => {
+        {competences.map((competence) => {
           const active = choisies.includes(competence.id)
           const etoiles = etoilesPour(donnees.maitrise[competence.id])
           return (
