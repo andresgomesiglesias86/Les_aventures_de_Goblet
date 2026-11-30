@@ -91,26 +91,20 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col gap-4"
     >
-      {/* Progression visible par la joueuse */}
+      {/* Les sujets du devoir, juste au-dessus des boutons */}
       <div className="carte p-5">
-        <Legende>Prête pour le jour J</Legende>
-        <div className="mt-2 flex items-center gap-3">
-          <div className="h-5 flex-1 overflow-hidden rounded-full bg-sable">
-            <motion.div
-              className="h-full rounded-full bg-vert"
-              initial={{ width: 0 }}
-              animate={{ width: `${progression.ratio * 100}%` }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-            />
-          </div>
-          <span className="text-[17px] font-black">
-            {progression.gagnees}/{progression.possibles}
-          </span>
+        <Legende>Ce qu’on va réviser · {devoir.nombreQuestions} questions</Legende>
+        <div className="mt-3 flex flex-col gap-2.5">
+          {progression.competences.map((c) => (
+            <div key={c.id} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
+              <Etoiles nombre={c.etoiles} taille={19} />
+            </div>
+          ))}
         </div>
-        <p className="mt-2 text-[16px] font-extrabold text-vert">{progression.message}</p>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="mt-auto flex flex-col gap-2.5 pt-1">
         <button type="button" className="bouton-principal w-full" onClick={() => onJouer(devoir.id, 'entrainement')}>
           <span className="flex flex-col items-center leading-tight">
             <span>Entraînement</span>
@@ -123,21 +117,6 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
             <span className="text-[13px] font-extrabold opacity-85">Comme le vrai</span>
           </span>
         </button>
-      </div>
-
-      {/* Les sujets du devoir, en bas de l'écran */}
-      <div className="carte mt-auto p-5">
-        <Legende>
-          Ce qu’on va réviser · {devoir.nombreQuestions} questions
-        </Legende>
-        <div className="mt-3 flex flex-col gap-2.5">
-          {progression.competences.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
-              <Etoiles nombre={c.etoiles} taille={19} />
-            </div>
-          ))}
-        </div>
       </div>
     </motion.div>
   )

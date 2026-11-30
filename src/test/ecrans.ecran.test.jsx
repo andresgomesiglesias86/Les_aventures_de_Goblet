@@ -293,8 +293,11 @@ describe('Devoir', () => {
     // Le type est affiché
     expect(screen.getAllByText('Test').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Devoir').length).toBeGreaterThan(0)
-    // La progression et les deux boutons
-    expect(screen.getByText('Prête pour le jour J')).toBeTruthy()
+    // Les sujets du devoir, puis les deux boutons
+    expect(screen.getByText(/Ce qu’on va réviser · 12 questions/)).toBeTruthy()
+    expect(screen.getByText('Suite jusqu’à 100')).toBeTruthy()
+    // La jauge « Prête pour le jour J » a été retirée de cet écran.
+    expect(screen.queryByText('Prête pour le jour J')).toBeNull()
     expect(screen.getByRole('button', { name: /Entraînement/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Test blanc/ })).toBeTruthy()
   })
