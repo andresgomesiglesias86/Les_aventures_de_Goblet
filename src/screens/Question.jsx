@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore, MATIERES } from '../state/store.js'
 import { autoriseIndice } from '../engine/session.js'
@@ -9,8 +9,8 @@ import PaveNumerique, { Ardoise } from '../components/saisies/PaveNumerique.jsx'
 import Qcm from '../components/saisies/Qcm.jsx'
 import Rangement from '../components/saisies/Rangement.jsx'
 import DroiteNumerique from '../components/saisies/DroiteNumerique.jsx'
-import { Fermer, Ampoule } from '../components/Icones.jsx'
-import { JaugeScore, BarreQuestions, Modale } from '../components/Ui.jsx'
+import { Fermer, Ampoule, Medaille } from '../components/Icones.jsx'
+import { JaugeScore, BarreQuestions, Modale, Confettis } from '../components/Ui.jsx'
 import { scoreMaximum } from '../config/economie.js'
 
 /**
@@ -18,6 +18,24 @@ import { scoreMaximum } from '../config/economie.js'
  * Assez long pour lire les points gagnés, assez court pour garder le rythme.
  */
 const DELAI_ENCHAINEMENT = 1100
+
+/** Durée de la fête quand une médaille est décrochée, en millisecondes. */
+const DELAI_MEDAILLE = 1900
+
+/** Félicitation affichée au franchissement de chaque palier. */
+const MOTS_MEDAILLE = {
+  bronze: 'Médaille de bronze !',
+  argent: 'Médaille d’argent !',
+  or: 'Médaille d’or !',
+}
+
+/** La plus haute médaille atteinte pour un ratio de score donné. */
+function palierAtteint(ratio) {
+  if (ratio >= MEDAILLES.or) return 'or'
+  if (ratio >= MEDAILLES.argent) return 'argent'
+  if (ratio >= MEDAILLES.bronze) return 'bronze'
+  return null
+}
 
 export default function Question() {
   const session = useStore((e) => e.session)
@@ -35,6 +53,11 @@ export default function Question() {
   const [selection, setSelection] = useState(null)
   const [ordre, setOrdre] = useState([])
   const [confirmeSortie, setConfirmeSortie] = useState(false)
+  // Médaille qu'on vient de décrocher, le temps de la fêter.
+  const [medailleFetee, setMedailleFetee] = useState(null)
+  // `vu` distingue « jamais mesuré » de « mesuré, aucun palier » — sans quoi
+  // reprendre une partie déjà au-dessus du seuil relancerait les confettis.
+  const dernierPalier = useRef({ vu: false, palier: null })
 
   // Remet la zone de saisie à zéro à chaque nouvelle question.
   useEffect(() => {
@@ -48,9 +71,33 @@ export default function Question() {
   // lire l'explication avant de passer à la suite.
   useEffect(() => {
     if (retour?.type !== 'juste') return
-    const minuteur = setTimeout(() => continuer(), DELAI_ENCHAINEMENT)
+    const minuteur = setTimeout(() => continuer(), DELAI_ENCHAINEMENT + (medailleFetee ? DELAI_MEDAILLE : 0))
     return () => clearTimeout(minuteur)
-  }, [retour, continuer])
+  }, [retour, continuer, medailleFetee])
+
+  // Franchissement d'un palier de médaille, pendant la partie : on le fête
+  // tout de suite au lieu d'attendre l'écran de fin.
+  useEffect(() => {
+    if (!session || session.mode === 'revision') return
+    const atteint = palierAtteint(session.score / scoreMaximum(session.nombreQuestions))
+
+    // Au premier rendu on mémorise sans fêter : reprendre une partie en cours
+    // ne doit pas relancer les confettis.
+    const precedent = dernierPalier.current
+    dernierPalier.current = { vu: true, palier: atteint }
+
+    if (!precedent.vu) return
+    if (atteint && atteint !== precedent.palier) setMedailleFetee(atteint)
+  }, [session?.score, session?.nombreQuestions, session?.mode])
+
+  // La fête s'efface toute seule. Ce minuteur vit dans son propre effet : rangé
+  // avec la détection du palier ci-dessus, le changement de score de la question
+  // suivante déclencherait le nettoyage et la médaille resterait affichée.
+  useEffect(() => {
+    if (!medailleFetee) return
+    const minuteur = setTimeout(() => setMedailleFetee(null), DELAI_MEDAILLE)
+    return () => clearTimeout(minuteur)
+  }, [medailleFetee])
 
   if (!session || !question) return null
 
@@ -79,6 +126,33 @@ export default function Question() {
 
   return (
     <div className="min-h-[100dvh] bg-creme">
+      {/* Médaille décrochée en cours de partie : on la fête tout de suite */}
+      <AnimatePresence>
+        {medailleFetee && (
+          <motion.div
+            key="medaille"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center"
+          >
+            <Confettis />
+            <motion.div
+              initial={{ scale: 0.4, y: 30, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+              className="flex flex-col items-center gap-2 rounded-4xl bg-white px-7 py-5"
+              style={{ boxShadow: '0 8px 0 rgba(58,46,57,0.12)' }}
+            >
+              <Medaille type={medailleFetee} taille={84} />
+              <div className="text-[23px] font-black leading-tight">{MOTS_MEDAILLE[medailleFetee]}</div>
+              <div className="text-[16px] font-extrabold text-doux">Continue comme ça !</div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pb-5 pt-5 sm:px-6">
         {/* En-tête : quitter, progression, combo */}
         <header className="flex items-center gap-3">

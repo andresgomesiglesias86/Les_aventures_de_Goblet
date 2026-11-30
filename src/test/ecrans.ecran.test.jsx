@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
 import { useStore } from '../state/store.js'
+import { scoreMaximum } from '../config/economie.js'
 
 // Ces tests montent les vrais écrans dans jsdom : ils attrapent les plantages de rendu,
 // que les tests du moteur ne voient pas.
@@ -223,6 +224,45 @@ describe('Question', () => {
     })
     expect(screen.getByText(/Question 2 sur 6/)).toBeTruthy()
     expect(screen.queryByText(/Bravo !/)).toBeNull()
+  })
+
+  it('fête la médaille dès qu’un palier est franchi en cours de partie', async () => {
+    useStore.getState().jouerNiveau('prairie', 1)
+    render(<App />)
+    vi.useFakeTimers()
+
+    // Rien n'est fêté tant que le bronze (40 % du score) n'est pas atteint.
+    expect(screen.queryByText(/Médaille de bronze/)).toBeNull()
+
+    // On pousse le score juste au-dessus du seuil du bronze.
+    const { nombreQuestions } = useStore.getState().session
+    const seuil = Math.ceil(scoreMaximum(nombreQuestions) * 0.4)
+    await act(async () => {
+      useStore.setState((e) => ({ session: { ...e.session, score: seuil } }))
+    })
+
+    expect(screen.getByText(/Médaille de bronze/)).toBeTruthy()
+    expect(screen.getByText(/Continue comme ça/)).toBeTruthy()
+
+    // Un score qui monte encore dans le même palier ne refête pas.
+    await act(async () => {
+      useStore.setState((e) => ({ session: { ...e.session, score: seuil + 50 } }))
+    })
+    expect(screen.getAllByText(/Médaille de bronze/)).toHaveLength(1)
+  })
+
+  it('ne fête pas de médaille pendant une révision', async () => {
+    useStore.getState().demarrerRevision(['bonds-5'])
+    render(<App />)
+    vi.useFakeTimers()
+
+    // La révision ne donne pas de médaille : aucun palier ne doit être fêté.
+    await act(async () => {
+      useStore.setState((e) => ({
+        session: { ...e.session, score: scoreMaximum(e.session.nombreQuestions) },
+      }))
+    })
+    expect(screen.queryByText(/Médaille/)).toBeNull()
   })
 
   it('une erreur attend que l’enfant ait lu l’explication', async () => {
