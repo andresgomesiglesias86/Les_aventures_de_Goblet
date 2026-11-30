@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
 import { useStore } from '../state/store.js'
@@ -33,8 +33,29 @@ function remettreAZero(extra = {}) {
   })
 }
 
+/**
+ * Repioche jusqu'à tomber sur une question à pavé numérique : la compétence
+ * tire au hasard parmi ses générateurs, et seul le pavé donne des touches
+ * chiffrées à cliquer.
+ */
+function questionAuPave() {
+  let question = useStore.getState().question
+  let garde = 0
+  while (question.saisie !== 'pave' && garde < 40) {
+    useStore.getState().piocherQuestion()
+    question = useStore.getState().question
+    garde += 1
+  }
+  expect(question.saisie).toBe('pave')
+  return question
+}
+
 beforeEach(() => remettreAZero())
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  // Les tests qui simulent le temps ne doivent pas contaminer les suivants.
+  vi.useRealTimers()
+})
 
 describe('Accueil', () => {
   it('affiche le prénom, les compteurs et les 4 tuiles', () => {
@@ -178,28 +199,50 @@ describe('Question', () => {
     expect(screen.getByLabelText('Score : 70 %, médaille argent atteinte')).toBeTruthy()
   })
 
-  it('une bonne réponse félicite et propose de continuer', async () => {
-    const u = userEvent.setup()
-    // On force une question à réponse connue, par le pavé.
+  // Ces deux tests pilotent l'horloge : on clique avec fireEvent, car
+  // userEvent attend de vrais timers et se bloquerait.
+  it('une bonne réponse félicite puis enchaîne toute seule', async () => {
     useStore.getState().jouerNiveau('prairie', 1)
-    let question = useStore.getState().question
-    let garde = 0
-    while (question.saisie !== 'pave' && garde < 30) {
-      useStore.getState().piocherQuestion()
-      question = useStore.getState().question
-      garde += 1
-    }
+    const question = questionAuPave()
     render(<App />)
+    vi.useFakeTimers()
 
     for (const chiffre of String(question.reponse)) {
-      await u.click(screen.getByRole('button', { name: chiffre }))
+      fireEvent.click(screen.getByRole('button', { name: chiffre }))
     }
-    await u.click(screen.getByRole('button', { name: 'Valider' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
 
-    // Le retour « Bravo » doit être visible à l'écran, pas seulement dans le store.
+    // Le « Bravo » s'affiche, sans bouton à presser.
     expect(screen.getByText(/Bravo !/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull()
+    expect(screen.getByText(/Question 1 sur 6/)).toBeTruthy()
+
+    // Après le délai, la question suivante arrive sans intervention.
+    await act(async () => {
+      vi.advanceTimersByTime(1500)
+    })
+    expect(screen.getByText(/Question 2 sur 6/)).toBeTruthy()
+    expect(screen.queryByText(/Bravo !/)).toBeNull()
+  })
+
+  it('une erreur attend que l’enfant ait lu l’explication', async () => {
+    useStore.getState().demarrerDevoir('ts-maths-2026-12-04', 'test-blanc')
+    const question = questionAuPave()
+    render(<App />)
+    vi.useFakeTimers()
+
+    // En test blanc, une mauvaise réponse clôt la question directement.
+    const faux = Number(question.reponse) === 7 ? '8' : '7'
+    fireEvent.click(screen.getByRole('button', { name: faux }))
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+
+    // Le bouton reste : on n'enchaîne pas tout seul sur une erreur.
     expect(screen.getByRole('button', { name: 'Continuer' })).toBeTruthy()
-    expect(screen.queryByText(/Tape ta réponse/)).toBeNull()
+    await act(async () => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 12/)).toBeTruthy()
   })
 
   it('une erreur donne un indice et laisse réessayer, sans perte de pièces', async () => {

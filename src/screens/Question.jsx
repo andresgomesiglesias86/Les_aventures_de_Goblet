@@ -13,6 +13,12 @@ import { Fermer, Ampoule } from '../components/Icones.jsx'
 import { JaugeScore, BarreQuestions, Modale } from '../components/Ui.jsx'
 import { scoreMaximum } from '../config/economie.js'
 
+/**
+ * Temps d'affichage du « Bravo ! » avant d'enchaîner, en millisecondes.
+ * Assez long pour lire les points gagnés, assez court pour garder le rythme.
+ */
+const DELAI_ENCHAINEMENT = 1100
+
 export default function Question() {
   const session = useStore((e) => e.session)
   const question = useStore((e) => e.question)
@@ -36,6 +42,15 @@ export default function Question() {
     setSelection(null)
     setOrdre(question?.affichage?.nombres ?? [])
   }, [question])
+
+  // Bonne réponse : on laisse le temps de lire « Bravo ! », puis on enchaîne
+  // tout seul. Sur une erreur, en revanche, on attend : l'enfant doit pouvoir
+  // lire l'explication avant de passer à la suite.
+  useEffect(() => {
+    if (retour?.type !== 'juste') return
+    const minuteur = setTimeout(() => continuer(), DELAI_ENCHAINEMENT)
+    return () => clearTimeout(minuteur)
+  }, [retour, continuer])
 
   if (!session || !question) return null
 
@@ -64,7 +79,7 @@ export default function Question() {
 
   return (
     <div className="min-h-[100dvh] bg-creme">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col gap-3 px-4 pb-5 pt-5 sm:px-6">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pb-5 pt-5 sm:px-6">
         {/* En-tête : quitter, progression, combo */}
         <header className="flex items-center gap-3">
           <button
@@ -161,17 +176,21 @@ export default function Question() {
                 key="juste"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex min-h-[72px] items-center justify-between gap-3 rounded-3xl bg-[#DFF5E6] py-2 pl-4 pr-2"
+                className="relative flex min-h-[72px] items-center justify-center overflow-hidden rounded-3xl bg-[#DFF5E6] px-4 py-3 text-center"
               >
                 <div className="min-w-0">
-                  <div className="text-[19px] font-black text-vert-ombre">
+                  <div className="text-[21px] font-black text-vert-ombre">
                     Bravo ! +{retour.points} ×{retour.combo}
                   </div>
                   {montee && <div className="truncate text-sm font-extrabold text-vert">{montee}</div>}
                 </div>
-                <button type="button" className="bouton-principal shrink-0 px-5" onClick={continuer}>
-                  Continuer
-                </button>
+                {/* Le trait vert montre le temps qui reste avant la suite. */}
+                <motion.div
+                  className="absolute bottom-0 left-0 h-1.5 bg-vert"
+                  initial={{ width: '100%' }}
+                  animate={{ width: 0 }}
+                  transition={{ duration: DELAI_ENCHAINEMENT / 1000, ease: 'linear' }}
+                />
               </motion.div>
             )}
 
@@ -191,8 +210,9 @@ export default function Question() {
           </>
         </div>
 
-        {/* La saisie, en bas, toujours entièrement visible */}
-        <div className="mt-auto">
+        {/* La saisie suit le contenu au lieu d'être collée au bas de l'écran :
+            le clavier reste à portée de pouce, sans grand vide au-dessus. */}
+        <div className="mt-1">
           {question.saisie === 'pave' && (
             <PaveNumerique
               valeur={saisie}
