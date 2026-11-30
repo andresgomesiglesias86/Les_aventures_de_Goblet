@@ -332,6 +332,38 @@ export function Medaille({ type = 'or', taille = 64 }) {
   )
 }
 
+/**
+ * Repère de médaille posé sur la jauge de score : un petit ruban surmonté
+ * d'un disque étoilé. Tant que le palier n'est pas atteint (`atteinte` faux),
+ * la médaille reste en creux — l'enfant voit ce qu'elle vise sans croire l'avoir.
+ */
+export function RepereMedaille({ type, taille = 26, atteinte = false }) {
+  const c = COULEURS_MEDAILLE[type] ?? COULEURS_MEDAILLE.or
+  const disque = atteinte ? c.disque : '#EFE7DC'
+  const bord = atteinte ? c.bord : '#D8CCBD'
+  const etoile = atteinte ? '#FFF8EC' : '#C8BBAA'
+
+  // Étoile à 5 branches centrée sur le disque (cx 14, cy 20, rayon 6,2).
+  const branches = []
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? 6.2 : 2.8
+    const a = (Math.PI / 5) * i - Math.PI / 2
+    branches.push(`${(14 + r * Math.cos(a)).toFixed(1)},${(20 + r * Math.sin(a)).toFixed(1)}`)
+  }
+
+  return (
+    <svg width={taille} height={(taille * 30) / 28} viewBox="0 0 28 30" aria-hidden="true">
+      {/* Les deux pans du ruban, en V */}
+      <path d="M5 0 H11 L15 11 H8 Z" fill={atteinte ? c.ruban1 : '#E0D5C6'} />
+      <path d="M23 0 H17 L13 11 H20 Z" fill={atteinte ? c.ruban2 : '#D8CCBD'} />
+      {/* Le disque, cerclé de crème pour se détacher de la jauge */}
+      <circle cx="14" cy="20" r="9.5" fill={disque} stroke="#FFF8EC" strokeWidth="2.5" />
+      <circle cx="14" cy="20" r="8.2" fill="none" stroke={bord} strokeWidth="1.6" />
+      <polygon points={branches.join(' ')} fill={etoile} />
+    </svg>
+  )
+}
+
 /** Petit disque de médaille, pour la carte de l'aventure. */
 export function PastilleMedaille({ type, taille = 22 }) {
   const c = COULEURS_MEDAILLE[type]

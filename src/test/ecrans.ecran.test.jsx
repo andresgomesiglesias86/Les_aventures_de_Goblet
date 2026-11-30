@@ -165,6 +165,19 @@ describe('Question', () => {
     expect(screen.getByRole('button', { name: 'Valider' })).toBeTruthy()
   })
 
+  it('la jauge annonce les médailles déjà atteintes', async () => {
+    const { JaugeScore } = await import('../components/Ui.jsx')
+
+    // Score nul : aucune médaille n'est encore gagnée.
+    const { unmount } = render(<JaugeScore ratio={0} />)
+    expect(screen.getByLabelText('Score : 0 %')).toBeTruthy()
+    unmount()
+
+    // Au-dessus du seuil d'argent (65 %), sans atteindre l'or (85 %).
+    render(<JaugeScore ratio={0.7} />)
+    expect(screen.getByLabelText('Score : 70 %, médaille argent atteinte')).toBeTruthy()
+  })
+
   it('une bonne réponse félicite et propose de continuer', async () => {
     const u = userEvent.setup()
     // On force une question à réponse connue, par le pavé.

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Piece, MedaillePetite, Retour, Fermer, Etoile } from './Icones.jsx'
+import { Piece, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille } from './Icones.jsx'
 
 /**
  * Cadre de page. Mobile-first : une colonne centrée qui s'élargit sur tablette et PC
@@ -85,10 +85,14 @@ export function Etoiles({ nombre, taille = 22, total = 5 }) {
  * `ratio` : 0 à 1.
  */
 export function JaugeScore({ ratio, seuils = { bronze: 0.4, argent: 0.65, or: 0.85 }, anime = false }) {
-  const pourcent = Math.max(0, Math.min(1, ratio)) * 100
+  const borne = Math.max(0, Math.min(1, ratio))
+  const pourcent = borne * 100
+  const gagnees = ['bronze', 'argent', 'or'].filter((nom) => borne >= seuils[nom])
+  const resume = gagnees.length > 0 ? `, médaille ${gagnees.at(-1)} atteinte` : ''
+
   return (
-    <div className="relative h-10" role="img" aria-label={`Score : ${Math.round(pourcent)} %`}>
-      <div className="absolute inset-x-0 top-4 h-[18px] overflow-hidden rounded-full bg-sable">
+    <div className="relative h-11" role="img" aria-label={`Score : ${Math.round(pourcent)} %${resume}`}>
+      <div className="absolute inset-x-0 top-[21px] h-[18px] overflow-hidden rounded-full bg-sable">
         <motion.div
           className="h-full rounded-full bg-corail"
           initial={anime ? { width: 0 } : false}
@@ -96,17 +100,21 @@ export function JaugeScore({ ratio, seuils = { bronze: 0.4, argent: 0.65, or: 0.
           transition={{ duration: anime ? 1.1 : 0.6, ease: 'easeOut' }}
         />
       </div>
-      {[
-        ['bronze', '#D68A4F'],
-        ['argent', '#C9D1D9'],
-        ['or', '#F2B632'],
-      ].map(([nom, couleur]) => (
-        <span
-          key={nom}
-          className="absolute top-0 box-border h-[22px] w-[22px] -translate-x-1/2 rounded-full border-[3px] border-creme"
-          style={{ left: `${seuils[nom] * 100}%`, background: couleur }}
-        />
-      ))}
+      {['bronze', 'argent', 'or'].map((nom) => {
+        const atteinte = borne >= seuils[nom]
+        return (
+          <motion.span
+            key={nom}
+            className="absolute top-0 -translate-x-1/2"
+            style={{ left: `${seuils[nom] * 100}%` }}
+            // La médaille tressaute au moment où le palier est franchi.
+            animate={atteinte ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+          >
+            <RepereMedaille type={nom} taille={26} atteinte={atteinte} />
+          </motion.span>
+        )
+      })}
     </div>
   )
 }
