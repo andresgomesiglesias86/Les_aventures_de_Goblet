@@ -28,6 +28,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      # `npm ci` exige un lock exactement synchrone. Le lock du dépôt est écrit
+      # par npm 8 en local, qui résout certaines dépendances transitives
+      # autrement que le npm du runner : on installe donc avec la même version
+      # que celle qui a produit le lock.
+      - run: npm install -g npm@8
+
       - run: npm ci
 
       - run: npm test
