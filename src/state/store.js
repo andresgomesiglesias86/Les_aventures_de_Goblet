@@ -7,6 +7,7 @@ import { objetParId, disponibilite } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
 import { lireMaitrise, appliquerReponse, difficultePour, etoilesPour } from '../engine/adaptatif.js'
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
+import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
 
 // Registre des matières. Ajouter une matière = ajouter une entrée ici.
 export const MATIERES = { maths }
@@ -58,6 +59,7 @@ export const useStore = create((set, get) => ({
   question: null,
   retour: null, // { type: 'juste'|'indice'|'rate', texte, points, pieces }
   montee: null, // message de montée de compétence à célébrer
+  questionsPosees: [], // clés des questions déjà posées dans la session en cours
 
   /**
    * Démarre une session.
@@ -70,13 +72,20 @@ export const useStore = create((set, get) => ({
    */
   demarrerSession({ mode, competences, nombreQuestions, difficulteBase, contexte = {} }) {
     const session = creerSession({ mode, nombreQuestions, contexte: { ...contexte, competences, difficulteBase } })
-    set({ session, retour: null, montee: null, ecran: 'question' })
+    set({ session, retour: null, montee: null, questionsPosees: [], ecran: 'question' })
     get().piocherQuestion()
   },
 
-  /** Génère la question suivante selon la compétence et la difficulté adaptée. */
+  /**
+   * Pose la question suivante, selon la compétence et la difficulté adaptée.
+   *
+   * Les questions viennent de `fiches.json` (banque écrite à la main, avec
+   * indice et explication). Les générateurs aléatoires servent de secours
+   * quand la banque ne couvre pas une compétence : l'app ne doit jamais se
+   * retrouver sans question à poser.
+   */
   piocherQuestion() {
-    const { session, donnees, matiereActive } = get()
+    const { session, donnees, matiereActive, questionsPosees } = get()
     if (!session) return
     const matiere = MATIERES[matiereActive]
     const { competences, difficulteBase } = session.contexte
@@ -86,10 +95,18 @@ export const useStore = create((set, get) => ({
     const fiche = lireMaitrise(donnees.maitrise, competence)
     const difficulte = difficultePour(fiche, { mode: session.mode, difficulteBase })
 
-    const question = matiere.genererQuestion(competence, difficulte, {
-      huitante: donnees.reglages.huitante,
+    const deLaBanque = piocherDansBanque(competence, difficulte, questionsPosees)
+    const question =
+      deLaBanque ??
+      matiere.genererQuestion(competence, difficulte, { huitante: donnees.reglages.huitante })
+
+    set({
+      question,
+      retour: null,
+      // On retient ce qui a été posé pour ne pas reposer la même question
+      // deux fois dans la même session.
+      questionsPosees: [...questionsPosees, cleQuestion(question)],
     })
-    set({ question, retour: null })
   },
 
   /** Traite une réponse de la joueuse. */
@@ -109,7 +126,7 @@ export const useStore = create((set, get) => ({
     // La question est terminée : on met à jour la maîtrise et les statistiques.
     const matiere = MATIERES[matiereActive]
     const fiche = lireMaitrise(donnees.maitrise, question.competence)
-    const { fiche: nouvelleFiche, monte } = appliquerReponse(fiche, resultat.statut)
+    const { fiche: nouvelleFiche, monte } = appliquerReponse(fiche, resultat.statut, resultat.points)
 
     get().modifier((d) => {
       const erreurs = { ...d.erreurs }
@@ -237,7 +254,7 @@ export const useStore = create((set, get) => ({
 
   /** Quitte la session en cours sans l'enregistrer. */
   abandonnerSession() {
-    set({ session: null, question: null, retour: null, montee: null })
+    set({ session: null, question: null, retour: null, montee: null, questionsPosees: [] })
   },
 
   // ───────────────────────── Aventure ─────────────────────────

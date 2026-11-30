@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fiches": "node scripts/construire-fiches.mjs"
   },
   "dependencies": {
     "framer-motion": "^11.15.0",

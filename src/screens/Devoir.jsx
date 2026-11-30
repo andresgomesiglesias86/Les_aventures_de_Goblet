@@ -18,7 +18,7 @@ export default function Devoir() {
     <Page>
       <EnTete
         onRetour={() => aller('accueil')}
-        titre="Mes devoirs"
+        titre="Mes devoirs et tests"
         droite={<CompteurPieces pieces={donnees.pieces} />}
         libelleRetour="Retour à l'accueil"
       />

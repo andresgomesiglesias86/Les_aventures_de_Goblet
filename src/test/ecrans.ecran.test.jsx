@@ -84,7 +84,7 @@ describe('Accueil', () => {
   it('n’active que la matière Maths', () => {
     render(<App />)
     expect(screen.getByRole('button', { name: 'Maths' }).getAttribute('aria-pressed')).toBe('true')
-    for (const nom of [/Français/, /Allemand/, /Autre/]) {
+    for (const nom of [/Français/, /Autre/]) {
       expect(screen.getByRole('button', { name: nom }).hasAttribute('disabled')).toBe(true)
     }
   })
@@ -102,8 +102,8 @@ describe('navigation', () => {
     // L'aventure et la classe sont grisées : seuls Exercice et Devoir s'ouvrent.
     for (const [bouton, attendu] of [
       [/^Exercice/, /Qu’est-ce qu’on travaille/],
-      // La tuile Devoir porte son compte à rebours en tête de nom (« J-4 Devoir »).
-      [/Devoir$/, /Mes devoirs/],
+      // La tuile Devoir porte son compte à rebours en tête de nom (« J-4 Devoir et test »).
+      [/Devoir et test$/, /Mes devoirs et tests/],
     ]) {
       const u = userEvent.setup()
       render(<App />)
@@ -386,7 +386,7 @@ describe('Devoir', () => {
     render(<App />)
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
 
-    expect(screen.getByText('Mes devoirs')).toBeTruthy()
+    expect(screen.getByText('Mes devoirs et tests')).toBeTruthy()
     expect(screen.getAllByText('TS Maths').length).toBeGreaterThan(0)
     expect(screen.getByText('Fiche des bonds')).toBeTruthy()
     expect(screen.getByText('04.12.2026')).toBeTruthy()

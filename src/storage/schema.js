@@ -111,6 +111,9 @@ export function maitriseInitiale() {
     repondues: 0,
     reussies: 0,
     reussiesPremierCoup: 0,
+    // Points cumulés sur la compétence, toutes sessions confondues. Montré à la
+    // joueuse sur l'écran Exercice ; ne baisse jamais.
+    points: 0,
   }
 }
 

@@ -9,6 +9,50 @@
 // de vraies lignes à remplir au crayon. Les couleurs de l'app ne survivent pas
 // à une imprimante noir et blanc et mangent de l'encre.
 
+/** Hauteur utile d'une A4, en millimètres : 297 moins les marges du `@page`. */
+export const HAUTEUR_UTILE_A4 = 297 - 11 - 9
+
+/**
+ * Hauteur approximative d'une page, en millimètres.
+ *
+ * Sert à vérifier qu'une fiche tient bien sur UNE feuille : une page qui
+ * déborde de deux lignes gâche une feuille de papier à chaque impression.
+ * Les valeurs suivent les tailles du CSS ci-dessous ; c'est une estimation
+ * volontairement prudente (elle majore un peu), pas un moteur de rendu.
+ */
+export function hauteurEstimee(page) {
+  // Valeurs relevées sur une fiche réellement imprimée, pas devinées :
+  // une rangée de suite fait ~8mm de case + 3mm d'écart, un calcul ~6.5mm de
+  // ligne + 3.5mm d'écart, etc. L'ancienne version majorait d'environ 20 %
+  // et laissait un gros blanc en bas de chaque feuille.
+  const ENTETE = 24
+  const INTITULE = 6
+  const ENTRE_BLOCS = 5
+
+  let total = ENTETE
+  for (const bloc of page?.blocs ?? []) {
+    total += INTITULE + ENTRE_BLOCS
+
+    if (bloc.type === 'calculs') {
+      const colonnes = bloc.operations.some((o) => o.length > 12) ? 2 : 3
+      total += Math.ceil(bloc.operations.length / colonnes) * 10
+    } else if (bloc.type === 'texte') {
+      const courts = bloc.enonces.every((e) => e.length <= 30)
+      total += courts
+        ? Math.ceil(bloc.enonces.length / 2) * 7.5
+        : bloc.enonces.length * 13
+    } else if (bloc.type === 'lignes') {
+      total += bloc.lignes.length * 8.5
+    } else {
+      // paires / grille : un tableau étroit et long part sur deux colonnes.
+      const etroit = bloc.lignes[0]?.length <= 3 && bloc.lignes.length >= 6
+      const rangees = etroit ? Math.ceil(bloc.lignes.length / 2) : bloc.lignes.length
+      total += (bloc.entete ? 5.5 : 0) + rangees * 8
+    }
+  }
+  return Math.round(total)
+}
+
 /** Échappe le texte inséré dans le HTML d'impression. */
 function echapper(valeur) {
   return String(valeur ?? '')
@@ -41,6 +85,19 @@ function blocHtml(bloc) {
     const corps = bloc.lignes
       .map((ligne) => `<tr>${ligne.map((v) => `<td>${caseHtml(v)}</td>`).join('')}</tr>`)
       .join('')
+    // Un tableau étroit et long (avant/nombre/après sur 8 lignes) gaspille la
+    // hauteur de la feuille : on le coupe en deux tableaux côte à côte.
+    const etroit = bloc.lignes[0]?.length <= 3 && bloc.lignes.length >= 6
+    if (etroit) {
+      const milieu = Math.ceil(bloc.lignes.length / 2)
+      const moitie = (lignes) =>
+        `<table class="tableau">${entete}<tbody>${lignes
+          .map((ligne) => `<tr>${ligne.map((v) => `<td>${caseHtml(v)}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`
+      return `${intitule}<div class="tableaux-cote">${moitie(bloc.lignes.slice(0, milieu))}${moitie(
+        bloc.lignes.slice(milieu),
+      )}</div>`
+    }
     return `${intitule}<table class="tableau">${entete}<tbody>${corps}</tbody></table>`
   }
 
@@ -48,12 +105,21 @@ function blocHtml(bloc) {
     const cases = bloc.operations
       .map((operation) => `<div class="calcul">${echapper(operation)}<span class="reponse"></span></div>`)
       .join('')
-    return `${intitule}<div class="calculs">${cases}</div>`
+    // Les énoncés longs (« 5 + 5 + 5 + 5 + 5 = », « De 85 à 100 : ») ne tiennent
+    // pas sur trois colonnes : on passe à deux pour ce bloc.
+    const long = bloc.operations.some((operation) => operation.length > 12)
+    return `${intitule}<div class="calculs${long ? ' large' : ''}">${cases}</div>`
   }
 
   if (bloc.type === 'texte') {
-    const items = bloc.enonces.map((e) => `<li>${echapper(e)}<span class="ligne-ecriture"></span></li>`).join('')
-    return `${intitule}<ol class="enonces">${items}</ol>`
+    // Un énoncé court porte déjà ses pointillés (« sept = …… ») : lui ajouter une
+    // ligne d'écriture gaspille un tiers de la feuille. On les met alors sur deux
+    // colonnes, sans ligne. Les vrais problèmes gardent leur ligne pour la réponse.
+    const courts = bloc.enonces.every((e) => e.length <= 30)
+    const items = bloc.enonces
+      .map((e) => `<li>${echapper(e)}${courts ? '' : '<span class="ligne-ecriture"></span>'}</li>`)
+      .join('')
+    return `${intitule}<ol class="enonces${courts ? ' colonnes' : ''}">${items}</ol>`
   }
 
   return intitule
@@ -77,8 +143,11 @@ function pageHtml(page, competence, numero, total) {
     </article>`
 }
 
+// Mise en page A4. Les pages portent maintenant 20 à 32 exercices : les tailles
+// et les marges sont serrées pour que tout tienne sur une seule feuille, tout en
+// gardant des caractères lisibles et de vraies cases à remplir au crayon.
 const STYLE = `
-  @page { size: A4; margin: 14mm 14mm 12mm; }
+  @page { size: A4; margin: 11mm 12mm 9mm; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -89,49 +158,63 @@ const STYLE = `
   }
   .feuille { page-break-after: always; }
   .feuille:last-child { page-break-after: auto; }
-  .entete { border-bottom: 2.5px solid #000; padding-bottom: 6mm; margin-bottom: 7mm; }
-  .identite { display: flex; justify-content: space-between; font-size: 12pt; margin-bottom: 5mm; }
-  .pointilles { display: inline-block; width: 55mm; border-bottom: 1.5px dotted #000; }
-  .pointilles.court { width: 32mm; }
-  h1 { font-size: 22pt; font-weight: 900; margin: 0 0 1mm; }
-  .sujet { font-size: 11pt; margin: 0 0 3mm; color: #444; }
-  .consigne { font-size: 13pt; margin: 0; }
-  .bloc { margin-bottom: 8mm; page-break-inside: avoid; }
-  .intitule { font-size: 13pt; font-weight: 900; margin: 0 0 4mm; }
+
+  .entete { border-bottom: 2.5px solid #000; padding-bottom: 3.5mm; margin-bottom: 4.5mm; }
+  .identite { display: flex; justify-content: space-between; font-size: 10.5pt; margin-bottom: 3mm; }
+  .pointilles { display: inline-block; width: 52mm; border-bottom: 1.5px dotted #000; }
+  .pointilles.court { width: 30mm; }
+  h1 { font-size: 18pt; font-weight: 900; margin: 0 0 0.5mm; }
+  .sujet { font-size: 9.5pt; margin: 0 0 1.5mm; color: #444; }
+  .consigne { font-size: 11.5pt; margin: 0; }
+
+  .bloc { margin-bottom: 5mm; page-break-inside: avoid; }
+  .bloc:last-of-type { margin-bottom: 0; }
+  .intitule { font-size: 11.5pt; font-weight: 900; margin: 0 0 2.5mm; }
 
   /* Suites de nombres : une case par nombre, les trous à remplir */
-  .suites { display: flex; flex-direction: column; gap: 5mm; }
-  .suite { display: flex; align-items: center; gap: 1.5mm; font-size: 16pt; font-weight: 900; }
-  .valeur { min-width: 13mm; text-align: center; }
+  .suites { display: flex; flex-direction: column; gap: 3mm; }
+  .suite { display: flex; align-items: center; gap: 1mm; font-size: 13pt; font-weight: 900; }
+  .valeur { min-width: 10mm; text-align: center; }
   .trou {
-    display: inline-block; min-width: 13mm; height: 10mm;
-    border: 2px solid #000; border-radius: 2mm;
+    display: inline-block; min-width: 10mm; height: 8mm;
+    border: 2px solid #000; border-radius: 1.5mm;
   }
-  .fleche { font-size: 11pt; color: #777; }
+  .fleche { font-size: 9pt; color: #777; }
 
   /* Tableaux (dizaines/unités, encadrer, tables) */
-  .tableau { border-collapse: collapse; font-size: 15pt; font-weight: 900; }
+  .tableau { border-collapse: collapse; font-size: 12.5pt; font-weight: 900; }
   .tableau th {
-    font-size: 11pt; font-weight: 700; text-align: left;
-    padding: 2mm 3mm; border-bottom: 2px solid #000;
+    font-size: 9.5pt; font-weight: 700; text-align: left;
+    padding: 1mm 2.5mm; border-bottom: 2px solid #000;
   }
-  .tableau td { padding: 2mm 3mm; }
+  .tableau td { padding: 1.2mm 2.5mm; }
+  /* Deux tableaux étroits côte à côte, pour ne pas étirer la feuille */
+  .tableaux-cote { display: flex; gap: 12mm; align-items: flex-start; }
 
-  /* Calculs : deux colonnes, avec la place pour écrire la réponse */
-  .calculs { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 10mm; }
-  .calcul { font-size: 16pt; font-weight: 900; display: flex; align-items: flex-end; gap: 3mm; }
-  .reponse { flex: 1; border-bottom: 2px solid #000; height: 8mm; max-width: 30mm; }
+  /* Calculs : trois colonnes quand ils sont nombreux, avec la place d'écrire */
+  .calculs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm 6mm; }
+  .calculs.large { grid-template-columns: repeat(2, 1fr); }
+  .calcul { font-size: 13pt; font-weight: 900; display: flex; align-items: flex-end; gap: 2mm; }
+  .reponse { flex: 1; border-bottom: 2px solid #000; height: 6.5mm; min-width: 12mm; max-width: 22mm; }
 
   /* Énoncés et problèmes : une ligne pour écrire dessous */
-  .enonces { font-size: 13.5pt; margin: 0; padding-left: 7mm; }
-  .enonces li { margin-bottom: 6mm; }
-  .ligne-ecriture { display: block; border-bottom: 1.5px solid #000; height: 7mm; margin-top: 2mm; }
+  .enonces { font-size: 11.5pt; margin: 0; padding-left: 6mm; }
+  .enonces li { margin-bottom: 3.5mm; }
+  .enonces li:last-child { margin-bottom: 0; }
+  /* Énoncés courts : deux colonnes, sans ligne d'écriture (ils ont leurs pointillés) */
+  .enonces.colonnes { columns: 2; column-gap: 8mm; }
+  .enonces.colonnes li { margin-bottom: 2.5mm; break-inside: avoid; }
+  .ligne-ecriture { display: block; border-bottom: 1.5px solid #000; height: 5.5mm; margin-top: 1mm; }
 
-  .pied { font-size: 9pt; color: #888; text-align: right; margin-top: 6mm; }
+  .pied { font-size: 8pt; color: #888; text-align: right; margin-top: 4mm; }
 
   @media screen {
     body { background: #eee; padding: 10mm; }
-    .feuille { background: #fff; padding: 14mm; margin: 0 auto 8mm; max-width: 210mm; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .feuille {
+      background: #fff; padding: 11mm 12mm; margin: 0 auto 8mm;
+      width: 210mm; min-height: 297mm;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
   }
 `
 

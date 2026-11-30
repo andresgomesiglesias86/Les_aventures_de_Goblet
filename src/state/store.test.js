@@ -11,6 +11,8 @@ vi.stubGlobal('localStorage', {
 
 const { useStore, cleNiveau, niveauDebloque, niveauEnCours, compterMedailles, compterMedaillesOr, joursRestants, devoirsTries, progressionDevoir, competencesAuProgramme, meilleureDesDeux, MATIERES } =
   await import('./store.js')
+const { questionsDe, DIFFICULTES } = await import('../data/fiches.js')
+const { cleQuestion } = await import('../engine/banque.js')
 
 /** Répond juste à toute la session en cours. */
 function jouerToutJuste() {
@@ -181,6 +183,97 @@ describe('exercice', () => {
     expect(r.medaille).toBe(null)
     expect(r.piecesTotales).toBe(50)
     expect(Object.keys(useStore.getState().donnees.resultats)).toHaveLength(0)
+  })
+})
+
+describe('les questions viennent du fichier JSON', () => {
+  /** Toutes les questions de la banque pour une compétence, toutes difficultés. */
+  function banqueDe(idCompetence) {
+    return DIFFICULTES.flatMap((n) => questionsDe(idCompetence, n)).map(cleQuestion)
+  }
+
+  it('l’exercice pose des questions de la banque', () => {
+    useStore.getState().demarrerExercice(['bonds-5'])
+    const banque = banqueDe('bonds-5')
+
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+      const { question, repondre, continuer } = useStore.getState()
+      if (!question) break
+      expect(banque, `question hors banque : ${question.consigne}`).toContain(cleQuestion(question))
+      expect(question.indice).toBeTruthy()
+      expect(question.explication).toBeTruthy()
+      repondre(question.reponse)
+      continuer()
+      garde += 1
+    }
+    expect(garde).toBeGreaterThan(0)
+  })
+
+  it('le devoir pose des questions de la banque', () => {
+    const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === 'fiche-bonds-2026-12-05')
+    const banque = devoir.competences.flatMap(banqueDe)
+
+    useStore.getState().demarrerDevoir(devoir.id, 'entrainement')
+
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+      const { question, repondre, continuer } = useStore.getState()
+      if (!question) break
+      expect(banque, `question hors banque : ${question.consigne}`).toContain(cleQuestion(question))
+      expect(devoir.competences).toContain(question.competence)
+      repondre(question.reponse)
+      continuer()
+      garde += 1
+    }
+    expect(garde).toBeGreaterThan(0)
+  })
+
+  it('ne repose pas deux fois la même question dans une session', () => {
+    // 10 questions sur un seul sujet : la banque doit suffire sans se répéter.
+    useStore.getState().demarrerExercice(['suite-numerique'])
+    const vues = []
+
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+      const { question, repondre, continuer } = useStore.getState()
+      if (!question) break
+      const cle = cleQuestion(question)
+      expect(vues, `question reposée : ${question.consigne}`).not.toContain(cle)
+      vues.push(cle)
+      repondre(question.reponse)
+      continuer()
+      garde += 1
+    }
+    expect(vues).toHaveLength(10)
+  })
+
+  it('remet le compteur à zéro entre deux sessions', () => {
+    useStore.getState().demarrerExercice(['bonds-2'])
+    expect(useStore.getState().questionsPosees).toHaveLength(1)
+    jouerToutJuste()
+    useStore.getState().demarrerExercice(['bonds-2'])
+    expect(useStore.getState().questionsPosees).toHaveLength(1)
+  })
+
+  it('retombe sur les générateurs si la banque ne couvre pas la compétence', async () => {
+    // Banque vide : l'app doit continuer à poser des questions (les générateurs
+    // prennent le relais) au lieu de rester bloquée sur un écran sans énoncé.
+    vi.resetModules()
+    vi.doMock('../engine/banque.js', () => ({
+      piocherDansBanque: () => null,
+      cleQuestion: () => '',
+    }))
+    const { useStore: storeSansBanque } = await import('./store.js')
+
+    storeSansBanque.getState().demarrerExercice(['comparaison'])
+    const question = storeSansBanque.getState().question
+    expect(question).toBeTruthy()
+    expect(question.competence).toBe('comparaison')
+    expect(question.reponse ?? null).not.toBe(null)
+
+    vi.doUnmock('../engine/banque.js')
+    vi.resetModules()
   })
 })
 

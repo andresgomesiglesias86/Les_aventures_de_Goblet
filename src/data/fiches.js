@@ -1,15 +1,24 @@
 import donnees from './fiches.json'
 
-// Accès aux fiches d'exercices à imprimer.
+// Accès au contenu des exercices.
 //
-// Les fiches vivent dans `fiches.json` : du contenu, pas du code. On peut en
-// ajouter une sans toucher à un composant — il suffit d'une entrée de plus sous
-// la compétence concernée. Les pages sont figées (aucun tirage aléatoire) pour
-// que la fiche imprimée corresponde exactement à son corrigé.
+// Tout vit dans `fiches.json` : du contenu, pas du code. Deux parties :
+//   - `fiches`    : les pages A4 à imprimer (papier, sans réponse enregistrée).
+//                   La clé `melange` regroupe les pages tous sujets mélangés.
+//   - `questions` : la banque jouée à l'écran, par compétence puis par difficulté
+//                   (1 à 5), chaque question portant réponse, indice et explication.
+//
+// Rien n'est tiré au hasard dans le fichier : une fiche imprimée est la même d'une
+// fois à l'autre, donc corrigeable. Régénérable avec `npm run fiches`.
 
 export const VERSION_FICHES = donnees.version
 
-/** Toutes les fiches d'une compétence, dans l'ordre du fichier. */
+/** Clé des fiches « tous sujets mélangés ». */
+export const MELANGE = 'melange'
+
+// ───────────────────────── Fiches à imprimer ─────────────────────────
+
+/** Toutes les fiches d'une compétence (ou du mélange), dans l'ordre du fichier. */
 export function fichesDe(idCompetence) {
   return donnees.fiches[idCompetence] ?? []
 }
@@ -24,23 +33,62 @@ export function fiche(idCompetence, index) {
   return fichesDe(idCompetence)[index] ?? null
 }
 
-/** Compétences qui ont au moins une fiche. */
+/** Compétences qui ont au moins une fiche (le mélange compris). */
 export function competencesAvecFiches() {
   return Object.keys(donnees.fiches).filter((id) => fichesDe(id).length > 0)
 }
 
 /**
- * Nombre d'exercices d'une page, pour l'afficher sans ouvrir la fiche.
- * Chaque type de bloc compte ses propres éléments.
+ * Nombre de réponses à écrire sur une page : c'est la mesure du remplissage.
+ * Une ligne de suite compte autant que ses trous, pas « 1 ».
  */
 export function compterExercices(page) {
   let total = 0
   for (const bloc of page?.blocs ?? []) {
-    if (bloc.type === 'lignes' || bloc.type === 'paires' || bloc.type === 'grille') total += bloc.lignes.length
-    else if (bloc.type === 'calculs') total += bloc.operations.length
+    if (bloc.type === 'calculs') total += bloc.operations.length
     else if (bloc.type === 'texte') total += bloc.enonces.length
+    else total += bloc.lignes.reduce((n, ligne) => n + ligne.filter((v) => v === null).length, 0)
   }
   return total
+}
+
+// ───────────────────────── Questions à l'écran ─────────────────────────
+
+/** Difficultés disponibles dans la banque. */
+export const DIFFICULTES = [1, 2, 3, 4, 5]
+
+/**
+ * Questions d'une compétence à une difficulté donnée.
+ * Si le palier demandé est vide, on cherche le plus proche : une compétence
+ * doit toujours pouvoir fournir une question, quel que soit le niveau atteint.
+ */
+export function questionsDe(idCompetence, difficulte) {
+  const parDifficulte = donnees.questions[idCompetence]
+  if (!parDifficulte) return []
+
+  const voulue = Math.max(1, Math.min(5, Math.round(difficulte) || 1))
+  const exactes = parDifficulte[voulue]
+  if (exactes?.length) return exactes
+
+  // Palier vide : on s'écarte d'un cran à la fois, vers le bas d'abord
+  // (plus facile vaut mieux que plus dur quand on hésite).
+  for (let ecart = 1; ecart <= 4; ecart += 1) {
+    for (const candidat of [voulue - ecart, voulue + ecart]) {
+      if (candidat < 1 || candidat > 5) continue
+      if (parDifficulte[candidat]?.length) return parDifficulte[candidat]
+    }
+  }
+  return []
+}
+
+/** Vrai si la banque couvre cette compétence. */
+export function aDesQuestions(idCompetence) {
+  return DIFFICULTES.some((n) => questionsDe(idCompetence, n).length > 0)
+}
+
+/** Compétences couvertes par la banque de questions. */
+export function competencesAvecQuestions() {
+  return Object.keys(donnees.questions).filter(aDesQuestions)
 }
 
 export default donnees

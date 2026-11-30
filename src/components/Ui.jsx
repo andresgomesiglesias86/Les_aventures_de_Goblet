@@ -258,7 +258,15 @@ export function Tuile({ icone, libelle, fond, ombre, badge, onClick, desactivee 
         </span>
       )}
       <span className={desactivee ? 'opacity-40 grayscale' : undefined}>{icone}</span>
-      <span className={`text-[23px] font-black ${desactivee ? 'text-doux' : ''}`}>{libelle}</span>
+      {/* Les libellés courts gardent leur 23 px ; les plus longs (« Devoir et test »)
+          passent en 19 px et peuvent revenir à la ligne sans déborder de la tuile. */}
+      <span
+        className={`px-2 text-center leading-tight font-black ${
+          libelle.length > 9 ? 'text-[19px]' : 'text-[23px]'
+        } ${desactivee ? 'text-doux' : ''}`}
+      >
+        {libelle}
+      </span>
       {desactivee && mention && <span className="text-[14px] font-extrabold text-doux">{mention}</span>}
     </button>
   )

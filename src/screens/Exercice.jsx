@@ -3,10 +3,13 @@ import { useStore, MATIERES, competencesAuProgramme } from '../state/store.js'
 import { LONGUEURS } from '../config/economie.js'
 import Globlet from '../components/Globlet.jsx'
 import Fiches from '../components/Fiches.jsx'
-import { Page, EnTete, CompteurPieces, Etoiles, Legende, Bulle } from '../components/Ui.jsx'
-import { Livre } from '../components/Icones.jsx'
-import { etoilesPour } from '../engine/adaptatif.js'
-import { nombreDeFiches } from '../data/fiches.js'
+import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
+import { Livre, RepereMedaille } from '../components/Icones.jsx'
+import { medailleCompetence, pointsCompetence } from '../engine/adaptatif.js'
+import { nombreDeFiches, MELANGE } from '../data/fiches.js'
+
+/** Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ». */
+const FICHES_MELANGE = { id: MELANGE, nom: 'Tous les sujets' }
 
 export default function Exercice() {
   const donnees = useStore((e) => e.donnees)
@@ -21,6 +24,7 @@ export default function Exercice() {
   // Compétence dont les fiches sont ouvertes (null = fiches fermées).
   const [fichesDe, setFichesDe] = useState(null)
   const toutMelanger = choisies.length === 0
+  const fichesMelange = nombreDeFiches(MELANGE)
 
   const basculer = (id) => {
     setChoisies((actuelles) =>
@@ -59,25 +63,47 @@ export default function Exercice() {
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setChoisies([])}
-        aria-pressed={toutMelanger}
-        className={`flex w-full items-center justify-between rounded-3xl px-5 text-left ${
+      {/* « Tout mélanger » a son livre comme les sujets : des fiches tous sujets mêlés. */}
+      <div
+        className={`flex items-center gap-2 rounded-3xl pl-3 pr-5 ${
           toutMelanger ? 'bg-encre text-white' : 'bg-white text-encre'
         }`}
         style={{ minHeight: 64, boxShadow: toutMelanger ? 'none' : '0 5px 0 #E3D6C6' }}
       >
-        <span className="text-[19px] font-black">Tout mélanger</span>
-        <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
-          {competences.length} sujet{competences.length > 1 ? 's' : ''}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={() => setFichesDe(FICHES_MELANGE)}
+          aria-label="Fiches d’exercices — tous les sujets mélangés"
+          className="relative flex shrink-0 items-center justify-center rounded-2xl bg-lilas"
+          style={{ width: 48, height: 48, boxShadow: '0 3px 0 #BBA8EA' }}
+        >
+          <Livre taille={28} />
+          {fichesMelange > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-corail-fonce px-1 text-[12px] font-black text-white">
+              {fichesMelange}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setChoisies([])}
+          aria-pressed={toutMelanger}
+          className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left"
+        >
+          <span className="text-[19px] font-black">Tout mélanger</span>
+          <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
+            {competences.length} sujet{competences.length > 1 ? 's' : ''}
+          </span>
+        </button>
+      </div>
 
       <div className="flex flex-col gap-2.5">
         {competences.map((competence) => {
           const active = choisies.includes(competence.id)
-          const etoiles = etoilesPour(donnees.maitrise[competence.id])
+          const fiche = donnees.maitrise[competence.id]
+          const medaille = medailleCompetence(fiche)
+          const points = pointsCompetence(fiche)
           const fiches = nombreDeFiches(competence.id)
           return (
             // Deux actions sur une même rangée : le livre ouvre les fiches à imprimer,
@@ -114,7 +140,19 @@ export default function Exercice() {
                     {competence.description}
                   </span>
                 </span>
-                <Etoiles nombre={etoiles} taille={18} />
+                {/* La médaille du sujet et les points cumulés. La médaille reste en
+                    creux tant que le sujet n'a pas été assez travaillé : la joueuse
+                    voit ce qu'elle vise sans croire l'avoir déjà. */}
+                <span
+                  className="flex shrink-0 flex-col items-center gap-0.5"
+                  role="img"
+                  aria-label={`${medaille ? `Médaille de ${medaille}` : 'Pas encore de médaille'}, ${points} points`}
+                >
+                  <RepereMedaille type={medaille ?? 'bronze'} taille={24} atteinte={Boolean(medaille)} />
+                  <span className={`text-[12px] font-black leading-none ${medaille ? 'text-encre' : 'text-doux'}`}>
+                    {points}
+                  </span>
+                </span>
               </button>
             </div>
           )

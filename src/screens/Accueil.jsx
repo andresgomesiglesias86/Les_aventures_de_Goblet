@@ -72,12 +72,12 @@ export default function Accueil() {
       {/* Sélecteur de matière */}
       <div className="flex flex-col gap-2">
         <Legende>Matière</Legende>
-        {/* Quatre matières : en grille, elles restent lisibles sur un écran de 390 px. */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Trois matières sur une seule ligne : à 390 px, chaque colonne fait ~122 px,
+            assez pour « Français » sans rogner la cible tactile de 56 px. */}
+        <div className="grid grid-cols-3 gap-2">
           {[
             { id: 'maths', nom: 'Maths' },
             { id: 'francais', nom: 'Français' },
-            { id: 'allemand', nom: 'Allemand' },
             { id: 'autre', nom: 'Autre' },
           ].map((m) => {
             const disponible = Boolean(MATIERES[m.id])
@@ -89,7 +89,7 @@ export default function Accueil() {
                 disabled={!disponible}
                 aria-pressed={active}
                 onClick={() => choisirMatiere(m.id)}
-                className={`rounded-full text-[19px] font-black leading-none ${
+                className={`rounded-full px-1 text-[17px] font-black leading-none ${
                   active
                     ? 'bg-encre text-white'
                     : disponible
@@ -133,7 +133,7 @@ export default function Accueil() {
         />
         <Tuile
           icone={<TuileDevoir />}
-          libelle="Devoir"
+          libelle="Devoir et test"
           fond="#FFD8BF"
           ombre="#F4B892"
           badge={badgeDevoir}

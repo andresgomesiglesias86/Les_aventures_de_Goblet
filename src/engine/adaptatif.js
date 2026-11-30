@@ -8,16 +8,21 @@ const { bonnesPourMonter, erreursPourDescendre, min, max, ecartAventure } = ADAP
 
 /** Fiche de maîtrise d'une compétence, créée au besoin. */
 export function lireMaitrise(maitrise, competence) {
-  return maitrise[competence] ?? maitriseInitiale()
+  const fiche = maitrise[competence]
+  if (!fiche) return maitriseInitiale()
+  // `points` est arrivé après les premières sauvegardes : on le complète ici plutôt
+  // que par une migration, pour couvrir aussi les fiches déjà chargées en mémoire.
+  return Number.isFinite(fiche.points) ? fiche : { ...fiche, points: 0 }
 }
 
 /**
  * Met à jour la maîtrise d'une compétence après une réponse.
  * @param {object} fiche fiche de maîtrise actuelle
  * @param {'premier'|'deuxieme'|'indice'|'ratee'} statut
+ * @param {number} [points] points marqués sur cette réponse, cumulés sur la compétence
  * @returns {{ fiche: object, monte: boolean, descend: boolean }}
  */
-export function appliquerReponse(fiche, statut) {
+export function appliquerReponse(fiche, statut, points = 0) {
   const courant = { ...fiche }
   const duPremierCoup = statut === 'premier'
   const reussie = statut !== 'ratee'
@@ -25,6 +30,7 @@ export function appliquerReponse(fiche, statut) {
   courant.repondues += 1
   if (reussie) courant.reussies += 1
   if (duPremierCoup) courant.reussiesPremierCoup += 1
+  courant.points = (courant.points ?? 0) + (Number.isFinite(points) ? points : 0)
 
   if (duPremierCoup) {
     courant.bonnesDAffilee += 1
@@ -90,6 +96,24 @@ function borner(valeur) {
 export function etoilesPour(fiche) {
   if (!fiche || !fiche.repondues) return 0
   return Math.max(0, Math.min(5, fiche.meilleurNiveau ?? fiche.niveau ?? 0))
+}
+
+/**
+ * Médaille montrée pour une compétence, dérivée du meilleur niveau atteint :
+ * elle suit les mêmes paliers que les étoiles et ne redescend donc jamais.
+ * Renvoie null tant que le sujet n'a pas été travaillé.
+ */
+export function medailleCompetence(fiche) {
+  const niveau = etoilesPour(fiche)
+  if (niveau >= 5) return 'or'
+  if (niveau >= 4) return 'argent'
+  if (niveau >= 2) return 'bronze'
+  return null
+}
+
+/** Points cumulés sur une compétence. */
+export function pointsCompetence(fiche) {
+  return Math.max(0, Math.round(fiche?.points ?? 0))
 }
 
 /** Taux de réussite en %, pour le tableau du parent. */

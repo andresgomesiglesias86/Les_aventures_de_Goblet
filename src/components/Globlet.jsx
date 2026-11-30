@@ -84,21 +84,25 @@ export default function Globlet({ taille = 160, humeur = 'idle', equipes = {}, o
         {/* Bras pivotés à l'épaule (62,152) / (138,152) : la main retombe à mi-torse,
             au-dessus du short, et l'emmanchure reste couverte par la veste. */}
         <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" transform="rotate(16 62 152)" />
-        <motion.rect
-          x="134"
-          y="144"
-          width="20"
-          height="38"
-          rx="10"
-          fill="#6DB872"
+        {/* Le <g> porte la rotation de repos en attribut SVG ; Framer n'anime que le
+            geste de grattage par-dessus. Sans ce découpage, le transform CSS de Framer
+            écrase l'attribut rotate(...) et le bras retombe droit sur la jambe. */}
+        <motion.g
           transform="rotate(-16 138 152)"
           {...(humeur === 'gratte'
-            ? { animate: { rotate: [-16, -70, -60, -70, -16] }, transition: { duration: 1.2, ease: 'easeInOut' } }
+            ? {
+                animate: { rotate: [0, -54, -44, -54, 0] },
+                transition: { duration: 1.2, ease: 'easeInOut' },
+                style: { transformOrigin: '138px 152px', transformBox: 'view-box' },
+              }
             : {})}
-          style={{ transformOrigin: '138px 152px' }}
-        />
+        >
+          <rect x="134" y="144" width="20" height="38" rx="10" fill="#6DB872" />
+          {/* Coordonnées avant rotation : le <g> applique le -16°, la main atterrit
+              donc en (151.5, 177.3) à l'écran et suit le bras pendant le grattage. */}
+          <circle cx="144" cy="180" r="9" fill="#FFDDBF" />
+        </motion.g>
         <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
-        <circle cx="152" cy="179" r="9" fill="#FFDDBF" />
         <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
         <path d="M100 140 V186" stroke="#5FA963" strokeWidth="3" strokeLinecap="round" />
         {tenue?.forme === 'pull-etoiles' ? (

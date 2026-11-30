@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { imprimerFiches } from './impressionFiches.js'
-import { fichesDe } from '../data/fiches.js'
+import { imprimerFiches, hauteurEstimee, HAUTEUR_UTILE_A4 } from './impressionFiches.js'
+import { fichesDe, competencesAvecFiches } from '../data/fiches.js'
 
 /** Fausse fenêtre d'impression : on garde le HTML écrit pour l'inspecter. */
 function fausseFenetre({ bloquee = false } = {}) {
@@ -103,5 +103,61 @@ describe('impression des fiches', () => {
     const f = fausseFenetre({ bloquee: true })
     const pages = fichesDe('bonds-5').slice(0, 1)
     expect(imprimerFiches({ competence, pages, fenetre: f.fenetre })).toBe(false)
+  })
+
+  it('met les énoncés courts sur deux colonnes, sans ligne d’écriture', () => {
+    const f = fausseFenetre()
+    imprimerFiches({
+      competence,
+      pages: [
+        {
+          titre: 'Essai',
+          consigne: 'x',
+          blocs: [
+            { type: 'texte', intitule: 'Courts.', enonces: ['sept = ……', 'onze = ……'] },
+            {
+              type: 'texte',
+              intitule: 'Longs.',
+              enonces: ['Globlet a 28 pièces et en gagne 9. Combien en a-t-il en tout ?'],
+            },
+          ],
+        },
+      ],
+      fenetre: f.fenetre,
+    })
+
+    const html = f.html()
+    expect(html).toContain('enonces colonnes')
+    // Seul le bloc des vrais problèmes porte une ligne à écrire. On compte les
+    // balises, pas le mot : « ligne-ecriture » apparaît aussi dans le CSS.
+    expect(html.match(/<span class="ligne-ecriture">/g)).toHaveLength(1)
+  })
+})
+
+describe('tenue sur une feuille A4', () => {
+  it('chaque fiche tient sur une seule page', () => {
+    for (const id of competencesAvecFiches()) {
+      for (const page of fichesDe(id)) {
+        const hauteur = hauteurEstimee(page)
+        expect(
+          hauteur,
+          `${id} / ${page.titre} : ${hauteur}mm pour ${HAUTEUR_UTILE_A4}mm utiles`,
+        ).toBeLessThanOrEqual(HAUTEUR_UTILE_A4)
+      }
+    }
+  })
+
+  it('chaque fiche remplit vraiment sa feuille', () => {
+    // Une page qui s'arrête aux deux tiers laisse un grand blanc en bas :
+    // on exige 80 % de la hauteur utile au minimum.
+    for (const id of competencesAvecFiches()) {
+      for (const page of fichesDe(id)) {
+        const hauteur = hauteurEstimee(page)
+        const pourcent = Math.round((hauteur / HAUTEUR_UTILE_A4) * 100)
+        expect(hauteur, `${id} / ${page.titre} : ${hauteur}mm, ${pourcent} %`).toBeGreaterThanOrEqual(
+          HAUTEUR_UTILE_A4 * 0.8,
+        )
+      }
+    }
   })
 })
