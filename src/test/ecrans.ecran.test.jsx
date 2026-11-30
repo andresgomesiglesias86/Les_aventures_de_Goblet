@@ -1,0 +1,502 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from '../App.jsx'
+import { useStore } from '../state/store.js'
+
+// Ces tests montent les vrais écrans dans jsdom : ils attrapent les plantages de rendu,
+// que les tests du moteur ne voient pas.
+
+function remettreAZero(extra = {}) {
+  localStorage.clear()
+  useStore.setState({
+    donnees: {
+      ...useStore.getState().donnees,
+      pieces: 0,
+      resultats: {},
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      profil: { prenom: 'Zoé', creeLe: new Date().toISOString() },
+      reglages: { huitante: true },
+    },
+    ecran: 'accueil',
+    session: null,
+    question: null,
+    retour: null,
+    resultatSession: null,
+    devoirActif: null,
+    mondeActif: 0,
+    matiereActive: 'maths',
+    ...extra,
+  })
+}
+
+beforeEach(() => remettreAZero())
+afterEach(() => cleanup())
+
+describe('Accueil', () => {
+  it('affiche le prénom, les compteurs et les 4 tuiles', () => {
+    render(<App />)
+    expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Aventure' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Révision' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Devoir/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Classe' })).toBeTruthy()
+    expect(screen.getByLabelText('0 pièces')).toBeTruthy()
+  })
+
+  it('n’active que la matière Maths', () => {
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Maths' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /Français/ }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: /Allemand/ }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('montre le compte à rebours du prochain devoir', () => {
+    render(<App />)
+    // Les devoirs d'exemple sont en décembre 2026 : un badge J-… doit apparaître.
+    const tuile = screen.getByRole('button', { name: /Devoir/ })
+    expect(/J-\d+|aujourd/.test(tuile.textContent)).toBe(true)
+  })
+})
+
+describe('navigation', () => {
+  it('ouvre chaque écran depuis l’accueil et revient', async () => {
+    for (const [bouton, attendu] of [
+      ['Aventure', /Prairie des Nombres/],
+      ['Révision', /Qu’est-ce qu’on révise/],
+      ['Classe', /Ma classe/],
+    ]) {
+      const u = userEvent.setup()
+      render(<App />)
+      await u.click(screen.getByRole('button', { name: bouton }))
+      expect(screen.getAllByText(attendu).length).toBeGreaterThan(0)
+      await u.click(screen.getByRole('button', { name: /Retour à l'accueil/ }))
+      expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('ouvre les paramètres', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Paramètres' }))
+    expect(screen.getByText('Prénom de l’enfant')).toBeTruthy()
+    expect(screen.getByText('Écriture de 80')).toBeTruthy()
+  })
+})
+
+describe('Aventure', () => {
+  it('affiche 10 niveaux, le château et la princesse', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Aventure' }))
+
+    expect(screen.getByText(/Monde 1 sur 5 · 10 niveaux/)).toBeTruthy()
+    expect(screen.getByText('Sauve la princesse !')).toBeTruthy()
+    expect(screen.getByText(/Château · 10 questions/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Niveau 1 :/ })).toBeTruthy()
+    // Les 10 niveaux et le château sont tous présents.
+    for (let n = 1; n <= 10; n += 1) {
+      expect(screen.getByRole('button', { name: new RegExp(`^Niveau ${n} :`) })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: /^Château :/ })).toBeTruthy()
+    // Le niveau 2 est verrouillé tant que le 1 n'est pas réussi.
+    expect(screen.getByRole('button', { name: /^Niveau 2 :.*verrouillé/ }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('sélectionne un niveau sur la carte, puis le lance avec « Jouer »', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Aventure' }))
+
+    // Toucher le point ne lance rien : il met le niveau en avant dans la carte d'info.
+    await u.click(screen.getByRole('button', { name: /^Niveau 1 :/ }))
+    expect(screen.queryByText(/Question 1 sur 6/)).toBeNull()
+    expect(screen.getByText(/Niveau 1 · 6 questions/)).toBeTruthy()
+
+    await u.click(screen.getByRole('button', { name: /Jouer/ }))
+    expect(screen.getByText(/Question 1 sur 6/)).toBeTruthy()
+  })
+
+  it('ne propose pas de jouer un niveau encore verrouillé', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Aventure' }))
+    // Le niveau 5 est fermé tant que le 4 n'est pas réussi : il reste insensible.
+    await u.click(screen.getByRole('button', { name: /^Niveau 5 :/ }))
+    expect(screen.getByText(/Niveau 1 · 6 questions/)).toBeTruthy()
+  })
+})
+
+describe('Question', () => {
+  it('affiche le pavé numérique, la jauge et le combo', () => {
+    // La compétence tire au hasard parmi ses générateurs : on cible une question
+    // à pavé numérique, sinon il n'y a pas de touches à vérifier.
+    useStore.getState().jouerNiveau('prairie', 1)
+    let garde = 0
+    while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
+      useStore.getState().piocherQuestion()
+      garde += 1
+    }
+    expect(useStore.getState().question.saisie).toBe('pave')
+    render(<App />)
+
+    expect(screen.getByText(/Question 1 sur 6/)).toBeTruthy()
+    expect(screen.getByLabelText('Multiplicateur 1')).toBeTruthy()
+    expect(screen.getByLabelText(/Score/)).toBeTruthy()
+    // Les 10 touches du pavé + Effacer + Valider
+    for (const chiffre of ['0', '1', '5', '9']) {
+      expect(screen.getByRole('button', { name: chiffre })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: 'Effacer' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Valider' })).toBeTruthy()
+  })
+
+  it('une bonne réponse félicite et propose de continuer', async () => {
+    const u = userEvent.setup()
+    // On force une question à réponse connue, par le pavé.
+    useStore.getState().jouerNiveau('prairie', 1)
+    let question = useStore.getState().question
+    let garde = 0
+    while (question.saisie !== 'pave' && garde < 30) {
+      useStore.getState().piocherQuestion()
+      question = useStore.getState().question
+      garde += 1
+    }
+    render(<App />)
+
+    for (const chiffre of String(question.reponse)) {
+      await u.click(screen.getByRole('button', { name: chiffre }))
+    }
+    await u.click(screen.getByRole('button', { name: 'Valider' }))
+
+    // Le retour « Bravo » doit être visible à l'écran, pas seulement dans le store.
+    expect(screen.getByText(/Bravo !/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeTruthy()
+    expect(screen.queryByText(/Tape ta réponse/)).toBeNull()
+  })
+
+  it('une erreur donne un indice et laisse réessayer, sans perte de pièces', async () => {
+    const u = userEvent.setup()
+    useStore.getState().jouerNiveau('prairie', 1)
+    let question = useStore.getState().question
+    let garde = 0
+    while (question.saisie !== 'pave' && garde < 30) {
+      useStore.getState().piocherQuestion()
+      question = useStore.getState().question
+      garde += 1
+    }
+    render(<App />)
+
+    // Une réponse sûrement fausse.
+    const fausse = question.reponse === 7 ? '8' : '7'
+    await u.click(screen.getByRole('button', { name: fausse }))
+    await u.click(screen.getByRole('button', { name: 'Valider' }))
+
+    // L'indice de la question s'affiche, et le pavé reste utilisable.
+    expect(useStore.getState().retour.type).toBe('indice')
+    expect(screen.getByRole('button', { name: 'Valider' }).hasAttribute('disabled')).toBe(false)
+    expect(useStore.getState().donnees.pieces).toBe(0)
+  })
+
+  it('propose de quitter avec confirmation', async () => {
+    const u = userEvent.setup()
+    useStore.getState().jouerNiveau('prairie', 1)
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Quitter le niveau' }))
+    expect(screen.getByText('Tu veux arrêter ?')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Arrêter le niveau' }))
+    expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
+  })
+})
+
+describe('tous les types de saisie se rendent', () => {
+  const parSaisie = {
+    pave: 'suite-numerique',
+    qcm: 'comparaison',
+    rangement: 'comparaison',
+    droite: 'suite-numerique',
+  }
+
+  for (const [saisie, competence] of Object.entries(parSaisie)) {
+    it(`saisie « ${saisie} »`, () => {
+      useStore.getState().demarrerSession({
+        mode: 'revision',
+        competences: [competence],
+        nombreQuestions: 10,
+      })
+      // On tire jusqu'à obtenir le type de saisie voulu.
+      let garde = 0
+      while (useStore.getState().question?.saisie !== saisie && garde < 200) {
+        useStore.getState().piocherQuestion()
+        garde += 1
+      }
+      expect(useStore.getState().question.saisie).toBe(saisie)
+
+      render(<App />)
+      expect(screen.getByText(/Question 1 sur 10/)).toBeTruthy()
+      expect(screen.getAllByRole('button').length).toBeGreaterThan(2)
+    })
+  }
+})
+
+describe('Résultat', () => {
+  it('affiche la médaille, le score et les pièces après un niveau parfait', () => {
+    useStore.getState().jouerNiveau('prairie', 1)
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 40) {
+      const q = useStore.getState().question
+      if (!q) break
+      useStore.getState().repondre(q.reponse)
+      useStore.getState().continuer()
+      garde += 1
+    }
+
+    render(<App />)
+    expect(screen.getByText('Parfait !')).toBeTruthy()
+    expect(screen.getByText('Or')).toBeTruthy()
+    expect(screen.getByText('+100')).toBeTruthy()
+    // Le détail des gains est ligne par ligne, avec le total en bas.
+    expect(screen.getByText('Bonnes réponses')).toBeTruthy()
+    expect(screen.getByText('Première médaille or')).toBeTruthy()
+    expect(screen.getByText('Pièces gagnées')).toBeTruthy()
+    expect(screen.getByText('Nouveau record')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Niveau 2/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Rejouer' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeTruthy()
+  })
+})
+
+describe('Devoir', () => {
+  it('liste les devoirs triés avec le J-, et ouvre le détail', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+
+    expect(screen.getByText('Mes devoirs')).toBeTruthy()
+    expect(screen.getAllByText('TS Maths').length).toBeGreaterThan(0)
+    expect(screen.getByText('Fiche des bonds')).toBeTruthy()
+    expect(screen.getByText('04.12.2026')).toBeTruthy()
+    // Le type est affiché
+    expect(screen.getAllByText('Test').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Devoir').length).toBeGreaterThan(0)
+    // La progression et les deux boutons
+    expect(screen.getByText('Prête pour le jour J')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Entraînement/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Test blanc/ })).toBeTruthy()
+  })
+
+  it('le bouton devient « Devoir blanc » pour un devoir', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByText('Fiche des bonds'))
+    expect(screen.getByRole('button', { name: /Devoir blanc/ })).toBeTruthy()
+  })
+
+  it('lance le test blanc', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByRole('button', { name: /Test blanc/ }))
+    expect(screen.getByText(/Question 1 sur 12/)).toBeTruthy()
+  })
+})
+
+describe('Classe, Boutique et Mes objets', () => {
+  it('la classe mène à la boutique et aux objets', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Classe' }))
+    await u.click(screen.getByRole('button', { name: 'Boutique' }))
+    expect(screen.getAllByText('Boutique').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Chapeaux' })).toBeTruthy()
+    expect(screen.getByText('Bonnet à pompon')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Tenues' }))
+    expect(screen.getAllByText('Écharpe rayée').length).toBeGreaterThan(0)
+  })
+
+  it('un achat débite les pièces et l’objet devient équipable', async () => {
+    const u = userEvent.setup()
+    useStore.getState().modifier((d) => ({ ...d, pieces: 500 }))
+    useStore.setState({ ecran: 'boutique' })
+    render(<App />)
+
+    await u.click(screen.getByRole('button', { name: 'Tenues' }))
+    const prixAvant = useStore.getState().donnees.pieces
+
+    // Tant qu'aucun objet n'est choisi, le bouton d'achat invite à en choisir un.
+    expect(screen.getByRole('button', { name: /Choisis un objet/ })).toBeTruthy()
+
+    // On choisit un objet dans la grille, puis on achète depuis le bouton du bas.
+    const carte = screen.getAllByRole('button').find((b) => /pièces$/.test(b.getAttribute('aria-label') ?? ''))
+    await u.click(carte)
+    await u.click(screen.getByRole('button', { name: /Acheter pour/ }))
+
+    expect(useStore.getState().donnees.pieces).toBeLessThan(prixAvant)
+    expect(useStore.getState().donnees.objets.possedes.length).toBe(1)
+  })
+
+  it('mes objets permet d’équiper et de déséquiper', async () => {
+    const u = userEvent.setup()
+    useStore.getState().modifier((d) => ({
+      ...d,
+      pieces: 500,
+      objets: { possedes: ['echarpe-rayee'], equipes: {} },
+    }))
+    useStore.setState({ ecran: 'objets' })
+    render(<App />)
+
+    expect(screen.getByText('Mes objets')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: /Écharpe rayée/ }))
+    expect(useStore.getState().donnees.objets.equipes.cou).toBe('echarpe-rayee')
+
+    await u.click(screen.getByRole('button', { name: /Écharpe rayée/ }))
+    expect(useStore.getState().donnees.objets.equipes.cou).toBeUndefined()
+  })
+
+  it('les objets rares montrent leur condition en médailles d’or', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'boutique' })
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Tenues' }))
+    expect(screen.getByText(/15 médailles d’or/)).toBeTruthy()
+  })
+})
+
+describe('Paramètres', () => {
+  it('change le prénom', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+    const champ = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champ)
+    await u.type(champ, 'Lina')
+    expect(useStore.getState().donnees.profil.prenom).toBe('Lina')
+  })
+
+  it('bascule entre huitante et quatre-vingts', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+
+    expect(screen.getByText('huitante', { selector: 'span' })).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'quatre-vingts' }))
+    expect(useStore.getState().donnees.reglages.huitante).toBe(false)
+    expect(screen.getByText('quatre-vingts', { selector: 'span' })).toBeTruthy()
+    expect(screen.getByText('quatre-vingt-un', { selector: 'span' })).toBeTruthy()
+  })
+
+  it('affiche le tableau de progression avec le niveau réel', () => {
+    useStore.getState().modifier((d) => ({
+      ...d,
+      maitrise: {
+        'suite-numerique': {
+          niveau: 2,
+          meilleurNiveau: 4,
+          bonnesDAffilee: 0,
+          erreursDAffilee: 0,
+          repondues: 10,
+          reussies: 7,
+          reussiesPremierCoup: 6,
+        },
+      },
+    }))
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+
+    expect(screen.getByText('Progression')).toBeTruthy()
+    expect(screen.getByText('70 %')).toBeTruthy()
+    expect(screen.getByText(/max 4/)).toBeTruthy()
+  })
+
+  it('ajoute un devoir par le formulaire', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+
+    const avant = useStore.getState().donnees.devoirs.length
+    await u.click(screen.getByRole('button', { name: /Ajouter un test ou un devoir/ }))
+
+    await u.type(screen.getByLabelText('Titre'), 'Fiche de calcul')
+    await u.type(screen.getByLabelText('Date'), '2027-01-20')
+    await u.click(screen.getByRole('checkbox', { name: /^Additions/ }))
+    await u.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    const devoirs = useStore.getState().donnees.devoirs
+    expect(devoirs.length).toBe(avant + 1)
+    expect(devoirs.at(-1).titre).toBe('Fiche de calcul')
+  })
+
+  it('supprime un devoir', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+    const avant = useStore.getState().donnees.devoirs.length
+    await u.click(screen.getByRole('button', { name: /Supprimer TS Maths/ }))
+    expect(useStore.getState().donnees.devoirs.length).toBe(avant - 1)
+  })
+
+  it('demande confirmation avant d’effacer la partie', async () => {
+    const u = userEvent.setup()
+    useStore.getState().modifier((d) => ({ ...d, pieces: 400 }))
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+
+    await u.click(screen.getByRole('button', { name: 'Effacer toute la partie' }))
+    expect(screen.getByText('Effacer toute la partie ?')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(useStore.getState().donnees.pieces).toBe(400)
+
+    await u.click(screen.getByRole('button', { name: 'Effacer toute la partie' }))
+    await u.click(screen.getByRole('button', { name: 'Oui, tout effacer' }))
+    expect(useStore.getState().donnees.pieces).toBe(0)
+  })
+
+  it('l’import montre la comparaison avant d’écraser', async () => {
+    const u = userEvent.setup()
+    useStore.getState().modifier((d) => ({ ...d, pieces: 245 }))
+    useStore.setState({ ecran: 'parametres' })
+    render(<App />)
+
+    // Une sauvegarde venue d'ailleurs, plus riche et plus récente.
+    const autre = {
+      ...useStore.getState().donnees,
+      pieces: 310,
+      updatedAt: new Date(Date.now() + 86400000).toISOString(),
+    }
+
+    await u.click(screen.getByRole('button', { name: /Charger un fichier ou coller un code/ }))
+    // `type` interprète les accolades comme des touches : on colle la valeur telle quelle.
+    const zone = screen.getByLabelText('Code de sauvegarde')
+    fireEvent.change(zone, { target: { value: JSON.stringify(autre) } })
+    await u.click(screen.getByRole('button', { name: 'Continuer' }))
+
+    // L'écran de comparaison
+    expect(screen.getByText('Sur cet appareil')).toBeTruthy()
+    expect(screen.getByText('Sauvegarde importée')).toBeTruthy()
+    expect(screen.getByText('245')).toBeTruthy()
+    expect(screen.getByText('310')).toBeTruthy()
+    expect(screen.getByText(/la plus récente/)).toBeTruthy()
+
+    // Rien n'est écrasé avant confirmation
+    expect(useStore.getState().donnees.pieces).toBe(245)
+    await u.click(screen.getByRole('button', { name: 'Oui, importer' }))
+    expect(useStore.getState().donnees.pieces).toBe(310)
+  })
+})
+
+describe('Révision', () => {
+  it('permet de choisir les compétences et lance 10 questions', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Révision' }))
+    expect(screen.getByRole('button', { name: /Tout mélanger/ })).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: /Compter de 5 en 5/ }))
+    await u.click(screen.getByRole('button', { name: /C’est parti/ }))
+    expect(screen.getByText(/Question 1 sur 10/)).toBeTruthy()
+  })
+})

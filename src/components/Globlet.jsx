@@ -1,0 +1,410 @@
+import { motion } from 'framer-motion'
+import { objetParId } from '../config/boutique.js'
+
+// Globlet, dessiné en SVG par calques dans le viewBox partagé 0 0 200 250 :
+// dos · corps · tenue · tête/chapeau · accessoire main · effet.
+// Les objets équipés viennent s'insérer dans le bon calque.
+
+const RESPIRATION = {
+  animate: { scale: [1, 1.025, 1], y: [0, -2, 0] },
+  transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' },
+}
+
+const SAUT = {
+  animate: { y: [0, -26, 0, -10, 0] },
+  transition: { duration: 0.9, ease: 'easeOut' },
+}
+
+const GRATTE = {
+  animate: { rotate: [0, -4, 4, -3, 0] },
+  transition: { duration: 1.1, ease: 'easeInOut' },
+}
+
+const MARCHE = {
+  animate: { y: [0, -6, 0], rotate: [0, 2, 0, -2, 0] },
+  transition: { duration: 0.5, repeat: Infinity, ease: 'easeInOut' },
+}
+
+/**
+ * @param {object} props
+ * @param {number} [props.taille] largeur en px (la hauteur suit le ratio 200/250)
+ * @param {'idle'|'saut'|'gratte'|'marche'|'fixe'} [props.humeur]
+ * @param {object} [props.equipes] { emplacement: idObjet }
+ * @param {boolean} [props.ombre] affiche l'ombre au sol
+ */
+export default function Globlet({ taille = 160, humeur = 'idle', equipes = {}, ombre = true, className = '' }) {
+  const hauteur = (taille * 250) / 200
+  const animation =
+    humeur === 'saut' ? SAUT : humeur === 'gratte' ? GRATTE : humeur === 'marche' ? MARCHE : humeur === 'fixe' ? {} : RESPIRATION
+
+  const objet = (emplacement) => objetParId(equipes[emplacement])
+  const chapeau = objet('tete')
+  const echarpe = objet('cou')
+  const lunettes = objet('visage')
+  const dos = objet('dos')
+  const main = objet('main')
+  const compagnon = objet('compagnon')
+  const tenue = objet('tenue')
+
+  // Le gyrophare clignote à la réussite.
+  const gyrophareActif = humeur === 'saut'
+
+  return (
+    <motion.svg
+      viewBox="0 0 200 250"
+      width={taille}
+      height={hauteur}
+      className={className}
+      role="img"
+      aria-label="Globlet"
+      style={{ overflow: 'visible' }}
+      {...animation}
+    >
+      {ombre && <ellipse cx="100" cy="241" rx="54" ry="7" fill="#3A2E39" opacity="0.1" />}
+
+      {/* ───── Calque dos ───── */}
+      {dos && <CalqueDos objet={dos} />}
+
+      {/* ───── Calque corps : jambes, bottines, short ───── */}
+      <g>
+        <rect x="66" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
+        <rect x="104" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
+        <rect x="66" y="228" width="30" height="8" rx="4" fill="#6E4630" />
+        <rect x="104" y="228" width="30" height="8" rx="4" fill="#6E4630" />
+        <rect x="76" y="198" width="14" height="22" fill="#FFDDBF" />
+        <rect x="110" y="198" width="14" height="22" fill="#FFDDBF" />
+        <path
+          d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 L100 194 L92 204 H72 A6 6 0 0 1 66 198 Z"
+          fill="#A8774F"
+        />
+      </g>
+
+      {/* ───── Calque tenue : bras et veste ───── */}
+      <g>
+        {/* Bras pivotés à l'épaule (62,152) / (138,152) : la main retombe à mi-torse,
+            au-dessus du short, et l'emmanchure reste couverte par la veste. */}
+        <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" transform="rotate(16 62 152)" />
+        <motion.rect
+          x="134"
+          y="144"
+          width="20"
+          height="38"
+          rx="10"
+          fill="#6DB872"
+          transform="rotate(-16 138 152)"
+          {...(humeur === 'gratte'
+            ? { animate: { rotate: [-16, -70, -60, -70, -16] }, transition: { duration: 1.2, ease: 'easeInOut' } }
+            : {})}
+          style={{ transformOrigin: '138px 152px' }}
+        />
+        <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
+        <circle cx="152" cy="179" r="9" fill="#FFDDBF" />
+        <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
+        <path d="M100 140 V186" stroke="#5FA963" strokeWidth="3" strokeLinecap="round" />
+        {tenue?.forme === 'pull-etoiles' ? (
+          <g fill={tenue.couleurs.secondaire}>
+            <Etoile cx={84} cy={152} r={6} />
+            <Etoile cx={112} cy={166} r={5} />
+            <Etoile cx={116} cy={146} r={4} />
+          </g>
+        ) : (
+          <>
+            <circle cx="108" cy="156" r="3.5" fill="#F7E7A8" />
+            <circle cx="108" cy="170" r="3.5" fill="#F7E7A8" />
+            <rect x="64" y="146" width="16" height="10" rx="4" fill="#5FA963" />
+          </>
+        )}
+      </g>
+
+      {/* ───── Écharpe (par-dessus la veste, sous la tête) ───── */}
+      {echarpe && <Echarpe couleurs={echarpe.couleurs} />}
+
+      {/* ───── Calque tête ───── */}
+      <g>
+        <circle cx="44" cy="102" r="11" fill="#FFD2AE" />
+        <circle cx="156" cy="102" r="11" fill="#FFD2AE" />
+        <circle cx="100" cy="98" r="57" fill="#FFDDBF" />
+
+        {/* Casque-cloche en laiton, caché si un chapeau est équipé */}
+        {!chapeau && (
+          <g>
+            <path d="M41 92 C41 36 159 36 159 92 Z" fill="#E8B84E" />
+            <path d="M58 66 C66 52 80 46 92 45" stroke="#F6D88A" strokeWidth="6" strokeLinecap="round" fill="none" />
+            <rect x="32" y="85" width="136" height="15" rx="7.5" fill="#C99536" />
+            <circle cx="70" cy="78" r="3" fill="#C99536" />
+            <circle cx="100" cy="74" r="3" fill="#C99536" />
+            <circle cx="130" cy="78" r="3" fill="#C99536" />
+            {/* Gyrophare rouge sur ressort */}
+            <polyline
+              points="100,52 91,46 109,40 91,34 109,28 100,24"
+              fill="none"
+              stroke="#9AA3AD"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <rect x="86" y="19" width="28" height="7" rx="3.5" fill="#C99536" />
+            <motion.path
+              d="M88 20 A12 12 0 0 1 112 20 Z"
+              fill="#F2655F"
+              {...(gyrophareActif
+                ? { animate: { opacity: [1, 0.35, 1, 0.35, 1] }, transition: { duration: 0.9, repeat: 1 } }
+                : {})}
+            />
+            <ellipse cx="96" cy="13" rx="3" ry="2.2" fill="#FFB3AE" />
+          </g>
+        )}
+
+        {chapeau && <Chapeau objet={chapeau} />}
+
+        {/* Yeux */}
+        <ellipse cx="80" cy="116" rx="9.5" ry="12" fill="#3A2E39" />
+        <ellipse cx="120" cy="116" rx="9.5" ry="12" fill="#3A2E39" />
+        <circle cx="83.5" cy="111" r="3.6" fill="#FFFFFF" />
+        <circle cx="123.5" cy="111" r="3.6" fill="#FFFFFF" />
+
+        {/* Joues rondes */}
+        <ellipse cx="62" cy="128" rx="9" ry="6" fill="#FFB3AE" opacity="0.75" />
+        <ellipse cx="138" cy="128" rx="9" ry="6" fill="#FFB3AE" opacity="0.75" />
+
+        {/* Bouche */}
+        {humeur === 'gratte' ? (
+          <path d="M92 138 Q100 133 108 138" stroke="#3A2E39" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+        ) : (
+          <path d="M90 136 Q100 148 110 136" stroke="#3A2E39" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+        )}
+
+        {lunettes && <Lunettes couleurs={lunettes.couleurs} />}
+      </g>
+
+      {/* ───── Calque accessoire main ───── */}
+      {main && <AccessoireMain objet={main} />}
+
+      {/* ───── Calque compagnon ───── */}
+      {compagnon && <Compagnon objet={compagnon} />}
+
+      {/* ───── Calque effet ───── */}
+      {humeur === 'saut' && (
+        <motion.g
+          initial={{ opacity: 0, scale: 0.4 }}
+          animate={{ opacity: [0, 1, 0], scale: [0.4, 1.3, 1.6] }}
+          transition={{ duration: 0.9 }}
+        >
+          <Etoile cx={26} cy={60} r={9} fill="#FFE49A" />
+          <Etoile cx={176} cy={74} r={7} fill="#F2655F" />
+          <Etoile cx={44} cy={30} r={6} fill="#BDEBD6" />
+        </motion.g>
+      )}
+      {humeur === 'gratte' && (
+        <motion.g
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0], y: [0, -8, -14, -18] }}
+          transition={{ duration: 1.4 }}
+        >
+          <circle cx="168" cy="48" r="5" fill="#CFE9FA" />
+          <circle cx="180" cy="34" r="7" fill="#CFE9FA" />
+          <text x="172" y="24" fontSize="20" fontWeight="900" fill="#6B5E68" textAnchor="middle">
+            ?
+          </text>
+        </motion.g>
+      )}
+    </motion.svg>
+  )
+}
+
+// ───────────────────────── Calques d'objets ─────────────────────────
+
+function Etoile({ cx, cy, r, fill }) {
+  const points = []
+  for (let i = 0; i < 10; i += 1) {
+    const rayon = i % 2 === 0 ? r : r * 0.45
+    const angle = (Math.PI / 5) * i - Math.PI / 2
+    points.push(`${(cx + rayon * Math.cos(angle)).toFixed(1)},${(cy + rayon * Math.sin(angle)).toFixed(1)}`)
+  }
+  return <polygon points={points.join(' ')} fill={fill} />
+}
+
+function Echarpe({ couleurs }) {
+  const { principale, secondaire } = couleurs
+  return (
+    <g>
+      <path d="M62 140 Q100 158 138 140 L138 154 Q100 172 62 154 Z" fill={principale} />
+      <path
+        d="M78 147 L80 161 M96 151 L96 166 M114 150 L112 164"
+        stroke={secondaire}
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <rect x="112" y="152" width="16" height="34" rx="6" fill={principale} transform="rotate(-10 120 152)" />
+      <path d="M114 166 L128 164 M115 176 L129 174" stroke={secondaire} strokeWidth="4" strokeLinecap="round" />
+    </g>
+  )
+}
+
+function Chapeau({ objet }) {
+  const { principale, secondaire } = objet.couleurs
+
+  if (objet.forme === 'bonnet') {
+    return (
+      <g>
+        <path d="M46 92 C46 38 154 38 154 92 Z" fill={principale} />
+        <rect x="40" y="86" width="120" height="16" rx="8" fill={secondaire} />
+        <circle cx="100" cy="30" r="12" fill={secondaire} />
+      </g>
+    )
+  }
+
+  if (objet.forme === 'couronne-fleurs') {
+    return (
+      <g>
+        <path d="M48 86 C62 66 138 66 152 86" stroke={principale} strokeWidth="11" fill="none" strokeLinecap="round" />
+        {[
+          [62, 80],
+          [84, 68],
+          [116, 68],
+          [138, 80],
+        ].map(([cx, cy], i) => (
+          <g key={i}>
+            {[0, 1, 2, 3, 4].map((p) => {
+              const angle = (Math.PI * 2 * p) / 5
+              return (
+                <circle
+                  key={p}
+                  cx={cx + 7 * Math.cos(angle)}
+                  cy={cy + 7 * Math.sin(angle)}
+                  r="5.5"
+                  fill={i % 2 ? '#FFFFFF' : secondaire}
+                />
+              )
+            })}
+            <circle cx={cx} cy={cy} r="4" fill="#F2B632" />
+          </g>
+        ))}
+      </g>
+    )
+  }
+
+  // Chapeau d'explorateur
+  return (
+    <g>
+      <path d="M52 84 C52 40 148 40 148 84 Z" fill={principale} />
+      <ellipse cx="100" cy="88" rx="78" ry="14" fill={principale} />
+      <ellipse cx="100" cy="85" rx="78" ry="11" fill={secondaire} opacity="0.5" />
+      <rect x="52" y="74" width="96" height="12" fill={secondaire} />
+    </g>
+  )
+}
+
+function Lunettes({ couleurs }) {
+  const { principale, secondaire } = couleurs
+  return (
+    <g>
+      <rect x="52" y="104" width="96" height="10" rx="5" fill={principale} />
+      <circle cx="80" cy="116" r="17" fill={secondaire} opacity="0.55" stroke={principale} strokeWidth="5" />
+      <circle cx="120" cy="116" r="17" fill={secondaire} opacity="0.55" stroke={principale} strokeWidth="5" />
+      <path d="M97 114 H103" stroke={principale} strokeWidth="5" />
+    </g>
+  )
+}
+
+function AccessoireMain({ objet }) {
+  const { principale, secondaire } = objet.couleurs
+
+  if (objet.forme === 'loupe') {
+    return (
+      <g>
+        <circle cx="168" cy="196" r="15" fill={principale} opacity="0.5" stroke="#9AA3AD" strokeWidth="5" />
+        <rect x="172" y="208" width="8" height="26" rx="4" fill={secondaire} transform="rotate(-20 176 208)" />
+      </g>
+    )
+  }
+
+  if (objet.forme === 'baguette') {
+    return (
+      <g>
+        <rect x="166" y="178" width="7" height="48" rx="3.5" fill="#FFFFFF" transform="rotate(-14 169 178)" />
+        <Etoile cx={163} cy={172} r={15} fill={principale} />
+        <Etoile cx={163} cy={172} r={7} fill={secondaire} />
+      </g>
+    )
+  }
+
+  return null
+}
+
+function CalqueDos({ objet }) {
+  const { principale, secondaire } = objet.couleurs
+
+  if (objet.forme === 'cape') {
+    return (
+      <g>
+        <path d="M68 142 Q100 134 132 142 L156 232 Q100 218 44 232 Z" fill={principale} />
+        <path d="M68 142 Q100 134 132 142 L142 176 Q100 166 58 176 Z" fill={secondaire} opacity="0.35" />
+        <Etoile cx={100} cy={198} r={16} fill={secondaire} />
+      </g>
+    )
+  }
+
+  if (objet.forme === 'sac') {
+    return (
+      <g>
+        <rect x="38" y="150" width="34" height="44" rx="12" fill={principale} />
+        <rect x="42" y="162" width="26" height="8" rx="4" fill={secondaire} />
+        <circle cx="55" cy="182" r="8" fill={secondaire} />
+        <path d="M55 177 L58 183 L52 183 Z" fill="#C2413B" />
+      </g>
+    )
+  }
+
+  return null
+}
+
+function Compagnon({ objet }) {
+  const { principale, secondaire } = objet.couleurs
+
+  if (objet.forme === 'chat') {
+    return (
+      <g>
+        <ellipse cx="172" cy="232" rx="24" ry="5" fill="#3A2E39" opacity="0.1" />
+        <ellipse cx="172" cy="218" rx="20" ry="15" fill={principale} />
+        <circle cx="178" cy="200" r="14" fill={principale} />
+        <path d="M168 190 L166 180 L174 187 Z" fill={principale} />
+        <path d="M184 188 L190 180 L190 190 Z" fill={principale} />
+        <circle cx="174" cy="199" r="2.5" fill="#3A2E39" />
+        <circle cx="183" cy="199" r="2.5" fill="#3A2E39" />
+        <path d="M152 216 Q142 206 148 198" stroke={principale} strokeWidth="7" fill="none" strokeLinecap="round" />
+        <ellipse cx="172" cy="222" rx="10" ry="7" fill={secondaire} />
+      </g>
+    )
+  }
+
+  if (objet.forme === 'oiseau') {
+    return (
+      <g>
+        <ellipse cx="34" cy="206" rx="15" ry="13" fill={principale} />
+        <circle cx="26" cy="196" r="9" fill={principale} />
+        <circle cx="23" cy="195" r="2.2" fill="#3A2E39" />
+        <path d="M17 197 L9 199 L17 202 Z" fill={secondaire} />
+        <path d="M34 204 Q46 198 48 210 Q38 212 34 204 Z" fill={secondaire} opacity="0.8" />
+      </g>
+    )
+  }
+
+  if (objet.forme === 'dragon') {
+    return (
+      <g>
+        <ellipse cx="172" cy="234" rx="24" ry="5" fill="#3A2E39" opacity="0.1" />
+        <ellipse cx="172" cy="218" rx="21" ry="16" fill={principale} />
+        <circle cx="180" cy="198" r="14" fill={principale} />
+        <path d="M170 186 L172 176 L178 185 Z" fill={secondaire} />
+        <path d="M184 185 L190 177 L191 187 Z" fill={secondaire} />
+        <circle cx="177" cy="197" r="2.6" fill="#3A2E39" />
+        <circle cx="186" cy="197" r="2.6" fill="#3A2E39" />
+        <path d="M150 214 Q138 204 144 194" stroke={principale} strokeWidth="8" fill="none" strokeLinecap="round" />
+        <path d="M158 208 Q150 190 166 194 Q162 204 158 208 Z" fill={secondaire} opacity="0.85" />
+      </g>
+    )
+  }
+
+  return null
+}

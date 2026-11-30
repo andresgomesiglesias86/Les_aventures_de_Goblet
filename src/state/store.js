@@ -1,0 +1,491 @@
+import { create } from 'zustand'
+import * as storage from '../storage/index.js'
+import { maitriseInitiale } from '../storage/schema.js'
+import maths from '../subjects/maths/index.js'
+import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES } from '../config/economie.js'
+import { objetParId, disponibilite } from '../config/boutique.js'
+import { prixAffiche } from '../config/economie.js'
+import { lireMaitrise, appliquerReponse, difficultePour, etoilesPour } from '../engine/adaptatif.js'
+import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
+
+// Registre des matières. Ajouter une matière = ajouter une entrée ici.
+export const MATIERES = { maths }
+
+const donneesInitiales = storage.load()
+
+/** Clé d'un niveau dans `resultats`. */
+export function cleNiveau(idMonde, numeroNiveau) {
+  return `${idMonde}/${numeroNiveau}`
+}
+
+export const useStore = create((set, get) => ({
+  // ───────────────────────── Données persistées ─────────────────────────
+  donnees: donneesInitiales,
+
+  /** Applique une modification aux données et sauvegarde. */
+  modifier(transformation) {
+    const actuelles = get().donnees
+    const suivantes = typeof transformation === 'function' ? transformation(actuelles) : transformation
+    const enregistrees = storage.save(suivantes)
+    set({ donnees: enregistrees })
+    return enregistrees
+  },
+
+  // ───────────────────────── Navigation ─────────────────────────
+  ecran: 'accueil', // accueil | aventure | question | resultat | devoir | classe | boutique | objets | parametres | revision
+  matiereActive: 'maths',
+  mondeActif: 0, // index dans MATIERES[matiere].mondes
+  devoirActif: null, // id du devoir sélectionné
+
+  aller(ecran, options = {}) {
+    set({ ecran, ...options })
+  },
+
+  choisirMatiere(id) {
+    if (MATIERES[id]) set({ matiereActive: id })
+  },
+
+  choisirMonde(index) {
+    set({ mondeActif: index })
+  },
+
+  choisirDevoir(id) {
+    set({ devoirActif: id })
+  },
+
+  // ───────────────────────── Session en cours ─────────────────────────
+  session: null,
+  question: null,
+  retour: null, // { type: 'juste'|'indice'|'rate', texte, points, pieces }
+  montee: null, // message de montée de compétence à célébrer
+
+  /**
+   * Démarre une session.
+   * @param {object} config
+   * @param {'aventure'|'revision'|'entrainement'|'test-blanc'} config.mode
+   * @param {string[]} config.competences compétences piochées
+   * @param {number} config.nombreQuestions
+   * @param {number} [config.difficulteBase] pour l'aventure et le test blanc
+   * @param {object} [config.contexte] { idMonde, numeroNiveau, idDevoir, estChateau }
+   */
+  demarrerSession({ mode, competences, nombreQuestions, difficulteBase, contexte = {} }) {
+    const session = creerSession({ mode, nombreQuestions, contexte: { ...contexte, competences, difficulteBase } })
+    set({ session, retour: null, montee: null, ecran: 'question' })
+    get().piocherQuestion()
+  },
+
+  /** Génère la question suivante selon la compétence et la difficulté adaptée. */
+  piocherQuestion() {
+    const { session, donnees, matiereActive } = get()
+    if (!session) return
+    const matiere = MATIERES[matiereActive]
+    const { competences, difficulteBase } = session.contexte
+
+    // On tourne sur les compétences de la session pour les répartir équitablement.
+    const competence = competences[session.index % competences.length]
+    const fiche = lireMaitrise(donnees.maitrise, competence)
+    const difficulte = difficultePour(fiche, { mode: session.mode, difficulteBase })
+
+    const question = matiere.genererQuestion(competence, difficulte, {
+      huitante: donnees.reglages.huitante,
+    })
+    set({ question, retour: null })
+  },
+
+  /** Traite une réponse de la joueuse. */
+  repondre(reponseDonnee) {
+    const { session, question, donnees, matiereActive } = get()
+    if (!session || !question || session.terminee) return
+
+    const resultat = repondreSession(session, question, reponseDonnee)
+    set({ session: resultat.session })
+
+    if (!resultat.questionTerminee) {
+      // Erreur : on montre l'indice et on laisse réessayer. Rien n'est enregistré.
+      set({ retour: { type: 'indice', texte: question.indice } })
+      return
+    }
+
+    // La question est terminée : on met à jour la maîtrise et les statistiques.
+    const matiere = MATIERES[matiereActive]
+    const fiche = lireMaitrise(donnees.maitrise, question.competence)
+    const { fiche: nouvelleFiche, monte } = appliquerReponse(fiche, resultat.statut)
+
+    get().modifier((d) => {
+      const erreurs = { ...d.erreurs }
+      if (resultat.statut !== 'premier') {
+        const etiquette = etiquetteErreur(question, reponseDonnee)
+        const parCompetence = { ...(erreurs[question.competence] || {}) }
+        parCompetence[etiquette] = (parCompetence[etiquette] || 0) + 1
+        erreurs[question.competence] = parCompetence
+      }
+      return {
+        ...d,
+        maitrise: { ...d.maitrise, [question.competence]: nouvelleFiche },
+        erreurs,
+      }
+    })
+
+    // Une montée de niveau peut être célébrée ; une descente reste invisible.
+    const nomCompetence = matiere.competences[question.competence]?.nomCourt ?? ''
+    set({
+      montee: monte && nomCompetence ? `Tu deviens forte en ${nomCompetence.toLowerCase()} !` : null,
+      retour:
+        resultat.statut === 'ratee'
+          ? { type: 'rate', texte: question.explication }
+          : {
+              type: 'juste',
+              texte: question.explication,
+              points: resultat.points,
+              pieces: resultat.pieces,
+              combo: session.combo,
+            },
+    })
+  },
+
+  /** Passe à la question suivante, ou termine la session. */
+  continuer() {
+    const { session } = get()
+    if (!session) return
+    const suivante = avancer(session)
+    set({ session: suivante, retour: null, montee: null })
+
+    if (suivante.terminee) {
+      get().terminerSession()
+    } else {
+      get().piocherQuestion()
+    }
+  },
+
+  /** Clôture la session : crédite les pièces, enregistre le meilleur score et la médaille. */
+  resultatSession: null,
+
+  terminerSession() {
+    const { session } = get()
+    if (!session) return
+
+    const b = bilan(session)
+    let piecesGagnees = b.pieces
+    let nouvellesMedailles = []
+    let medailleAmelioree = false
+    let ancienneMedaille = null
+    let meilleurScoreBattu = false
+    let bonusTestBlanc = 0
+
+    get().modifier((d) => {
+      const suivant = { ...d }
+
+      if (session.mode === 'aventure') {
+        const cle = cleNiveau(session.contexte.idMonde, session.contexte.numeroNiveau)
+        const precedent = d.resultats[cle] ?? {
+          meilleurScore: 0,
+          medaille: null,
+          bonusVerses: [],
+          parties: 0,
+        }
+        ancienneMedaille = precedent.medaille
+
+        const { pieces: bonus, nouveaux } = bonusAVerser(b.medaille, precedent.bonusVerses)
+        piecesGagnees += bonus
+        nouvellesMedailles = nouveaux
+
+        const meilleurScore = Math.max(precedent.meilleurScore, b.score)
+        meilleurScoreBattu = b.score > precedent.meilleurScore
+        const meilleureMedaille = meilleureDesDeux(precedent.medaille, b.medaille)
+        medailleAmelioree = meilleureMedaille !== precedent.medaille
+
+        suivant.resultats = {
+          ...d.resultats,
+          [cle]: {
+            meilleurScore,
+            medaille: meilleureMedaille,
+            bonusVerses: [...precedent.bonusVerses, ...nouveaux],
+            parties: precedent.parties + 1,
+            derniereFois: new Date().toISOString(),
+          },
+        }
+      }
+
+      if (session.mode === 'test-blanc' && session.contexte.idDevoir) {
+        if (!d.testsBlancsTermines.includes(session.contexte.idDevoir)) {
+          bonusTestBlanc = PIECES.bonusTestBlanc
+          piecesGagnees += bonusTestBlanc
+          suivant.testsBlancsTermines = [...d.testsBlancsTermines, session.contexte.idDevoir]
+        }
+      }
+
+      suivant.pieces = d.pieces + piecesGagnees
+      return suivant
+    })
+
+    set({
+      resultatSession: {
+        ...b,
+        piecesTotales: piecesGagnees,
+        nouvellesMedailles,
+        medailleAmelioree,
+        ancienneMedaille,
+        meilleurScoreBattu,
+        bonusTestBlanc,
+        mode: session.mode,
+        contexte: session.contexte,
+      },
+      ecran: 'resultat',
+      question: null,
+    })
+  },
+
+  /** Quitte la session en cours sans l'enregistrer. */
+  abandonnerSession() {
+    set({ session: null, question: null, retour: null, montee: null })
+  },
+
+  // ───────────────────────── Aventure ─────────────────────────
+
+  /** Démarre un niveau de l'aventure. */
+  jouerNiveau(idMonde, numeroNiveau) {
+    const { matiereActive } = get()
+    const matiere = MATIERES[matiereActive]
+    const monde = matiere.mondes.find((m) => m.id === idMonde)
+    if (!monde) return
+
+    const estChateau = numeroNiveau > LONGUEURS.niveauxParMonde
+    const nombreQuestions = estChateau ? LONGUEURS.questionsChateau : LONGUEURS.questionsParNiveau
+
+    // La difficulté de base monte régulièrement du niveau 1 au niveau 10.
+    const progression = (numeroNiveau - 1) / (LONGUEURS.niveauxParMonde - 1)
+    const difficulteBase = estChateau
+      ? monde.difficulteMax
+      : Math.round(monde.difficulteBase + progression * (monde.difficulteMax - monde.difficulteBase))
+
+    get().demarrerSession({
+      mode: 'aventure',
+      competences: monde.competences,
+      nombreQuestions,
+      difficulteBase: Math.max(1, Math.min(5, difficulteBase)),
+      contexte: { idMonde, numeroNiveau, estChateau, nomMonde: monde.nom },
+    })
+  },
+
+  // ───────────────────────── Révision ─────────────────────────
+
+  demarrerRevision(competencesChoisies) {
+    const { matiereActive } = get()
+    const matiere = MATIERES[matiereActive]
+    const competences =
+      competencesChoisies && competencesChoisies.length
+        ? competencesChoisies
+        : matiere.listeCompetences.map((c) => c.id)
+
+    get().demarrerSession({
+      mode: 'revision',
+      competences: melangerListe(competences),
+      nombreQuestions: LONGUEURS.questionsRevision,
+      contexte: { titre: 'Révision' },
+    })
+  },
+
+  // ───────────────────────── Devoir ─────────────────────────
+
+  demarrerDevoir(idDevoir, mode) {
+    const devoir = get().donnees.devoirs.find((d) => d.id === idDevoir)
+    if (!devoir) return
+
+    if (MATIERES[devoir.matiere]) set({ matiereActive: devoir.matiere })
+    get().demarrerSession({
+      mode, // 'entrainement' ou 'test-blanc'
+      competences: melangerListe(devoir.competences),
+      nombreQuestions: devoir.nombreQuestions,
+      difficulteBase: devoir.difficulteTest ?? 3,
+      contexte: { idDevoir, titre: devoir.titre, type: devoir.type },
+    })
+  },
+
+  ajouterDevoir(devoir) {
+    get().modifier((d) => ({
+      ...d,
+      devoirs: [...d.devoirs, { ...devoir, id: devoir.id || `devoir-${Date.now()}` }],
+    }))
+  },
+
+  modifierDevoir(id, champs) {
+    get().modifier((d) => ({
+      ...d,
+      devoirs: d.devoirs.map((v) => (v.id === id ? { ...v, ...champs } : v)),
+    }))
+  },
+
+  supprimerDevoir(id) {
+    get().modifier((d) => ({ ...d, devoirs: d.devoirs.filter((v) => v.id !== id) }))
+    if (get().devoirActif === id) set({ devoirActif: null })
+  },
+
+  // ───────────────────────── Boutique ─────────────────────────
+
+  acheter(idObjet) {
+    const objet = objetParId(idObjet)
+    if (!objet) return { ok: false, raison: 'Objet inconnu.' }
+
+    const { donnees } = get()
+    if (donnees.objets.possedes.includes(idObjet)) return { ok: false, raison: 'Déjà acheté.' }
+
+    const { disponible, raison } = disponibilite(objet, compterMedaillesOr(donnees))
+    if (!disponible) return { ok: false, raison: `Il te faut ${raison}.` }
+
+    const prix = prixAffiche(objet)
+    if (donnees.pieces < prix) return { ok: false, raison: 'Il te manque des pièces.' }
+
+    get().modifier((d) => ({
+      ...d,
+      pieces: d.pieces - prix,
+      objets: { ...d.objets, possedes: [...d.objets.possedes, idObjet] },
+    }))
+    return { ok: true }
+  },
+
+  /** Équipe un objet sur son emplacement (remplace celui qui s'y trouvait). */
+  equiper(idObjet) {
+    const objet = objetParId(idObjet)
+    if (!objet) return
+    get().modifier((d) => ({
+      ...d,
+      objets: { ...d.objets, equipes: { ...d.objets.equipes, [objet.emplacement]: idObjet } },
+    }))
+  },
+
+  deposer(emplacement) {
+    get().modifier((d) => {
+      const equipes = { ...d.objets.equipes }
+      delete equipes[emplacement]
+      return { ...d, objets: { ...d.objets, equipes } }
+    })
+  },
+
+  // ───────────────────────── Paramètres ─────────────────────────
+
+  reglerPrenom(prenom) {
+    get().modifier((d) => ({ ...d, profil: { ...d.profil, prenom } }))
+  },
+
+  reglerHuitante(huitante) {
+    get().modifier((d) => ({ ...d, reglages: { ...d.reglages, huitante } }))
+  },
+
+  reinitialiser() {
+    const neuves = storage.effacer()
+    set({ donnees: storage.save(neuves), ecran: 'accueil', session: null, question: null })
+  },
+
+  marquerExport() {
+    get().modifier((d) => ({ ...d, dernierExport: new Date().toISOString() }))
+  },
+
+  appliquerImport(donneesImportees) {
+    const enregistrees = storage.importer(donneesImportees)
+    set({ donnees: enregistrees, ecran: 'accueil' })
+  },
+}))
+
+// ───────────────────────── Sélecteurs ─────────────────────────
+
+/** Nombre total de médailles obtenues. */
+export function compterMedailles(donnees) {
+  return Object.values(donnees.resultats).filter((r) => r.medaille).length
+}
+
+/** Nombre de médailles d'or, pour débloquer les objets rares. */
+export function compterMedaillesOr(donnees) {
+  return Object.values(donnees.resultats).filter((r) => r.medaille === 'or').length
+}
+
+/** Un niveau est débloqué si le précédent a au moins le bronze. */
+export function niveauDebloque(donnees, idMonde, numeroNiveau) {
+  if (numeroNiveau === 1) return true
+  const precedent = donnees.resultats[cleNiveau(idMonde, numeroNiveau - 1)]
+  return Boolean(precedent?.medaille)
+}
+
+/** Premier niveau non terminé d'un monde : celui sur lequel la carte s'ouvre. */
+export function niveauEnCours(donnees, idMonde) {
+  for (let n = 1; n <= LONGUEURS.niveauxParMonde + 1; n += 1) {
+    if (!donnees.resultats[cleNiveau(idMonde, n)]?.medaille) return n
+  }
+  return LONGUEURS.niveauxParMonde + 1
+}
+
+/** La meilleure des deux médailles (null compris). */
+export function meilleureDesDeux(a, b) {
+  const rang = (m) => (m ? ORDRE_MEDAILLES.indexOf(m) : -1)
+  return rang(b) > rang(a) ? b : a
+}
+
+/**
+ * Progression visible par la joueuse pour un devoir : étoiles par compétence
+ * et jauge « Prête pour le jour J ».
+ */
+export function progressionDevoir(donnees, devoir, matiere) {
+  const competences = (devoir?.competences ?? []).map((id) => {
+    const fiche = donnees.maitrise[id]
+    return {
+      id,
+      nom: matiere.competences[id]?.nomCourt ?? id,
+      etoiles: etoilesPour(fiche),
+    }
+  })
+  const gagnees = competences.reduce((s, c) => s + c.etoiles, 0)
+  const possibles = competences.length * 5
+  const ratio = possibles === 0 ? 0 : gagnees / possibles
+
+  return { competences, gagnees, possibles, ratio, message: messagePreparation(ratio) }
+}
+
+function messagePreparation(ratio) {
+  if (ratio >= 0.9) return 'Tu es prête ! Bravo !'
+  if (ratio >= 0.65) return 'Tu y es presque. Continue !'
+  if (ratio >= 0.35) return 'Ça avance bien. Encore un peu !'
+  if (ratio > 0) return 'Bon début ! Entraîne-toi encore.'
+  return 'C’est le moment de commencer !'
+}
+
+/** Jours restants avant une date (J-5 → 5). */
+export function joursRestants(dateIso, aujourdhui = new Date()) {
+  const cible = new Date(`${dateIso}T00:00:00`)
+  const base = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate())
+  return Math.round((cible - base) / 86400000)
+}
+
+/** Devoirs triés par date, avec le compte à rebours. */
+export function devoirsTries(donnees, aujourdhui = new Date()) {
+  return [...donnees.devoirs]
+    .map((d) => ({ ...d, jours: joursRestants(d.date, aujourdhui) }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Étiquette d'erreur pour le tableau du parent. */
+function etiquetteErreur(question, reponseDonnee) {
+  const attendue = question.reponse
+  const donnee = Number(reponseDonnee)
+
+  if (typeof attendue === 'number' && Number.isFinite(donnee)) {
+    const inverse = (attendue % 10) * 10 + Math.floor(attendue / 10)
+    if (donnee === inverse && attendue >= 10) {
+      return `Inverse dizaines et unités (${donnee} au lieu de ${attendue})`
+    }
+    if (Math.abs(donnee - attendue) === 1) return 'Se trompe de 1'
+    if (Math.abs(donnee - attendue) === 10) return 'Se trompe de 10'
+    if (attendue % 10 === 0) return `Passage de dizaine : ${attendue - 1} → ${attendue}`
+  }
+
+  return 'Réponse inexacte'
+}
+
+function melangerListe(liste) {
+  const copie = [...liste]
+  for (let i = copie.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copie[i], copie[j]] = [copie[j], copie[i]]
+  }
+  return copie
+}
+
+export { etoilesPour }

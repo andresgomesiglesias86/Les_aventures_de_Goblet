@@ -1,0 +1,154 @@
+import { useStore, MATIERES, compterMedailles, devoirsTries } from '../state/store.js'
+import Globlet from '../components/Globlet.jsx'
+import { Page, CompteurPieces, CompteurMedailles, Bulle, Tuile, Legende } from '../components/Ui.jsx'
+import { Parametres, TuileAventure, TuileRevision, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
+
+export default function Accueil() {
+  const donnees = useStore((e) => e.donnees)
+  const matiereActive = useStore((e) => e.matiereActive)
+  const aller = useStore((e) => e.aller)
+  const choisirMatiere = useStore((e) => e.choisirMatiere)
+
+  const medailles = compterMedailles(donnees)
+  const prochain = devoirsTries(donnees)[0]
+  const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
+
+  return (
+    <Page>
+      {/* Barre du haut : pièces, médailles, réglages */}
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex gap-2">
+          <CompteurPieces pieces={donnees.pieces} />
+          <CompteurMedailles medailles={medailles} />
+        </div>
+        <button type="button" onClick={() => aller('parametres')} className="rond" aria-label="Paramètres">
+          <Parametres />
+        </button>
+      </header>
+
+      {/* Scène d'accueil : Globlet dans la prairie */}
+      <div className="relative h-[190px] overflow-hidden rounded-4xl bg-ciel sm:h-[230px]">
+        <svg
+          viewBox="0 0 350 190"
+          preserveAspectRatio="xMidYMax slice"
+          className="absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          <g fill="#FFFFFF">
+            <circle cx="250" cy="34" r="14" />
+            <circle cx="268" cy="28" r="18" />
+            <circle cx="288" cy="36" r="13" />
+            <rect x="250" y="34" width="40" height="14" rx="7" />
+          </g>
+          <g fill="#FFFFFF" opacity="0.8">
+            <circle cx="40" cy="30" r="10" />
+            <circle cx="54" cy="25" r="13" />
+            <circle cx="68" cy="31" r="9" />
+          </g>
+          <ellipse cx="120" cy="215" rx="240" ry="70" fill="#BFE3A8" />
+          <ellipse cx="330" cy="205" rx="120" ry="50" fill="#A9D893" />
+          <g>
+            <rect x="306" y="120" width="8" height="30" rx="3" fill="#A8774F" />
+            <circle cx="310" cy="112" r="20" fill="#86C77A" />
+          </g>
+          <g fill="#F7A8A8">
+            <circle cx="190" cy="168" r="4" />
+            <circle cx="226" cy="176" r="4" />
+          </g>
+          <g fill="#FFE49A">
+            <circle cx="30" cy="172" r="4" />
+          </g>
+        </svg>
+
+        <div className="absolute bottom-1 left-2">
+          <Globlet taille={118} equipes={donnees.objets.equipes} />
+        </div>
+
+        <Bulle className="absolute left-[40%] top-6 max-w-[55%]">
+          Salut {donnees.profil.prenom}&nbsp;! On joue&nbsp;?
+        </Bulle>
+      </div>
+
+      {/* Sélecteur de matière */}
+      <div className="flex flex-col gap-2">
+        <Legende>Matière</Legende>
+        <div className="flex gap-2">
+          {[
+            { id: 'maths', nom: 'Maths' },
+            { id: 'francais', nom: 'Français' },
+            { id: 'allemand', nom: 'Allemand' },
+          ].map((m) => {
+            const disponible = Boolean(MATIERES[m.id])
+            const active = matiereActive === m.id
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={!disponible}
+                aria-pressed={active}
+                onClick={() => choisirMatiere(m.id)}
+                className={`flex-1 rounded-full text-[19px] font-black leading-none ${
+                  active
+                    ? 'bg-encre text-white'
+                    : disponible
+                      ? 'bg-white text-encre'
+                      : 'border-2 border-dashed border-craie bg-transparent text-doux'
+                }`}
+                style={{ minHeight: 56 }}
+              >
+                {disponible ? (
+                  m.nom
+                ) : (
+                  <span className="flex flex-col items-center gap-0.5 text-[15px] font-extrabold">
+                    {m.nom}
+                    <span className="text-xs font-bold">bientôt</span>
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Les 4 tuiles, 2×2 sur tous les formats */}
+      <div className="grid grid-cols-2 gap-3.5">
+        <Tuile
+          icone={<TuileAventure />}
+          libelle="Aventure"
+          fond="#BDEBD6"
+          ombre="#8FD2B4"
+          onClick={() => aller('aventure')}
+        />
+        <Tuile
+          icone={<TuileRevision />}
+          libelle="Révision"
+          fond="#DCCFF7"
+          ombre="#BBA8EA"
+          onClick={() => aller('revision')}
+        />
+        <Tuile
+          icone={<TuileDevoir />}
+          libelle="Devoir"
+          fond="#FFD8BF"
+          ombre="#F4B892"
+          badge={badgeDevoir}
+          onClick={() => aller('devoir')}
+        />
+        <Tuile icone={<TuileClasse />} libelle="Classe" fond="#FFE49A" ombre="#F0CB63" onClick={() => aller('classe')} />
+      </div>
+
+      {donnees.dernierExport && (
+        <div className="mt-auto text-center text-[13px] font-bold text-doux">
+          Dernière sauvegarde exportée : {formaterDate(donnees.dernierExport)}
+        </div>
+      )}
+    </Page>
+  )
+}
+
+function formaterDate(iso) {
+  const d = new Date(iso)
+  const jj = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  return `${jj}.${mm}.${d.getFullYear()}`
+}

@@ -1,0 +1,214 @@
+// Schéma de sauvegarde, structuré comme de futurs modèles Django.
+// Chaque clé de premier niveau correspond à un futur modèle / endpoint REST.
+//
+// NOTE : la section « Données sauvegardées » du cahier des charges est coupée après
+// « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
+// les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
+
+export const VERSION = 2
+
+/**
+ * Compétences éclatées en v2 : une seule fiche `calcul` ne permettait pas d'être
+ * « moyen en addition et débutant en soustraction ». Les filles héritent de la
+ * fiche mère pour qu'aucune étoile déjà gagnée ne soit perdue.
+ */
+export const COMPETENCES_ECLATEES = {
+  calcul: ['addition', 'soustraction'],
+  bonds: ['bonds-2', 'bonds-5', 'bonds-10'],
+}
+
+/** Identifiant d'appareil, stable, pour préparer la synchronisation. */
+export function nouveauDeviceId() {
+  const aleatoire = Math.random().toString(36).slice(2, 10)
+  return `app-${Date.now().toString(36)}-${aleatoire}`
+}
+
+/** Devoirs et tests pré-remplis (cahier des charges + décisions de maquette). */
+export function devoirsParDefaut() {
+  return [
+    {
+      id: 'ts-maths-2026-12-04',
+      type: 'test',
+      matiere: 'maths',
+      titre: 'TS Maths',
+      date: '2026-12-04',
+      objectif:
+        'MSN 12 — Poser et résoudre des problèmes pour construire et structurer des représentations des nombres naturels',
+      competences: ['suite-numerique', 'dizaines-unites', 'mot-nombre', 'comparaison', 'bonds-2', 'bonds-5'],
+      nombreQuestions: 12,
+      difficulteTest: 3,
+    },
+    {
+      id: 'fiche-bonds-2026-12-05',
+      type: 'devoir',
+      matiere: 'maths',
+      titre: 'Fiche des bonds',
+      date: '2026-12-05',
+      objectif: 'Compter de 2 en 2, de 5 en 5 et de 10 en 10',
+      competences: ['bonds-2', 'bonds-5', 'bonds-10'],
+      nombreQuestions: 8,
+      difficulteTest: 3,
+    },
+  ]
+}
+
+/** Sauvegarde neuve. */
+export function sauvegardeInitiale() {
+  return {
+    version: VERSION,
+    updatedAt: new Date().toISOString(),
+    deviceId: nouveauDeviceId(),
+
+    // Modèle Profil
+    profil: {
+      prenom: 'Zoé',
+      creeLe: new Date().toISOString(),
+    },
+
+    // Réglages
+    reglages: {
+      huitante: true, // true → « huitante », false → « quatre-vingts »
+    },
+
+    // Économie
+    pieces: 0,
+
+    // Modèle Résultat : une entrée par niveau joué, clé `${monde}/${niveau}`
+    // { meilleurScore, medaille, bonusVerses: ['bronze', …], parties, derniereFois }
+    resultats: {},
+
+    // Objets de la boutique
+    objets: {
+      possedes: [],
+      equipes: {}, // { emplacement: idObjet }
+    },
+
+    // Difficulté adaptative : une entrée par compétence
+    // { niveau: 1-5, meilleurNiveau: 1-5, bonnesDAffilee, erreursDAffilee, repondues, reussies }
+    maitrise: {},
+
+    // Erreurs fréquentes, pour le tableau de progression du parent
+    // { [competence]: { [etiquette]: nombre } }
+    erreurs: {},
+
+    // Devoirs et tests
+    devoirs: devoirsParDefaut(),
+    // Bonus de test blanc déjà versés : [idDevoir]
+    testsBlancsTermines: [],
+
+    // Export / import
+    dernierExport: null,
+  }
+}
+
+/** Fiche de maîtrise neuve pour une compétence. */
+export function maitriseInitiale() {
+  return {
+    niveau: 1,
+    meilleurNiveau: 1,
+    bonnesDAffilee: 0,
+    erreursDAffilee: 0,
+    repondues: 0,
+    reussies: 0,
+    reussiesPremierCoup: 0,
+  }
+}
+
+/**
+ * Migrations de schéma. Chaque fonction fait passer de la version n à n+1.
+ * Ajouter ici les futures migrations ; `migrer` les applique dans l'ordre.
+ */
+const MIGRATIONS = {
+  // v1 → v2 : éclatement de `calcul` et `bonds` en compétences fines.
+  1: (donnees) => ({
+    ...donnees,
+    version: 2,
+    maitrise: eclaterParCompetence(donnees.maitrise, (fiche) => ({ ...fiche })),
+    erreurs: eclaterParCompetence(donnees.erreurs, (compte) => ({ ...compte })),
+    devoirs: Array.isArray(donnees.devoirs)
+      ? donnees.devoirs.map((devoir) => ({
+          ...devoir,
+          competences: remplacerCompetences(devoir.competences),
+        }))
+      : donnees.devoirs,
+  }),
+}
+
+/**
+ * Recopie la valeur d'une compétence mère vers chacune de ses filles.
+ * `copier` isole les objets pour que les filles ne partagent pas la même référence.
+ */
+function eclaterParCompetence(source, copier) {
+  if (!source || typeof source !== 'object') return source ?? {}
+  const resultat = {}
+  for (const [cle, valeur] of Object.entries(source)) {
+    const filles = COMPETENCES_ECLATEES[cle]
+    if (filles) {
+      for (const fille of filles) resultat[fille] = copier(valeur)
+    } else {
+      resultat[cle] = valeur
+    }
+  }
+  return resultat
+}
+
+/** Remplace les ids éclatés dans une liste de compétences, sans doublon ni trou. */
+function remplacerCompetences(liste) {
+  if (!Array.isArray(liste)) return liste
+  const sortie = []
+  for (const id of liste) {
+    for (const remplacant of COMPETENCES_ECLATEES[id] ?? [id]) {
+      if (!sortie.includes(remplacant)) sortie.push(remplacant)
+    }
+  }
+  return sortie
+}
+
+/** Amène une sauvegarde à la version courante, en complétant les champs manquants. */
+export function migrer(donnees) {
+  if (!donnees || typeof donnees !== 'object') return sauvegardeInitiale()
+
+  let courant = { ...donnees }
+  let version = Number(courant.version) || 1
+
+  while (version < VERSION && MIGRATIONS[version]) {
+    courant = MIGRATIONS[version](courant)
+    version = Number(courant.version) || version + 1
+  }
+
+  // Complète les champs absents (sauvegarde ancienne ou partielle) sans écraser l'existant.
+  const base = sauvegardeInitiale()
+  return {
+    ...base,
+    ...courant,
+    version: VERSION,
+    profil: { ...base.profil, ...(courant.profil || {}) },
+    reglages: { ...base.reglages, ...(courant.reglages || {}) },
+    objets: {
+      possedes: courant.objets?.possedes ?? [],
+      equipes: courant.objets?.equipes ?? {},
+    },
+    resultats: courant.resultats ?? {},
+    maitrise: courant.maitrise ?? {},
+    erreurs: courant.erreurs ?? {},
+    devoirs: Array.isArray(courant.devoirs) ? courant.devoirs : base.devoirs,
+    testsBlancsTermines: courant.testsBlancsTermines ?? [],
+    pieces: Number.isFinite(courant.pieces) ? courant.pieces : 0,
+    deviceId: courant.deviceId || base.deviceId,
+  }
+}
+
+/** Résumé d'une sauvegarde, pour l'écran de comparaison avant import. */
+export function resumer(donnees) {
+  const resultats = Object.values(donnees?.resultats || {})
+  const medailles = resultats.filter((r) => r.medaille).length
+  const or = resultats.filter((r) => r.medaille === 'or').length
+  return {
+    prenom: donnees?.profil?.prenom || '—',
+    pieces: donnees?.pieces ?? 0,
+    medailles,
+    medaillesOr: or,
+    niveauxTermines: resultats.length,
+    dernierePartie: donnees?.updatedAt || null,
+  }
+}

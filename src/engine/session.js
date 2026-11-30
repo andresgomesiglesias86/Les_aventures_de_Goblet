@@ -1,0 +1,149 @@
+import { SCORE, pointsReponse, piecesReponse, scoreMaximum, medaillePour } from '../config/economie.js'
+
+// Moteur d'une session de questions, indépendant de la matière et de l'affichage.
+// Jamais punitif : une erreur donne un indice et un nouvel essai, sans perte de pièces.
+
+/**
+ * Crée une session.
+ * @param {object} config
+ * @param {'aventure'|'revision'|'entrainement'|'test-blanc'} config.mode
+ * @param {number} config.nombreQuestions
+ * @param {object} [config.contexte] { monde, niveau, devoirId… } pour l'enregistrement du résultat
+ */
+export function creerSession({ mode, nombreQuestions, contexte = {} }) {
+  return {
+    mode,
+    nombreQuestions,
+    contexte,
+    index: 0,
+    score: 0,
+    pieces: 0,
+    combo: 1,
+    // État de la question en cours
+    essais: 0,
+    indiceAffiche: false,
+    // Historique : un enregistrement par question terminée
+    historique: [],
+    terminee: false,
+  }
+}
+
+/** En test blanc, pas d'indice : l'enfant n'a qu'un essai, comme au vrai test. */
+export function autoriseIndice(session) {
+  return session.mode !== 'test-blanc'
+}
+
+/**
+ * Enregistre une tentative de réponse.
+ * @returns {{ session, correcte, statut, points, pieces, montreIndice, questionTerminee }}
+ */
+export function repondre(session, question, reponseDonnee) {
+  if (session.terminee) {
+    return { session, correcte: false, statut: null, points: 0, pieces: 0, montreIndice: false, questionTerminee: false }
+  }
+
+  const correcte = verifier(question, reponseDonnee)
+  const essais = session.essais + 1
+
+  if (correcte) {
+    const statut = session.indiceAffiche ? 'indice' : essais === 1 ? 'premier' : 'deuxieme'
+    const points = pointsReponse(statut, session.combo)
+    const pieces = piecesReponse(statut)
+    // Le combo ne monte que si la réponse est trouvée du premier coup.
+    const nouveauCombo =
+      statut === 'premier' ? Math.min(session.combo + 1, SCORE.comboMax) : 1
+
+    const suivante = {
+      ...session,
+      score: session.score + points,
+      pieces: session.pieces + pieces,
+      combo: nouveauCombo,
+      essais: 0,
+      indiceAffiche: false,
+      historique: [
+        ...session.historique,
+        { competence: question.competence, difficulte: question.difficulte, statut, points, pieces },
+      ],
+    }
+
+    return { session: suivante, correcte: true, statut, points, pieces, montreIndice: false, questionTerminee: true }
+  }
+
+  // Réponse fausse : on casse le combo, on ne retire jamais de pièces.
+  const peutRessayer = autoriseIndice(session) && essais < 3
+
+  if (peutRessayer) {
+    return {
+      session: { ...session, combo: 1, essais, indiceAffiche: true },
+      correcte: false,
+      statut: null,
+      points: 0,
+      pieces: 0,
+      montreIndice: true,
+      questionTerminee: false,
+    }
+  }
+
+  // Dernier essai épuisé (ou test blanc) : la question est ratée, on passe à la suite.
+  const suivante = {
+    ...session,
+    combo: 1,
+    essais: 0,
+    indiceAffiche: false,
+    historique: [
+      ...session.historique,
+      { competence: question.competence, difficulte: question.difficulte, statut: 'ratee', points: 0, pieces: 0 },
+    ],
+  }
+
+  return { session: suivante, correcte: false, statut: 'ratee', points: 0, pieces: 0, montreIndice: false, questionTerminee: true }
+}
+
+/** Passe à la question suivante ; marque la session terminée si c'était la dernière. */
+export function avancer(session) {
+  const index = session.index + 1
+  return { ...session, index, terminee: index >= session.nombreQuestions }
+}
+
+/** Compare la réponse donnée à la réponse attendue, selon le type de saisie. */
+export function verifier(question, reponseDonnee) {
+  if (reponseDonnee === null || reponseDonnee === undefined || reponseDonnee === '') return false
+
+  if (Array.isArray(question.reponse)) {
+    if (!Array.isArray(reponseDonnee)) return false
+    if (reponseDonnee.length !== question.reponse.length) return false
+    return question.reponse.every((v, i) => Number(reponseDonnee[i]) === Number(v))
+  }
+
+  if (typeof question.reponse === 'number') {
+    return Number(reponseDonnee) === question.reponse
+  }
+
+  return String(reponseDonnee).trim() === String(question.reponse).trim()
+}
+
+/** Bilan de fin de session. */
+export function bilan(session) {
+  const max = scoreMaximum(session.nombreQuestions)
+  const medaille = session.mode === 'revision' ? null : medaillePour(session.score, session.nombreQuestions)
+  const parCompetence = {}
+
+  for (const entree of session.historique) {
+    const c = (parCompetence[entree.competence] ??= { posees: 0, reussies: 0, premierCoup: 0 })
+    c.posees += 1
+    if (entree.statut !== 'ratee') c.reussies += 1
+    if (entree.statut === 'premier') c.premierCoup += 1
+  }
+
+  return {
+    score: session.score,
+    scoreMax: max,
+    ratio: max === 0 ? 0 : session.score / max,
+    medaille,
+    pieces: session.pieces,
+    bonnesReponses: session.historique.filter((e) => e.statut !== 'ratee').length,
+    premierCoup: session.historique.filter((e) => e.statut === 'premier').length,
+    total: session.historique.length,
+    parCompetence,
+  }
+}

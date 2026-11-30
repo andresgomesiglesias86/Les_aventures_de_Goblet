@@ -1,0 +1,6 @@
+Palette Les Aventures de Globlet
+Ciel #CFE9FA | Herbe #BFE3A8 | Creme (fond) #FFF8EC | Encre (texte) #3A2E39 | Texte doux #6B5E68
+Corail #F2655F | Corail fonce #C2413B | Menthe #BDEBD6 | Lilas #DCCFF7 | Peche #FFD8BF | Jaune #FFE49A
+Bouton principal #2B7A45 | Or #F2B632 | Argent #C9D1D9 | Bronze #D68A4F
+Globlet : peau #FFDDBF | casque #E8B84E / #C99536 | gyrophare #F2655F | veste #7CC67F | short #A8774F | bottines #8A5A3B
+Police : Nunito (Google Fonts), graisses 700 a 900

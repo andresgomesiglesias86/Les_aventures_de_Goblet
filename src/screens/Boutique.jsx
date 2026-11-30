@@ -1,0 +1,179 @@
+import { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useStore, compterMedaillesOr } from '../state/store.js'
+import { CATEGORIES, objetsDe, disponibilite, NOMS_RARETE } from '../config/boutique.js'
+import { prixAffiche } from '../config/economie.js'
+import Globlet from '../components/Globlet.jsx'
+import ObjetClasse from '../components/ObjetClasse.jsx'
+import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
+import { Piece, Cadenas } from '../components/Icones.jsx'
+
+export default function Boutique() {
+  const donnees = useStore((e) => e.donnees)
+  const aller = useStore((e) => e.aller)
+  const acheter = useStore((e) => e.acheter)
+
+  const [categorie, setCategorie] = useState(CATEGORIES[0].id)
+  const [apercu, setApercu] = useState(null)
+  const [message, setMessage] = useState(null)
+
+  const medaillesOr = compterMedaillesOr(donnees)
+  const liste = objetsDe(categorie)
+  const cibleGloblet = CATEGORIES.find((c) => c.id === categorie)?.cible === 'globlet'
+
+  // L'aperçu : les objets équipés, plus celui qu'on regarde.
+  const equipesApercu = apercu ? { ...donnees.objets.equipes, [apercu.emplacement]: apercu.id } : donnees.objets.equipes
+
+  // État de l'objet mis en avant : c'est lui que le bouton du bas achète.
+  const dejaPossede = Boolean(apercu && donnees.objets.possedes.includes(apercu.id))
+  const apercuDisponible = apercu ? disponibilite(apercu, medaillesOr).disponible : false
+  const apercuAbordable = apercu ? donnees.pieces >= prixAffiche(apercu) : false
+
+  const tenterAchat = (objet) => {
+    const r = acheter(objet.id)
+    setMessage(r.ok ? { ok: true, texte: `${objet.nom} est à toi !` } : { ok: false, texte: r.raison })
+    setTimeout(() => setMessage(null), 2600)
+  }
+
+  return (
+    <Page>
+      <EnTete
+        onRetour={() => aller('classe')}
+        titre="Boutique"
+        droite={<CompteurPieces pieces={donnees.pieces} />}
+        libelleRetour="Retour à la classe"
+      />
+
+      {/* Aperçu : sur Globlet, ou en vignette pour les objets de classe */}
+      <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-4xl bg-ciel py-3">
+        <span className="absolute left-4 top-3 text-[13px] font-black tracking-wide text-encre/55">APERÇU</span>
+        {cibleGloblet ? (
+          <Globlet taille={136} equipes={equipesApercu} humeur={apercu ? 'saut' : 'idle'} />
+        ) : (
+          <div className="flex h-[170px] items-center justify-center">
+            {apercu ? (
+              <ObjetClasse objet={apercu} taille={130} />
+            ) : (
+              <span className="text-[16px] font-extrabold text-encre/50">Touche un objet pour le voir</span>
+            )}
+          </div>
+        )}
+        {apercu && (
+          <div className="max-w-[40%]">
+            <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
+            <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
+          </div>
+        )}
+      </div>
+
+      {/* Message d'achat */}
+      <AnimatePresence>
+        {message && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className={`rounded-3xl px-4 py-3 text-center text-[17px] font-black ${
+              message.ok ? 'bg-menthe text-vert-ombre' : 'bg-peche text-corail-fonce'
+            }`}
+          >
+            {message.texte}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Onglets de catégorie */}
+      <div className="defile-discret flex gap-2 overflow-x-auto pb-1">
+        {CATEGORIES.map((c) => {
+          const active = c.id === categorie
+          return (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setCategorie(c.id)
+                setApercu(null)
+              }}
+              className={`shrink-0 rounded-full px-4 text-[16px] font-black ${
+                active ? 'bg-encre text-white' : 'bg-white text-encre'
+              }`}
+              style={{ minHeight: 48, boxShadow: active ? 'none' : '0 4px 0 rgba(58,46,57,0.08)' }}
+            >
+              {c.nom}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Les objets */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {liste.map((objet) => {
+          const possede = donnees.objets.possedes.includes(objet.id)
+          const { disponible, raison } = disponibilite(objet, medaillesOr)
+          const prix = prixAffiche(objet)
+          const assezDePieces = donnees.pieces >= prix
+
+          const choisi = apercu?.id === objet.id
+
+          return (
+            <button
+              key={objet.id}
+              type="button"
+              onClick={() => setApercu(objet)}
+              aria-pressed={choisi}
+              aria-label={`${objet.nom}, ${possede ? 'déjà à toi' : !disponible ? raison : `${prix} pièces`}`}
+              className="flex flex-col items-center gap-1.5 rounded-4xl bg-white p-3 text-left transition-transform active:translate-y-0.5"
+              style={{ boxShadow: choisi ? '0 0 0 3px #3A2E39, 0 5px 0 #E3D6C6' : '0 5px 0 #E3D6C6' }}
+            >
+              <ObjetClasse objet={objet} taille={56} />
+
+              <div className="w-full text-center text-[15px] font-black leading-tight">{objet.nom}</div>
+
+              {possede ? (
+                <span className="text-[14px] font-black text-vert">Déjà à toi</span>
+              ) : !disponible ? (
+                <span className="flex items-center justify-center gap-1 text-center text-[13px] font-extrabold leading-tight text-lilas-ombre">
+                  <Cadenas taille={16} />
+                  {raison}
+                </span>
+              ) : (
+                <span
+                  className={`text-[15px] font-black ${assezDePieces ? 'text-[#9A6B12]' : 'text-doux'}`}
+                >
+                  {prix} pièces
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Achat : un seul bouton, pour l'objet mis en avant */}
+      <div className="mt-auto pt-1">
+        <button
+          type="button"
+          className="bouton bouton-principal w-full"
+          disabled={!apercu || dejaPossede || !apercuDisponible || !apercuAbordable}
+          onClick={() => apercu && tenterAchat(apercu)}
+        >
+          {!apercu ? (
+            'Choisis un objet'
+          ) : dejaPossede ? (
+            'Déjà à toi'
+          ) : !apercuDisponible ? (
+            <>
+              <Cadenas taille={22} />
+              {disponibilite(apercu, medaillesOr).raison}
+            </>
+          ) : (
+            <>
+              Acheter pour {prixAffiche(apercu)}
+              <Piece taille={24} />
+            </>
+          )}
+        </button>
+      </div>
+    </Page>
+  )
+}

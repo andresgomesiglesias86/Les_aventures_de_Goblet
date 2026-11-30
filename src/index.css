@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* Pas de zoom involontaire au double-tap sur téléphone. */
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
+  body {
+    @apply bg-creme text-encre font-sans font-bold;
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+
+  /* Pas de survol indispensable : tout passe par :active et :focus-visible. */
+  button {
+    font-family: inherit;
+    font-weight: 900;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 4px solid #2b7a45;
+    outline-offset: 3px;
+  }
+
+  input {
+    font-family: inherit;
+  }
+}
+
+@layer components {
+  /* Bouton principal : ≥ 56 px, ombre plate, s'enfonce à l'appui. */
+  .bouton {
+    @apply flex items-center justify-center gap-2 rounded-full px-6 font-black transition-transform;
+    min-height: 56px;
+    font-size: 19px;
+  }
+
+  .bouton:active {
+    transform: translateY(3px);
+  }
+
+  .bouton-principal {
+    @apply bouton bg-vert text-white;
+    box-shadow: 0 5px 0 #1e5a32;
+  }
+
+  .bouton-principal:active {
+    box-shadow: 0 2px 0 #1e5a32;
+  }
+
+  .bouton-secondaire {
+    @apply bouton bg-white text-encre;
+    box-shadow: 0 5px 0 #e3d6c6;
+  }
+
+  .bouton-secondaire:active {
+    box-shadow: 0 2px 0 #e3d6c6;
+  }
+
+  .bouton-corail {
+    @apply bouton text-white;
+    background: #f2655f;
+    box-shadow: 0 5px 0 #c2413b;
+  }
+
+  .bouton-corail:active {
+    box-shadow: 0 2px 0 #c2413b;
+  }
+
+  .bouton:disabled {
+    @apply opacity-50;
+    transform: none;
+  }
+
+  /* Rond blanc des coins (retour, fermer, réglages) */
+  .rond {
+    @apply flex shrink-0 items-center justify-center rounded-full bg-white;
+    width: 56px;
+    height: 56px;
+    box-shadow: 0 4px 0 rgba(58, 46, 57, 0.08);
+  }
+
+  .carte {
+    @apply rounded-4xl bg-white;
+    box-shadow: 0 6px 0 rgba(58, 46, 57, 0.08);
+  }
+
+  .pastille {
+    @apply flex items-center gap-1.5 rounded-full bg-white px-4 font-black;
+    height: 48px;
+    font-size: 19px;
+    box-shadow: 0 4px 0 rgba(58, 46, 57, 0.08);
+  }
+
+  /* Touche du pavé numérique */
+  .touche {
+    @apply flex items-center justify-center rounded-[20px] bg-white font-black text-encre transition-transform;
+    min-height: 60px;
+    font-size: 30px;
+    box-shadow: 0 5px 0 #e3d6c6;
+  }
+
+  .touche:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #e3d6c6;
+  }
+
+  .champ {
+    @apply w-full rounded-[20px] border-0 bg-white px-4 font-black text-encre;
+    min-height: 56px;
+    font-size: 19px;
+    box-shadow: inset 0 0 0 3px #eadfd2;
+  }
+}
+
+/* Masque la barre de défilement de la carte d'aventure, sans bloquer le défilement. */
+.defile-discret {
+  scrollbar-width: none;
+}
+
+.defile-discret::-webkit-scrollbar {
+  display: none;
+}

@@ -1,0 +1,137 @@
+// Couche d'accès aux données, isolée pour pouvoir brancher plus tard une API Django
+// sans toucher aux composants. Contrat : load, save, exporter, importer.
+
+import { VERSION, sauvegardeInitiale, migrer, resumer } from './schema.js'
+
+const CLE = 'globlet.sauvegarde.v1'
+
+/** Charge la sauvegarde locale, migrée à la version courante. */
+export function load() {
+  try {
+    const brut = localStorage.getItem(CLE)
+    if (!brut) return sauvegardeInitiale()
+    return migrer(JSON.parse(brut))
+  } catch (erreur) {
+    console.warn('Sauvegarde illisible, on repart d’une partie neuve.', erreur)
+    return sauvegardeInitiale()
+  }
+}
+
+/** Enregistre la sauvegarde en tamponnant `updatedAt`. */
+export function save(donnees) {
+  const aEnregistrer = { ...donnees, version: VERSION, updatedAt: new Date().toISOString() }
+  try {
+    localStorage.setItem(CLE, JSON.stringify(aEnregistrer))
+  } catch (erreur) {
+    console.warn('Impossible d’enregistrer la partie.', erreur)
+  }
+  return aEnregistrer
+}
+
+/** Efface la sauvegarde locale. */
+export function effacer() {
+  try {
+    localStorage.removeItem(CLE)
+  } catch (erreur) {
+    console.warn('Impossible d’effacer la partie.', erreur)
+  }
+  return sauvegardeInitiale()
+}
+
+// ───────────────────────── Export ─────────────────────────
+
+/** Nom de fichier du jour : globlet-sauvegarde-AAAA-MM-JJ.json */
+export function nomFichier(date = new Date()) {
+  const jj = String(date.getDate()).padStart(2, '0')
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  return `globlet-sauvegarde-${date.getFullYear()}-${mm}-${jj}.json`
+}
+
+/** Encode en base64 compatible UTF-8 (les prénoms peuvent avoir des accents). */
+export function versBase64(texte) {
+  const octets = new TextEncoder().encode(texte)
+  let binaire = ''
+  octets.forEach((o) => {
+    binaire += String.fromCharCode(o)
+  })
+  return btoa(binaire)
+}
+
+/** Décode du base64 UTF-8. */
+export function depuisBase64(code) {
+  const binaire = atob(code.trim())
+  const octets = Uint8Array.from(binaire, (c) => c.charCodeAt(0))
+  return new TextDecoder().decode(octets)
+}
+
+/**
+ * Prépare l'export : le JSON lisible, le code texte à copier, et le nom de fichier.
+ * @returns {{ json: string, code: string, nomFichier: string }}
+ */
+export function exporter(donnees) {
+  const json = JSON.stringify({ ...donnees, version: VERSION }, null, 2)
+  return {
+    json,
+    code: versBase64(JSON.stringify({ ...donnees, version: VERSION })),
+    nomFichier: nomFichier(),
+  }
+}
+
+/** Déclenche le téléchargement du fichier de sauvegarde. */
+export function telecharger(donnees) {
+  const { json, nomFichier: nom } = exporter(donnees)
+  const blob = new Blob([json], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const lien = document.createElement('a')
+  lien.href = url
+  lien.download = nom
+  document.body.appendChild(lien)
+  lien.click()
+  document.body.removeChild(lien)
+  URL.revokeObjectURL(url)
+  return nom
+}
+
+// ───────────────────────── Import ─────────────────────────
+
+/**
+ * Lit une sauvegarde venue d'un fichier ou d'un code, sans rien écraser.
+ * À appeler avant d'afficher le résumé comparatif.
+ * @param {string} contenu JSON brut ou code base64
+ * @returns {{ ok: true, donnees: object } | { ok: false, erreur: string }}
+ */
+export function lireImport(contenu) {
+  const texte = (contenu || '').trim()
+  if (!texte) return { ok: false, erreur: 'Il n’y a rien à importer.' }
+
+  let objet = null
+  // D'abord comme JSON, sinon comme code base64.
+  try {
+    objet = JSON.parse(texte)
+  } catch {
+    try {
+      objet = JSON.parse(depuisBase64(texte))
+    } catch {
+      return { ok: false, erreur: 'Ce code ne ressemble pas à une sauvegarde de Globlet.' }
+    }
+  }
+
+  if (!objet || typeof objet !== 'object' || !objet.profil) {
+    return { ok: false, erreur: 'Ce fichier n’est pas une sauvegarde de Globlet.' }
+  }
+  if (Number(objet.version) > VERSION) {
+    return {
+      ok: false,
+      erreur: 'Cette sauvegarde vient d’une version plus récente de l’app. Mets l’app à jour.',
+    }
+  }
+
+  return { ok: true, donnees: migrer(objet) }
+}
+
+/** Écrit la sauvegarde importée par-dessus la locale (après confirmation). */
+export function importer(donnees) {
+  return save(migrer(donnees))
+}
+
+export { resumer, sauvegardeInitiale, VERSION }

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Aventure — Prairie des Nombres</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3A2E39;text-decoration:none}a:hover{color:#3A2E39}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 20px; background: #FFF8EC; font-family: 'Nunito', sans-serif; color: #3A2E39; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Retour à l'accueil" style="flex: 0 0 56px; width: 56px; height: 56px; border-radius: 28px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 rgba(58,46,57,0.08)">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3A2E39" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 L8 12 L15 19"></path></svg>
+</a>
+<div style="flex: 1 1 auto; min-width: 0">
+<div style="font-weight: 800; font-size: 14px; color: #6B5E68">Monde 1 sur 5 · 10 niveaux</div>
+<div style="font-weight: 900; font-size: 22px; line-height: 1.1">Prairie des Nombres</div>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; background: #FFFFFF; border-radius: 24px; font-weight: 900; font-size: 19px; box-shadow: 0 4px 0 rgba(58,46,57,0.08)">
+<svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#F7C948" stroke="#D9A21B" stroke-width="2"></circle><circle cx="13" cy="13" r="6" fill="none" stroke="#D9A21B" stroke-width="2"></circle></svg>
+<span>245</span>
+</div>
+</div>
+<div style="width: 350px; height: 520px; border-radius: 32px; overflow-y: auto; overflow-x: hidden; background: #BFE3A8; display: flex; flex-direction: column-reverse">
+<div style="position: relative; flex: 0 0 900px; width: 350px; height: 900px">
+<svg width="350" height="900" viewBox="0 0 350 900" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+<rect x="0" y="0" width="350" height="140" fill="#CFE9FA"></rect>
+<path d="M0 140 Q90 112 175 138 T350 130 V160 H0 Z" fill="#BFE3A8"></path>
+<g fill="#FFFFFF"><circle cx="50" cy="48" r="12"></circle><circle cx="66" cy="42" r="16"></circle><circle cx="83" cy="50" r="11"></circle></g>
+<g fill="#FFFFFF" opacity="0.85"><circle cx="150" cy="30" r="9"></circle><circle cx="162" cy="26" r="12"></circle><circle cx="175" cy="31" r="8"></circle></g>
+<ellipse cx="300" cy="610" rx="40" ry="22" fill="#9FD3E8"></ellipse><ellipse cx="292" cy="605" rx="14" ry="5" fill="#C8E8F4"></ellipse>
+<ellipse cx="70" cy="420" rx="34" ry="18" fill="#9FD3E8"></ellipse>
+<g><rect x="25" y="740" width="7" height="22" rx="3" fill="#A8774F"></rect><circle cx="28" cy="732" r="17" fill="#86C77A"></circle></g>
+<g><rect x="316" y="860" width="7" height="22" rx="3" fill="#A8774F"></rect><circle cx="319" cy="852" r="17" fill="#86C77A"></circle></g>
+<g><rect x="322" y="540" width="6" height="18" rx="3" fill="#A8774F"></rect><circle cx="325" cy="534" r="13" fill="#86C77A"></circle></g>
+<g><rect x="200" y="420" width="7" height="22" rx="3" fill="#A8774F"></rect><circle cx="203" cy="412" r="17" fill="#86C77A"></circle></g>
+<g><rect x="30" y="230" width="6" height="18" rx="3" fill="#A8774F"></rect><circle cx="33" cy="224" r="13" fill="#86C77A"></circle></g>
+<g><rect x="315" y="300" width="7" height="22" rx="3" fill="#A8774F"></rect><circle cx="318" cy="292" r="17" fill="#86C77A"></circle></g>
+<g fill="#F7A8A8"><circle cx="120" cy="780" r="4"></circle><circle cx="250" cy="880" r="4"></circle><circle cx="30" cy="520" r="4"></circle><circle cx="200" cy="600" r="4"></circle><circle cx="170" cy="260" r="4"></circle></g>
+<g fill="#FFE49A"><circle cx="210" cy="770" r="4"></circle><circle cx="330" cy="700" r="4"></circle><circle cx="230" cy="560" r="4"></circle><circle cx="40" cy="330" r="4"></circle><circle cx="300" cy="230" r="4"></circle></g>
+<path d="M60 820 Q118 850 175 835 Q250 820 290 790 Q320 730 230 700 Q170 680 110 680 Q40 660 55 590 Q70 530 150 520 Q240 510 280 470 Q320 410 260 370 Q200 330 120 330 Q40 320 80 250 Q130 180 250 178" fill="none" stroke="#FFF3D6" stroke-width="20" stroke-linecap="round"></path>
+<path d="M60 820 Q118 850 175 835 Q250 820 290 790 Q320 730 230 700 Q170 680 110 680 Q40 660 55 590 Q70 530 150 520 Q240 510 280 470 Q320 410 260 370 Q200 330 120 330 Q40 320 80 250 Q130 180 250 178" fill="none" stroke="#E2C98E" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 12"></path>
+<g transform="translate(205 92) scale(1.5)">
+<rect x="6" y="22" width="48" height="38" rx="4" fill="#DCCFF7" stroke="#3A2E39" stroke-width="2.2"></rect>
+<rect x="0" y="10" width="16" height="50" rx="3" fill="#CDBDF0" stroke="#3A2E39" stroke-width="2.2"></rect>
+<rect x="44" y="10" width="16" height="50" rx="3" fill="#CDBDF0" stroke="#3A2E39" stroke-width="2.2"></rect>
+<path d="M-2 12 L8 0 L18 12 Z M42 12 L52 0 L62 12 Z" fill="#F2655F" stroke="#3A2E39" stroke-width="2.2" stroke-linejoin="round"></path>
+<rect x="21" y="26" width="18" height="16" rx="8" fill="#FFF3D6" stroke="#3A2E39" stroke-width="1.8"></rect>
+<path d="M24 41 Q24 30 30 30 Q36 30 36 41 Z" fill="#E8A35C"></path>
+<circle cx="30" cy="36" r="4.2" fill="#FFDDBF"></circle>
+<path d="M26.5 32 L27.5 28.5 L29 30.5 L30 27.5 L31 30.5 L32.5 28.5 L33.5 32 Z" fill="#F7C948" stroke="#C99536" stroke-width="0.8" stroke-linejoin="round"></path>
+<circle cx="28.6" cy="36" r="0.8" fill="#3A2E39"></circle><circle cx="31.4" cy="36" r="0.8" fill="#3A2E39"></circle>
+<path d="M22 60 V50 A8 8 0 0 1 38 50 V60 Z" fill="#8A5A3B" stroke="#3A2E39" stroke-width="2.2"></path>
+<path d="M30 22 V6" stroke="#3A2E39" stroke-width="2"></path><path d="M30 6 L42 10 L30 14 Z" fill="#F2B632"></path>
+</g>
+</svg>
+<div style="position: absolute; left: 168px; top: 190px; width: 164px; height: 36px; border-radius: 18px; background: #F2655F; color: #FFFFFF; box-shadow: 0 4px 0 #C2413B; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">Sauve la princesse !</div>
+<div style="position: absolute; left: 190px; top: 232px; font-weight: 800; font-size: 12px; color: #4A3D48">Château · 10 questions</div>
+
+<a href="Question.dc.html" aria-label="Niveau 1, médaille d'or" style="position: absolute; left: 30px; top: 790px; width: 60px; height: 60px; border-radius: 30px; background: #FFFFFF; border: 4px solid #F2B632; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 24px">1</a>
+<span aria-hidden="true" style="position: absolute; left: 68px; top: 783px; width: 24px; height: 24px; border-radius: 12px; background: #F2B632; border: 3px solid #FFFFFF"></span>
+<a href="Question.dc.html" aria-label="Niveau 2, médaille d'argent" style="position: absolute; left: 145px; top: 805px; width: 60px; height: 60px; border-radius: 30px; background: #FFFFFF; border: 4px solid #B9C3CD; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 24px">2</a>
+<span aria-hidden="true" style="position: absolute; left: 183px; top: 798px; width: 24px; height: 24px; border-radius: 12px; background: #C9D1D9; border: 3px solid #FFFFFF"></span>
+<a href="Question.dc.html" aria-label="Niveau 3, médaille de bronze" style="position: absolute; left: 260px; top: 760px; width: 60px; height: 60px; border-radius: 30px; background: #FFFFFF; border: 4px solid #D68A4F; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 24px">3</a>
+<span aria-hidden="true" style="position: absolute; left: 298px; top: 753px; width: 24px; height: 24px; border-radius: 12px; background: #D68A4F; border: 3px solid #FFFFFF"></span>
+<a href="Question.dc.html" aria-label="Niveau 4, à jouer" style="position: absolute; left: 196px; top: 666px; width: 68px; height: 68px; border-radius: 34px; background: #FFE49A; border: 5px solid #3A2E39; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 26px">4</a>
+<div style="position: absolute; left: 190px; top: 576px">
+<dc-import name="Grelot" w="80" h="100" hint-size="80px,100px"></dc-import>
+</div>
+<sc-for list="{{locked}}" as="n" hint-placeholder-count="6">
+<div role="img" aria-label="Niveau {{n.num}}, verrouillé" style="position: absolute; left: {{n.x}}; top: {{n.y}}; width: 60px; height: 60px; border-radius: 30px; background: #E4EEDC; border: 4px dashed #93B887; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1">
+<span style="font-weight: 900; font-size: 18px; color: #4F6E47">{{n.num}}</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E7F55" stroke-width="3" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"></rect><path d="M8 11 V8 a4 4 0 0 1 8 0 V11"></path></svg>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 rgba(58,46,57,0.08)">
+<div>
+<div style="font-weight: 800; font-size: 14px; color: #6B5E68">Niveau 4 · 6 questions</div>
+<div style="font-weight: 900; font-size: 21px">Nombre avant, nombre après</div>
+</div>
+<a href="Question.dc.html" style="height: 64px; border-radius: 32px; background: #2B7A45; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 24px; box-shadow: 0 5px 0 #1E5A32">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path></svg>
+Jouer
+</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pts = [[5, 110, 680], [6, 55, 590], [7, 150, 520], [8, 280, 470], [9, 260, 370], [10, 120, 330]];
+    return {
+      locked: pts.map(([num, cx, cy]) => ({ num, x: (cx - 30) + 'px', y: (cy - 30) + 'px' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
