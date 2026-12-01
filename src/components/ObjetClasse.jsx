@@ -326,6 +326,113 @@ function dessin(forme, p, s) {
         </g>
       )
 
+    case 'couronne-etoile':
+      return (
+        <g>
+          <path d="M22 60 L28 30 L42 48 L50 24 L58 48 L72 30 L78 60 Z" fill={p} />
+          <rect x="20" y="58" width="60" height="10" rx="4" fill={p} />
+          {[28, 50, 72].map((cx) => (
+            <Etoile key={cx} cx={cx} cy={38} r={5} fill={s} />
+          ))}
+        </g>
+      )
+
+    case 'pull-arcenciel':
+      return (
+        <g>
+          <path d="M28 34 H72 L78 46 L70 50 V80 H30 V50 L22 46 Z" fill="#FFF8EC" />
+          <path d="M34 48 Q50 38 66 48" stroke={p} strokeWidth="5" fill="none" />
+          <path d="M34 58 Q50 48 66 58" stroke={s} strokeWidth="5" fill="none" />
+          <path d="M34 68 Q50 58 66 68" stroke="#F2B632" strokeWidth="5" fill="none" />
+        </g>
+      )
+
+    case 'montre':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="26" fill={p} stroke={s} strokeWidth="5" />
+          <circle cx="50" cy="50" r="17" fill="#FFF8EC" />
+          <path d="M50 50 V38 M50 50 L60 56" stroke="#3A2E39" strokeWidth="3" strokeLinecap="round" />
+          <rect x="42" y="18" width="16" height="10" rx="3" fill={s} />
+          <rect x="42" y="72" width="16" height="10" rx="3" fill={s} />
+        </g>
+      )
+
+    case 'lapin':
+      return (
+        <g>
+          <ellipse cx="50" cy="86" rx="26" ry="5" fill="#3A2E39" opacity="0.1" />
+          <ellipse cx="50" cy="64" rx="24" ry="19" fill={p} />
+          <circle cx="50" cy="38" r="17" fill={p} />
+          <path d="M38 26 Q34 2 44 4 Q46 20 42 30 Z" fill={s} />
+          <path d="M62 26 Q66 2 56 4 Q54 20 58 30 Z" fill={s} />
+          <circle cx="44" cy="38" r="2.6" fill="#3A2E39" />
+          <circle cx="56" cy="38" r="2.6" fill="#3A2E39" />
+          <ellipse cx="50" cy="68" rx="12" ry="8" fill={s} />
+        </g>
+      )
+
+    case 'confettis':
+      return (
+        <g>
+          {[
+            [20, 24], [70, 18], [50, 40], [30, 62], [76, 58], [54, 76], [16, 72],
+          ].map(([cx, cy], i) => (
+            <rect
+              key={i}
+              x={cx}
+              y={cy}
+              width="9"
+              height="9"
+              rx="2"
+              fill={i % 2 ? p : s}
+              transform={`rotate(${i * 30} ${cx} ${cy})`}
+            />
+          ))}
+        </g>
+      )
+
+    case 'etincelles':
+      return (
+        <g>
+          <Etoile cx={50} cy={46} r={22} fill={p} />
+          <Etoile cx={50} cy={46} r={10} fill={s} />
+          <Etoile cx={22} cy={70} r={8} fill={s} />
+          <Etoile cx={76} cy={70} r={8} fill={p} />
+        </g>
+      )
+
+    case 'danse':
+      return (
+        <g>
+          <circle cx="50" cy="34" r="12" fill="#FFDDBF" />
+          <path d="M38 48 L20 30 M62 48 L80 30" stroke={p} strokeWidth="7" strokeLinecap="round" fill="none" />
+          <rect x="38" y="46" width="24" height="28" rx="10" fill={p} />
+          <path d="M40 74 L24 90 M60 74 L76 90" stroke={s} strokeWidth="7" strokeLinecap="round" fill="none" />
+        </g>
+      )
+
+    case 'coffre':
+      return (
+        <g>
+          <path d="M18 46 Q50 28 82 46 V72 H18 Z" fill={p} />
+          <rect x="18" y="56" width="64" height="24" rx="4" fill={p} />
+          <rect x="18" y="54" width="64" height="8" fill={s} />
+          <circle cx="50" cy="60" r="6" fill={s} />
+          <path d="M20 46 Q50 30 80 46" stroke={s} strokeWidth="3" fill="none" />
+        </g>
+      )
+
+    case 'ballons':
+      return (
+        <g>
+          <ellipse cx="34" cy="34" rx="16" ry="20" fill={p} />
+          <ellipse cx="66" cy="30" rx="14" ry="18" fill={s} />
+          <ellipse cx="50" cy="44" rx="13" ry="17" fill={p} opacity="0.85" />
+          <path d="M34 54 L30 86 M66 48 L68 86 M50 61 L52 90" stroke="#A8774F" strokeWidth="2" fill="none" />
+        </g>
+      )
+
     default:
       return <circle cx="50" cy="50" r="30" fill={p ?? '#CDBFB2'} />
   }

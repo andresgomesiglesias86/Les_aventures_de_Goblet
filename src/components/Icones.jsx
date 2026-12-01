@@ -20,21 +20,13 @@ export function MedaillePetite({ taille = 24 }) {
   )
 }
 
-export function Parametres({ taille = 28 }) {
+export function Parent({ taille = 22 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#3A2E39"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <circle cx="12" cy="12" r="6.5" />
-      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+    <svg width={taille} height={taille} viewBox="0 0 24 24" fill="#3A2E39" aria-hidden="true">
+      <circle cx="9" cy="6" r="3.2" />
+      <path d="M3 19.5c0-3.5 2.7-5.8 6-5.8s6 2.3 6 5.8v1H3z" />
+      <circle cx="18" cy="9.5" r="2.3" />
+      <path d="M13.8 20.5c.2-2.8 2-4.6 4.2-4.6 2.4 0 4.3 1.9 4.3 4.9v.2h-8.4z" />
     </svg>
   )
 }

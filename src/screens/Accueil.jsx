@@ -1,7 +1,7 @@
 import { useStore, MATIERES, compterMedailles, devoirsTries } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, CompteurPieces, CompteurMedailles, Bulle, Tuile, Legende } from '../components/Ui.jsx'
-import { Parametres, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
+import { Parent, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
 
 export default function Accueil() {
   const donnees = useStore((e) => e.donnees)
@@ -21,8 +21,14 @@ export default function Accueil() {
           <CompteurPieces pieces={donnees.pieces} />
           <CompteurMedailles medailles={medailles} />
         </div>
-        <button type="button" onClick={() => aller('parametres')} className="rond" aria-label="Paramètres">
-          <Parametres />
+        <button
+          type="button"
+          onClick={() => aller('parents')}
+          className="flex h-14 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[15px] font-black text-encre"
+          style={{ boxShadow: '0 4px 0 rgba(58, 46, 57, 0.08)' }}
+        >
+          <Parent />
+          Parent
         </button>
       </header>
 
@@ -136,15 +142,11 @@ export default function Accueil() {
           badge={badgeDevoir}
           onClick={() => aller('devoir')}
         />
-        {/* Classe en pause, comme l'aventure : la boutique attend que les pièces
-            aient une source régulière. */}
         <Tuile
           icone={<TuileClasse />}
           libelle="Classe"
           fond="#FFE49A"
           ombre="#F0CB63"
-          desactivee
-          mention="bientôt"
           onClick={() => aller('classe')}
         />
       </div>

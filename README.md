@@ -59,7 +59,7 @@ affichage inédit, ajouter un cas dans `src/components/Affichage.jsx`.
 - **Jamais punitif.** Une erreur donne un indice et un nouvel essai, jamais de perte de pièces.
   Les tests vérifient que ni le score ni les pièces ne baissent, quoi qu'il arrive.
 - **Les étoiles ne baissent jamais.** La joueuse voit `meilleurNiveau` (le meilleur niveau
-  atteint) ; le niveau réel, qui peut descendre, n'est visible que dans Paramètres.
+  atteint) ; le niveau réel, qui peut descendre, n'est visible que dans Parents.
 - **Aucun son**, nulle part. Tout le retour est visuel.
 - **Rangement par touches, pas par glisser.** À 8 ans et au doigt, échanger deux cartes en les
   touchant est beaucoup plus fiable que viser une cible en glissant.

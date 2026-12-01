@@ -100,7 +100,7 @@ describe('pavé numérique', () => {
 
 describe('aucun son dans l’application', () => {
   it('aucun élément audio, aucune synthèse vocale', () => {
-    for (const ecran of ['accueil', 'aventure', 'devoir', 'classe', 'boutique', 'parametres']) {
+    for (const ecran of ['accueil', 'aventure', 'devoir', 'classe', 'boutique', 'parents']) {
       useStore.setState({ ecran })
       const { container } = render(<App />)
       expect(container.querySelectorAll('audio').length).toBe(0)

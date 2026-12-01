@@ -1,15 +1,19 @@
 // Catalogue de la boutique, piloté par les données.
-// Prix : commun 30-60, peu-commun 80-150, rare 200-300. Prix moyen visé ≈ 100.
+// Prix : commun 30-60, peu-commun 80-150, rare 200-300. Prix moyen visé ≈ 100,
+// affiché et débité sans multiplicateur caché (voir `config/economie.js`).
 //
-// `emplacement` pour Goblet : tete | cou | visage | dos | main | compagnon
+// `emplacement` pour Goblet : tete | cou | visage | dos | main | compagnon | effet
 // `emplacement` pour la classe : mur | bureau | sol | fenetre
-// Les objets `conditionOr` ne se débloquent qu'avec assez de médailles d'or.
+// Les objets `conditionOr` ne se débloquent qu'avec assez de médailles d'or :
+// tous les objets `rare` en demandent, pour que les plus beaux objets se
+// méritent par les bonnes parties plutôt que par la seule épargne.
 
 export const CATEGORIES = [
   { id: 'chapeaux', nom: 'Chapeaux', cible: 'goblet' },
   { id: 'tenues', nom: 'Tenues', cible: 'goblet' },
   { id: 'accessoires', nom: 'Accessoires', cible: 'goblet' },
   { id: 'animaux', nom: 'Animaux', cible: 'goblet' },
+  { id: 'effets', nom: 'Effets', cible: 'goblet' },
   { id: 'mobilier', nom: 'Mobilier', cible: 'classe' },
   { id: 'decorations', nom: 'Décorations', cible: 'classe' },
 ]
@@ -53,8 +57,19 @@ export const objets = [
     forme: 'chapeau-explorateur',
     couleurs: { principale: '#A8774F', secondaire: '#8A5A3B' },
   },
+  {
+    id: 'couronne-etoile',
+    nom: 'Couronne étoilée',
+    categorie: 'chapeaux',
+    emplacement: 'tete',
+    prix: 260,
+    rarete: 'rare',
+    conditionOr: 20,
+    forme: 'couronne-etoile',
+    couleurs: { principale: '#F2B632', secondaire: '#DCCFF7' },
+  },
 
-  // ───── Tenues (3) ─────
+  // ───── Tenues (4) ─────
   {
     id: 'echarpe-rayee',
     nom: 'Écharpe rayée',
@@ -88,8 +103,18 @@ export const objets = [
     svg: 'cape-des-champions',
     couleurs: { principale: '#F2B632', secondaire: '#C2413B' },
   },
+  {
+    id: 'pull-arcenciel',
+    nom: 'Pull arc-en-ciel',
+    categorie: 'tenues',
+    emplacement: 'tenue',
+    prix: 130,
+    rarete: 'peu-commun',
+    forme: 'pull-arcenciel',
+    couleurs: { principale: '#F2655F', secondaire: '#6FA8DC' },
+  },
 
-  // ───── Accessoires (4) ─────
+  // ───── Accessoires (5) ─────
   {
     id: 'loupe-explorateur',
     nom: 'Loupe d’explorateur',
@@ -134,8 +159,19 @@ export const objets = [
     svg: 'sac-boussole',
     couleurs: { principale: '#7CC67F', secondaire: '#E8B84E' },
   },
+  {
+    id: 'montre-tournesol',
+    nom: 'Montre tournesol',
+    categorie: 'accessoires',
+    emplacement: 'main',
+    prix: 70,
+    rarete: 'commun',
+    forme: 'montre',
+    svg: 'montre-tournesol',
+    couleurs: { principale: '#FFE49A', secondaire: '#7CC67F' },
+  },
 
-  // ───── Animaux de compagnie (3) ─────
+  // ───── Animaux de compagnie (4) ─────
   {
     id: 'chaton-roux',
     nom: 'Chaton roux',
@@ -167,8 +203,52 @@ export const objets = [
     forme: 'dragon',
     couleurs: { principale: '#7CC67F', secondaire: '#F2655F' },
   },
+  {
+    id: 'lapin-nuage',
+    nom: 'Lapin des nuages',
+    categorie: 'animaux',
+    emplacement: 'compagnon',
+    prix: 240,
+    rarete: 'rare',
+    conditionOr: 18,
+    forme: 'lapin',
+    couleurs: { principale: '#FFFFFF', secondaire: '#DCCFF7' },
+  },
 
-  // ───── Mobilier de classe (6) ─────
+  // ───── Effets spéciaux pour Goblet (3) ─────
+  {
+    id: 'confettis-fete',
+    nom: 'Confettis de fête',
+    categorie: 'effets',
+    emplacement: 'effet',
+    prix: 60,
+    rarete: 'commun',
+    forme: 'confettis',
+    couleurs: { principale: '#F2655F', secondaire: '#FFE49A' },
+  },
+  {
+    id: 'etincelles-or',
+    nom: 'Étincelles dorées',
+    categorie: 'effets',
+    emplacement: 'effet',
+    prix: 110,
+    rarete: 'peu-commun',
+    forme: 'etincelles',
+    couleurs: { principale: '#F2B632', secondaire: '#FFFFFF' },
+  },
+  {
+    id: 'danse-victoire',
+    nom: 'Danse de la victoire',
+    categorie: 'effets',
+    emplacement: 'effet',
+    prix: 240,
+    rarete: 'rare',
+    conditionOr: 20,
+    forme: 'danse',
+    couleurs: { principale: '#DCCFF7', secondaire: '#F2655F' },
+  },
+
+  // ───── Mobilier de classe (7) ─────
   {
     id: 'tapis-rond',
     nom: 'Tapis rond',
@@ -229,8 +309,19 @@ export const objets = [
     forme: 'rideaux',
     couleurs: { principale: '#BDEBD6', secondaire: '#FFF8EC' },
   },
+  {
+    id: 'coffre-tresors',
+    nom: 'Coffre à trésors',
+    categorie: 'mobilier',
+    emplacement: 'sol',
+    prix: 230,
+    rarete: 'rare',
+    conditionOr: 12,
+    forme: 'coffre',
+    couleurs: { principale: '#D68A4F', secondaire: '#F2B632' },
+  },
 
-  // ───── Décorations (6) ─────
+  // ───── Décorations (7) ─────
   {
     id: 'plante-pot',
     nom: 'Plante en pot',
@@ -292,6 +383,16 @@ export const objets = [
     conditionOr: 20,
     forme: 'vitrine',
     couleurs: { principale: '#F2B632', secondaire: '#A8774F' },
+  },
+  {
+    id: 'ballons-fete',
+    nom: 'Ballons de fête',
+    categorie: 'decorations',
+    emplacement: 'fenetre',
+    prix: 45,
+    rarete: 'commun',
+    forme: 'ballons',
+    couleurs: { principale: '#F2655F', secondaire: '#FFE49A' },
   },
 ]
 

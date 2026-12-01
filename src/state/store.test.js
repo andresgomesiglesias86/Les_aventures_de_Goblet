@@ -599,6 +599,15 @@ describe('boutique', () => {
     expect(useStore.getState().acheter('cape-champions').ok).toBe(true)
   })
 
+  it('acheter équipe tout de suite l’objet, pour qu’il reste visible ailleurs', () => {
+    useStore.getState().modifier((d) => ({ ...d, pieces: 9999 }))
+    useStore.getState().acheter('bonnet-pompon')
+    expect(useStore.getState().donnees.objets.equipes.tete).toBe('bonnet-pompon')
+
+    useStore.getState().acheter('couronne-fleurs')
+    expect(useStore.getState().donnees.objets.equipes.tete).toBe('couronne-fleurs')
+  })
+
   it('équiper remplace l’objet du même emplacement', () => {
     useStore.getState().modifier((d) => ({ ...d, pieces: 9999 }))
     useStore.getState().acheter('bonnet-pompon')

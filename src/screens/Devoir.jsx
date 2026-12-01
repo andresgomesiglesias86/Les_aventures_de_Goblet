@@ -37,7 +37,7 @@ export default function Devoir() {
           <p className="text-[19px] font-extrabold leading-snug text-doux">
             Il n’y a pas encore de devoir ni de test.
           </p>
-          <button type="button" className="bouton-secondaire" onClick={() => aller('parametres')}>
+          <button type="button" className="bouton-secondaire" onClick={() => aller('parents')}>
             Ajouter un test ou un devoir
           </button>
         </div>

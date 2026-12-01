@@ -46,19 +46,16 @@ export const PRIX = {
   rare: [200, 300],
 }
 
-// Les deux objectifs du cahier des charges ne tombent pas d'accord :
-//   « un objet moyen = 3 à 4 niveaux joués » et « tout le catalogue = 3 à 4 semaines ».
-// Avec les gains demandés (5 pièces/question + bonus 10/20/40), un niveau parfait joué
-// pour la première fois rapporte 6×5 + 70 = 100 pièces, soit exactement un objet moyen :
-// le catalogue (2485 pièces) se termine alors en ~1 semaine à 15-20 min/jour.
-// On garde les gains du cahier des charges (ils sont les plus précis) et on règle le rythme
-// ici : à 2.5, un objet moyen coûte ~2.5 niveaux neufs ou ~8 niveaux rejoués, et le
-// catalogue tient ~3 semaines. Mettre 1 pour revenir aux prix bruts du catalogue.
-export const multiplicateurPrix = 2.5
+// Un seul système : les pièces se gagnent en jouant (voir PIECES ci-dessus) et
+// se dépensent au prix affiché dans le catalogue (`config/boutique.js`), sans
+// multiplicateur caché. Un objet moyen (~100 pièces) coûte environ 3-4 niveaux
+// joués une première fois, ce qui permet d'acheter souvent ; les objets rares
+// (voir `conditionOr` dans boutique.js) restent, eux, à mériter par les
+// médailles plutôt que par l'épargne.
 
 /** Prix réellement affiché et débité pour un objet. */
 export function prixAffiche(objet) {
-  return Math.round((objet.prix * multiplicateurPrix) / 5) * 5
+  return objet.prix
 }
 
 export const ADAPTATIF = {

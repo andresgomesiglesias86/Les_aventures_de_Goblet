@@ -8,7 +8,7 @@ import { Plus, Modifier, Supprimer } from '../components/Icones.jsx'
 import FormulaireDevoir from '../components/FormulaireDevoir.jsx'
 import Import from '../components/Import.jsx'
 
-export default function Parametres() {
+export default function Parents() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const reglerPrenom = useStore((e) => e.reglerPrenom)
@@ -45,7 +45,7 @@ export default function Parametres() {
 
   return (
     <Page>
-      <EnTete onRetour={() => aller('accueil')} titre="Paramètres" libelleRetour="Retour à l'accueil" />
+      <EnTete onRetour={() => aller('accueil')} titre="Parents" libelleRetour="Retour à l'accueil" />
 
       {/* ───── Prénom ───── */}
       <section className="carte flex flex-col gap-2 p-5">

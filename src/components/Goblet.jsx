@@ -45,6 +45,7 @@ export default function Goblet({ taille = 160, humeur = 'idle', equipes = {}, om
   const main = objet('main')
   const compagnon = objet('compagnon')
   const tenue = objet('tenue')
+  const effet = objet('effet')
 
   // Le gyrophare clignote à la réussite.
   const gyrophareActif = humeur === 'saut'
@@ -199,6 +200,7 @@ export default function Goblet({ taille = 160, humeur = 'idle', equipes = {}, om
           <Etoile cx={44} cy={30} r={6} fill="#BDEBD6" />
         </motion.g>
       )}
+      {humeur === 'saut' && effet && <EffetSpecial objet={effet} />}
       {humeur === 'gratte' && (
         <motion.g
           initial={{ opacity: 0 }}
@@ -330,6 +332,69 @@ function AccessoireMain({ objet }) {
         <Etoile cx={163} cy={172} r={15} fill={principale} />
         <Etoile cx={163} cy={172} r={7} fill={secondaire} />
       </g>
+    )
+  }
+
+  return null
+}
+
+function EffetSpecial({ objet }) {
+  const { principale, secondaire } = objet.couleurs
+
+  if (objet.forme === 'confettis') {
+    const points = [
+      [20, 50], [180, 40], [160, 90], [36, 100], [100, 20], [60, 30], [140, 110], [10, 80],
+    ]
+    return (
+      <motion.g
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: [0, 1, 1, 0], y: [-20, 0, 20, 40] }}
+        transition={{ duration: 1.1 }}
+      >
+        {points.map(([cx, cy], i) => (
+          <rect
+            key={i}
+            x={cx}
+            y={cy}
+            width="7"
+            height="7"
+            rx="1.5"
+            fill={i % 2 ? principale : secondaire}
+            transform={`rotate(${i * 37} ${cx} ${cy})`}
+          />
+        ))}
+      </motion.g>
+    )
+  }
+
+  if (objet.forme === 'etincelles') {
+    const points = [[18, 70], [182, 60], [100, 18], [150, 110], [40, 110]]
+    return (
+      <motion.g
+        initial={{ opacity: 0, scale: 0.3 }}
+        animate={{ opacity: [0, 1, 0.7, 0], scale: [0.3, 1.4, 1, 1.6] }}
+        transition={{ duration: 1 }}
+      >
+        {points.map(([cx, cy], i) => (
+          <Etoile key={i} cx={cx} cy={cy} r={i % 2 ? 6 : 10} fill={i % 2 ? secondaire : principale} />
+        ))}
+      </motion.g>
+    )
+  }
+
+  if (objet.forme === 'danse') {
+    return (
+      <motion.g
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 1, 0], rotate: [0, -8, 8, -8, 0] }}
+        transition={{ duration: 1.2 }}
+        style={{ transformOrigin: '100px 180px' }}
+      >
+        <Etoile cx={60} cy={44} r={8} fill={principale} />
+        <Etoile cx={140} cy={44} r={8} fill={secondaire} />
+        <circle cx="30" cy="150" r="6" fill={principale} />
+        <circle cx="170" cy="150" r="6" fill={secondaire} />
+      </motion.g>
     )
   }
 

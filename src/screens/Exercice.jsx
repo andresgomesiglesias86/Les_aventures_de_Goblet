@@ -95,7 +95,7 @@ export default function Exercice() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex flex-col gap-2">
         {competences.map((competence) => {
           const active = choisies.includes(competence.id)
           const fiche = donnees.maitrise[competence.id]
@@ -106,46 +106,44 @@ export default function Exercice() {
             // le reste choisit le sujet. Des boutons frères, pas imbriqués.
             <div
               key={competence.id}
-              className={`flex flex-col gap-1.5 rounded-3xl p-3 ${active ? 'bg-menthe' : 'bg-white'}`}
-              style={{ boxShadow: '0 5px 0 #E3D6C6' }}
+              className={`flex items-center gap-2.5 rounded-2xl px-3 py-2 ${active ? 'bg-menthe' : 'bg-white'}`}
+              style={{ boxShadow: '0 4px 0 #E3D6C6' }}
             >
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setFichesDe(competence)}
-                  aria-label={`Fiches d’exercices — ${competence.nom}`}
-                  className="flex shrink-0 items-center justify-center rounded-xl bg-lilas"
-                  style={{ width: 36, height: 36, boxShadow: '0 3px 0 #BBA8EA' }}
-                >
-                  <Livre taille={20} />
-                </button>
-
-                {/* La médaille du sujet et les points cumulés. La médaille reste en
-                    creux tant que le sujet n'a pas été assez travaillé : la joueuse
-                    voit ce qu'elle vise sans croire l'avoir déjà. */}
-                <span
-                  className="flex shrink-0 flex-col items-center gap-0.5"
-                  role="img"
-                  aria-label={`${medaille ? `Médaille de ${medaille}` : 'Pas encore de médaille'}, ${points} points`}
-                >
-                  <RepereMedaille type={medaille ?? 'bronze'} taille={24} atteinte={Boolean(medaille)} />
-                  <span className={`text-[12px] font-black leading-none ${medaille ? 'text-encre' : 'text-doux'}`}>
-                    {points}
-                  </span>
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setFichesDe(competence)}
+                aria-label={`Fiches d’exercices — ${competence.nom}`}
+                className="flex shrink-0 items-center justify-center rounded-lg bg-lilas"
+                style={{ width: 30, height: 30, boxShadow: '0 2px 0 #BBA8EA' }}
+              >
+                <Livre taille={16} />
+              </button>
 
               <button
                 type="button"
                 onClick={() => basculer(competence.id)}
                 aria-pressed={active}
-                className="flex min-w-0 flex-col items-start py-1 text-left"
+                className="flex min-w-0 flex-1 items-baseline gap-1.5 py-1 text-left"
               >
-                <span className="block text-[16px] font-black leading-tight">{competence.nom}</span>
-                <span className="block w-full truncate text-[13px] font-extrabold text-doux">
+                <span className="block shrink-0 text-[15px] font-black leading-tight">{competence.nom}</span>
+                <span className="block min-w-0 truncate text-[12px] font-extrabold text-doux">
                   {competence.description}
                 </span>
               </button>
+
+              {/* La médaille du sujet et les points cumulés. La médaille reste en
+                  creux tant que le sujet n'a pas été assez travaillé : la joueuse
+                  voit ce qu'elle vise sans croire l'avoir déjà. */}
+              <span
+                className="flex shrink-0 items-center gap-1"
+                role="img"
+                aria-label={`${medaille ? `Médaille de ${medaille}` : 'Pas encore de médaille'}, ${points} points`}
+              >
+                <RepereMedaille type={medaille ?? 'bronze'} taille={18} atteinte={Boolean(medaille)} />
+                <span className={`text-[12px] font-black leading-none ${medaille ? 'text-encre' : 'text-doux'}`}>
+                  {points}
+                </span>
+              </span>
             </div>
           )
         })}

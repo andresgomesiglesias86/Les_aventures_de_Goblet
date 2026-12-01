@@ -12,6 +12,8 @@ export default function Boutique() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const acheter = useStore((e) => e.acheter)
+  const equiper = useStore((e) => e.equiper)
+  const deposer = useStore((e) => e.deposer)
 
   const [categorie, setCategorie] = useState(CATEGORIES[0].id)
   const [apercu, setApercu] = useState(null)
@@ -24,14 +26,15 @@ export default function Boutique() {
   // L'aperçu : les objets équipés, plus celui qu'on regarde.
   const equipesApercu = apercu ? { ...donnees.objets.equipes, [apercu.emplacement]: apercu.id } : donnees.objets.equipes
 
-  // État de l'objet mis en avant : c'est lui que le bouton du bas achète.
+  // État de l'objet mis en avant : c'est lui que le bouton du bas achète ou équipe.
   const dejaPossede = Boolean(apercu && donnees.objets.possedes.includes(apercu.id))
+  const dejaPorte = Boolean(apercu && donnees.objets.equipes[apercu.emplacement] === apercu.id)
   const apercuDisponible = apercu ? disponibilite(apercu, medaillesOr).disponible : false
   const apercuAbordable = apercu ? donnees.pieces >= prixAffiche(apercu) : false
 
   const tenterAchat = (objet) => {
     const r = acheter(objet.id)
-    setMessage(r.ok ? { ok: true, texte: `${objet.nom} est à toi !` } : { ok: false, texte: r.raison })
+    setMessage(r.ok ? { ok: true, texte: `${objet.nom} est à toi, et déjà porté !` } : { ok: false, texte: r.raison })
     setTimeout(() => setMessage(null), 2600)
   }
 
@@ -110,6 +113,7 @@ export default function Boutique() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {liste.map((objet) => {
           const possede = donnees.objets.possedes.includes(objet.id)
+          const porte = donnees.objets.equipes[objet.emplacement] === objet.id
           const { disponible, raison } = disponibilite(objet, medaillesOr)
           const prix = prixAffiche(objet)
           const assezDePieces = donnees.pieces >= prix
@@ -122,7 +126,7 @@ export default function Boutique() {
               type="button"
               onClick={() => setApercu(objet)}
               aria-pressed={choisi}
-              aria-label={`${objet.nom}, ${possede ? 'déjà à toi' : !disponible ? raison : `${prix} pièces`}`}
+              aria-label={`${objet.nom}, ${possede ? (porte ? 'déjà à toi, portée' : 'déjà à toi') : !disponible ? raison : `${prix} pièces`}`}
               className="flex flex-col items-center gap-1.5 rounded-4xl bg-white p-3 text-left transition-transform active:translate-y-0.5"
               style={{ boxShadow: choisi ? '0 0 0 3px #3A2E39, 0 5px 0 #E3D6C6' : '0 5px 0 #E3D6C6' }}
             >
@@ -131,7 +135,7 @@ export default function Boutique() {
               <div className="w-full text-center text-[15px] font-black leading-tight">{objet.nom}</div>
 
               {possede ? (
-                <span className="text-[14px] font-black text-vert">Déjà à toi</span>
+                <span className="text-[14px] font-black text-vert">{porte ? 'Portée' : 'Déjà à toi'}</span>
               ) : !disponible ? (
                 <span className="flex items-center justify-center gap-1 text-center text-[13px] font-extrabold leading-tight text-lilas-ombre">
                   <Cadenas taille={16} />
@@ -149,18 +153,26 @@ export default function Boutique() {
         })}
       </div>
 
-      {/* Achat : un seul bouton, pour l'objet mis en avant */}
+      {/* Un seul bouton pour l'objet mis en avant : achat, ou équiper/déséquiper si déjà à toi */}
       <div className="mt-auto pt-1">
         <button
           type="button"
           className="bouton bouton-principal w-full"
-          disabled={!apercu || dejaPossede || !apercuDisponible || !apercuAbordable}
-          onClick={() => apercu && tenterAchat(apercu)}
+          disabled={!apercu || (!dejaPossede && (!apercuDisponible || !apercuAbordable))}
+          onClick={() => {
+            if (!apercu) return
+            if (dejaPossede) {
+              if (dejaPorte) deposer(apercu.emplacement)
+              else equiper(apercu.id)
+            } else {
+              tenterAchat(apercu)
+            }
+          }}
         >
           {!apercu ? (
             'Choisis un objet'
           ) : dejaPossede ? (
-            'Déjà à toi'
+            dejaPorte ? 'Enlever' : 'Porter cet objet'
           ) : !apercuDisponible ? (
             <>
               <Cadenas taille={22} />

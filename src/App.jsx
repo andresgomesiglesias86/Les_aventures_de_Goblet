@@ -12,7 +12,7 @@ import Devoir from './screens/Devoir.jsx'
 import Classe from './screens/Classe.jsx'
 import Boutique from './screens/Boutique.jsx'
 import MesObjets from './screens/MesObjets.jsx'
-import Parametres from './screens/Parametres.jsx'
+import Parents from './screens/Parents.jsx'
 
 const ECRANS = {
   accueil: Accueil,
@@ -27,7 +27,7 @@ const ECRANS = {
   classe: Classe,
   boutique: Boutique,
   objets: MesObjets,
-  parametres: Parametres,
+  parents: Parents,
 }
 
 export default function App() {

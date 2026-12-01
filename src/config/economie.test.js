@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { scoreMaximum, medaillePour, pointsReponse, piecesReponse, bonusAVerser } from './economie.js'
+import { scoreMaximum, medaillePour, pointsReponse, piecesReponse, bonusAVerser, prixAffiche } from './economie.js'
 
 describe('scoreMaximum', () => {
   it('plafonne le combo à ×3', () => {
@@ -38,6 +38,13 @@ describe('piecesReponse', () => {
     expect(piecesReponse('deuxieme')).toBe(3)
     expect(piecesReponse('indice')).toBe(1)
     expect(piecesReponse('ratee')).toBe(0)
+  })
+})
+
+describe('prixAffiche', () => {
+  it('affiche et débite le prix brut du catalogue, sans multiplicateur caché', () => {
+    expect(prixAffiche({ prix: 40 })).toBe(40)
+    expect(prixAffiche({ prix: 250 })).toBe(250)
   })
 })
 

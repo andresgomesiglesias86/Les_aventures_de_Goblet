@@ -84,14 +84,13 @@ describe('Accueil', () => {
     expect(screen.getByLabelText('0 pièces')).toBeTruthy()
   })
 
-  it('la classe est grisée et ne s’ouvre pas', async () => {
+  it('la tuile Classe ouvre la classe', async () => {
     const u = userEvent.setup()
     render(<App />)
     const tuile = screen.getByRole('button', { name: /Classe/ })
-    expect(tuile.hasAttribute('disabled')).toBe(true)
+    expect(tuile.hasAttribute('disabled')).toBe(false)
     await u.click(tuile)
-    // On reste sur l'accueil.
-    expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
+    expect(screen.getByText('Ma classe')).toBeTruthy()
   })
 
   it('n’active que la matière Maths', () => {
@@ -128,10 +127,10 @@ describe('navigation', () => {
     }
   })
 
-  it('ouvre les paramètres', async () => {
+  it('ouvre les parents', async () => {
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Paramètres' }))
+    await u.click(screen.getByRole('button', { name: 'Parent' }))
     expect(screen.getByText('Prénom de l’enfant')).toBeTruthy()
     expect(screen.getByText('Écriture de 80')).toBeTruthy()
   })
@@ -548,10 +547,10 @@ describe('Classe, Boutique et Mes objets', () => {
   })
 })
 
-describe('Paramètres', () => {
+describe('Parents', () => {
   it('change le prénom', async () => {
     const u = userEvent.setup()
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
     const champ = screen.getByLabelText('Prénom de l’enfant')
     await u.clear(champ)
@@ -561,7 +560,7 @@ describe('Paramètres', () => {
 
   it('bascule entre huitante et quatre-vingts', async () => {
     const u = userEvent.setup()
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
 
     expect(screen.getByText('huitante', { selector: 'span' })).toBeTruthy()
@@ -586,7 +585,7 @@ describe('Paramètres', () => {
         },
       },
     }))
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
 
     expect(screen.getByText('Progression')).toBeTruthy()
@@ -596,7 +595,7 @@ describe('Paramètres', () => {
 
   it('ajoute un devoir par le formulaire', async () => {
     const u = userEvent.setup()
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
 
     const avant = useStore.getState().donnees.devoirs.length
@@ -614,7 +613,7 @@ describe('Paramètres', () => {
 
   it('supprime un devoir', async () => {
     const u = userEvent.setup()
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
     const avant = useStore.getState().donnees.devoirs.length
     await u.click(screen.getByRole('button', { name: /Supprimer TS Maths/ }))
@@ -624,7 +623,7 @@ describe('Paramètres', () => {
   it('demande confirmation avant d’effacer la partie', async () => {
     const u = userEvent.setup()
     useStore.getState().modifier((d) => ({ ...d, pieces: 400 }))
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
 
     await u.click(screen.getByRole('button', { name: 'Effacer toute la partie' }))
@@ -640,7 +639,7 @@ describe('Paramètres', () => {
   it('l’import montre la comparaison avant d’écraser', async () => {
     const u = userEvent.setup()
     useStore.getState().modifier((d) => ({ ...d, pieces: 245 }))
-    useStore.setState({ ecran: 'parametres' })
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
 
     // Une sauvegarde venue d'ailleurs, plus riche et plus récente.

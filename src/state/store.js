@@ -41,7 +41,7 @@ export const useStore = create((set, get) => ({
   },
 
   // ───────────────────────── Navigation ─────────────────────────
-  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | question | resultat | devoir | classe | boutique | objets | parametres | exercice
+  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | question | resultat | devoir | classe | boutique | objets | parents | exercice
   matiereActive: 'maths',
   aventureActive: null, // id de l'instance d'aventure sélectionnée
   devoirActif: null, // id du devoir sélectionné
@@ -453,7 +453,13 @@ export const useStore = create((set, get) => ({
     get().modifier((d) => ({
       ...d,
       pieces: d.pieces - prix,
-      objets: { ...d.objets, possedes: [...d.objets.possedes, idObjet] },
+      objets: {
+        ...d.objets,
+        possedes: [...d.objets.possedes, idObjet],
+        // On équipe tout de suite : la joueuse le voit déjà porté dans
+        // l'aperçu d'achat, il doit rester visible partout ensuite.
+        equipes: { ...d.objets.equipes, [objet.emplacement]: idObjet },
+      },
     }))
     return { ok: true }
   },
@@ -476,7 +482,7 @@ export const useStore = create((set, get) => ({
     })
   },
 
-  // ───────────────────────── Paramètres ─────────────────────────
+  // ───────────────────────── Parents ─────────────────────────
 
   reglerPrenom(prenom) {
     get().modifier((d) => ({ ...d, profil: { ...d.profil, prenom } }))
