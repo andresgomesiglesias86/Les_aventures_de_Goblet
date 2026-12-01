@@ -17,21 +17,27 @@ export default function Resultat() {
   const { medaille, score, scoreMax, ratio, piecesTotales, contexte, mode, parCompetence, premierCoup, total } =
     resultat
   const reussi = Boolean(medaille) || mode === 'exercice'
+  const aventureTerminee = Boolean(resultat.aventureTerminee)
 
   // Le château fini ouvre le monde suivant ; sinon on revient à la carte.
+  // Si c'était le château du dernier monde, il n'y a plus de niveau suivant :
+  // l'écran de félicitations de fin d'aventure prend le relais.
   const estAventure = mode === 'aventure'
   const niveauSuivant = estAventure ? contexte.numeroNiveau + 1 : null
-  const peutContinuer = estAventure && niveauSuivant <= LONGUEURS.niveauxParMonde + 1 && Boolean(medaille)
+  const peutContinuer =
+    estAventure && !aventureTerminee && niveauSuivant <= LONGUEURS.niveauxParMonde + 1 && Boolean(medaille)
 
-  const titre = !reussi
-    ? 'Presque !'
-    : medaille === 'or'
-      ? 'Parfait !'
-      : medaille === 'argent'
-        ? 'Très bien !'
-        : medaille === 'bronze'
-          ? 'Bravo !'
-          : 'Bien joué !'
+  const titre = aventureTerminee
+    ? 'Les 5 royaumes sont libres !'
+    : !reussi
+      ? 'Presque !'
+      : medaille === 'or'
+        ? 'Parfait !'
+        : medaille === 'argent'
+          ? 'Très bien !'
+          : medaille === 'bronze'
+            ? 'Bravo !'
+            : 'Bien joué !'
 
   return (
     <Page>
@@ -49,6 +55,11 @@ export default function Resultat() {
                 : contexte.titre}
           </div>
           <h1 className="text-[34px] font-black leading-tight">{titre}</h1>
+          {aventureTerminee && (
+            <p className="mt-1 text-[16px] font-extrabold leading-snug text-doux">
+              Tu as terminé les 5 mondes de cette aventure. Bravo, Goblet est fière de toi !
+            </p>
+          )}
         </header>
 
         {/* La médaille tombe */}
@@ -119,6 +130,9 @@ export default function Resultat() {
             {resultat.bonusTestBlanc > 0 && (
               <LigneGain libelle="Premier test blanc terminé" montant={resultat.bonusTestBlanc} />
             )}
+            {resultat.bonusAventureTerminee > 0 && (
+              <LigneGain libelle="Les 5 mondes terminés !" montant={resultat.bonusAventureTerminee} />
+            )}
           </div>
           <div className="mt-3 flex items-center justify-between border-t-2 border-sable pt-3">
             <span className="text-[19px] font-black">Pièces gagnées</span>
@@ -183,9 +197,13 @@ export default function Resultat() {
             <button
               type="button"
               className={`bouton w-full ${peutContinuer ? 'bouton-secondaire' : 'bouton-principal'}`}
-              onClick={() => aller(estAventure ? 'aventure' : mode === 'exercice' ? 'accueil' : 'devoir')}
+              onClick={() =>
+                aller(
+                  aventureTerminee ? 'aventures' : estAventure ? 'aventure' : mode === 'exercice' ? 'accueil' : 'devoir',
+                )
+              }
             >
-              Continuer
+              {aventureTerminee ? 'Mes aventures' : 'Continuer'}
             </button>
           </div>
         </div>

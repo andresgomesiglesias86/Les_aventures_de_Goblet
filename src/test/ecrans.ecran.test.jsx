@@ -14,7 +14,7 @@ function aventureEssai() {
     id: 'aventure-essai',
     creeLe: new Date().toISOString(),
     idMatiere: 'maths',
-    mondesIds: ['prairie', 'foret', 'montagne', 'riviere', 'chateau-calculs'],
+    mondesIds: ['campagne', 'foret', 'ville', 'plage', 'montagne'],
     mondeActifIndex: 0,
     decor: 'ile',
     reglageDifficulte: 0,
@@ -183,7 +183,7 @@ describe('Question', () => {
   it('affiche le pavé numérique, la jauge et le combo', () => {
     // La compétence tire au hasard parmi ses générateurs : on cible une question
     // à pavé numérique, sinon il n'y a pas de touches à vérifier.
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     let garde = 0
     while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
       useStore.getState().piocherQuestion()
@@ -219,7 +219,7 @@ describe('Question', () => {
   // Ces deux tests pilotent l'horloge : on clique avec fireEvent, car
   // userEvent attend de vrais timers et se bloquerait.
   it('une bonne réponse félicite puis enchaîne toute seule', async () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     const question = questionAuPave()
     render(<App />)
     vi.useFakeTimers()
@@ -243,7 +243,7 @@ describe('Question', () => {
   })
 
   it('fête la médaille dès qu’un palier est franchi en cours de partie', async () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     render(<App />)
     vi.useFakeTimers()
 
@@ -303,7 +303,7 @@ describe('Question', () => {
 
   it('une erreur donne un indice et laisse réessayer, sans perte de pièces', async () => {
     const u = userEvent.setup()
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     let question = useStore.getState().question
     let garde = 0
     while (question.saisie !== 'pave' && garde < 30) {
@@ -326,7 +326,7 @@ describe('Question', () => {
 
   it('propose de quitter avec confirmation', async () => {
     const u = userEvent.setup()
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Quitter le niveau' }))
     expect(screen.getByText('Tu veux arrêter ?')).toBeTruthy()
@@ -367,7 +367,7 @@ describe('tous les types de saisie se rendent', () => {
 
 describe('Résultat', () => {
   it('affiche la médaille, le score et les pièces après un niveau parfait', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     let garde = 0
     while (useStore.getState().session && !useStore.getState().session.terminee && garde < 40) {
       const q = useStore.getState().question

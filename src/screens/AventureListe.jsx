@@ -78,6 +78,7 @@ export default function AventureListe() {
 
 function TuileAventureInstance({ instance, matiere, onJouer, onSupprimer }) {
   const progres = Math.round(progressionAventure(instance, matiere) * 100)
+  const monde = matiere.mondes[instance.mondeActifIndex ?? 0]
   return (
     <div className="relative aspect-square">
       <button
@@ -87,7 +88,7 @@ function TuileAventureInstance({ instance, matiere, onJouer, onSupprimer }) {
         style={{ boxShadow: '0 6px 0 rgba(58,46,57,0.12)' }}
         aria-label={`Reprendre cette aventure, ${progres} % terminée`}
       >
-        <DecorMiniature theme={instance.decor} />
+        <DecorMiniature theme={monde.decor} />
         <span className="relative z-10 mb-2 rounded-full bg-white/90 px-3 py-1 text-[15px] font-black text-encre">
           {progres} %
         </span>

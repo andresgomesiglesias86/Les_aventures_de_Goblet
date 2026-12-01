@@ -28,7 +28,6 @@ const POSITIONS = [
 export default function Aventure() {
   const donnees = useStore((e) => e.donnees)
   const aventureActive = useStore((e) => e.aventureActive)
-  const choisirMondeAventure = useStore((e) => e.choisirMondeAventure)
   const aller = useStore((e) => e.aller)
   const jouerNiveau = useStore((e) => e.jouerNiveau)
 
@@ -40,8 +39,10 @@ export default function Aventure() {
     if (!instance) aller('aventures')
   }, [instance, aller])
 
+  // Les 5 mondes sont fixes et toujours traversés dans cet ordre : l'index
+  // actif n'est plus un choix libre, il avance tout seul quand un château est battu.
   const mondeActifIndex = instance?.mondeActifIndex ?? 0
-  const monde = instance ? matiere.mondes.find((m) => m.id === instance.mondesIds[mondeActifIndex]) : null
+  const monde = instance ? matiere.mondes[mondeActifIndex] : null
   const resultats = instance?.resultats ?? {}
   const enCours = monde ? niveauEnCours(resultats, monde.id) : 1
   const zone = useRef(null)
@@ -84,7 +85,7 @@ export default function Aventure() {
         style={{ minHeight: 360 }}
       >
         <div className="relative mx-auto" style={{ width: LARGEUR_CARTE, height: HAUTEUR_CARTE }}>
-          <DecorMap theme={instance.decor} largeur={LARGEUR_CARTE} hauteur={HAUTEUR_CARTE} />
+          <DecorMap theme={monde.decor} largeur={LARGEUR_CARTE} hauteur={HAUTEUR_CARTE} />
 
           {/* Le chemin en pointillés */}
           <svg
@@ -161,31 +162,31 @@ export default function Aventure() {
         </button>
       </div>
 
-      {/* Choix du monde, parmi ceux choisis à la création de cette aventure */}
+      {/* Les 5 mondes, fixes et traversés dans l'ordre : un simple indicateur de
+          progression, plus un sélecteur libre. On ne peut revoir qu'un monde déjà
+          ouvert (le château précédent battu), jamais sauter en avant. */}
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {instance.mondesIds.map((idMondeInstance, i) => {
-          const m = matiere.mondes.find((mo) => mo.id === idMondeInstance)
-          if (!m) return null
+        {matiere.mondes.map((m, i) => {
           const actif = i === mondeActifIndex
-          // Un monde s'ouvre quand le château du précédent est battu.
-          const precedentId = i > 0 ? instance.mondesIds[i - 1] : null
-          const ouvert = i === 0 || Boolean(resultats[cleNiveau(precedentId, LONGUEURS.niveauxParMonde + 1)]?.medaille)
+          const precedent = i > 0 ? matiere.mondes[i - 1] : null
+          const ouvert = i === 0 || Boolean(resultats[cleNiveau(precedent.id, LONGUEURS.niveauxParMonde + 1)]?.medaille)
+          const termine = Boolean(resultats[cleNiveau(m.id, LONGUEURS.niveauxParMonde + 1)]?.medaille)
           return (
-            <button
+            <span
               key={m.id}
-              type="button"
-              onClick={() => ouvert && choisirMondeAventure(i)}
-              disabled={!ouvert}
-              aria-pressed={actif}
+              aria-current={actif ? 'step' : undefined}
               className={`flex shrink-0 items-center gap-2 rounded-full px-4 text-[16px] font-black ${
                 actif ? 'bg-encre text-white' : ouvert ? 'bg-white text-encre' : 'bg-white/60 text-doux'
               }`}
               style={{ minHeight: 56, boxShadow: actif ? 'none' : '0 4px 0 rgba(58,46,57,0.08)' }}
             >
-              {!ouvert && <Cadenas taille={20} />}
-              <span>{m.numero}</span>
+              {ouvert ? (
+                <span aria-hidden="true">{termine ? '✓' : m.numero}</span>
+              ) : (
+                <Cadenas taille={20} />
+              )}
               <span className="max-w-[9rem] truncate text-[15px] font-extrabold">{m.nom}</span>
-            </button>
+            </span>
           )
         })}
       </div>

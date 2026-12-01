@@ -27,7 +27,7 @@ beforeEach(() => {
           id: 'aventure-essai',
           creeLe: new Date().toISOString(),
           idMatiere: 'maths',
-          mondesIds: ['prairie', 'foret', 'montagne', 'riviere', 'chateau-calculs'],
+          mondesIds: ['campagne', 'foret', 'ville', 'plage', 'montagne'],
           mondeActifIndex: 0,
           decor: 'ile',
           reglageDifficulte: 0,
@@ -70,7 +70,7 @@ describe('cibles tactiles', () => {
 
 describe('pavé numérique', () => {
   it('les 10 chiffres, Effacer et Valider sont tous présents', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     let garde = 0
     while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
       useStore.getState().piocherQuestion()
@@ -86,7 +86,7 @@ describe('pavé numérique', () => {
   })
 
   it('chaque touche fait au moins 60 px de haut', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     let garde = 0
     while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
       useStore.getState().piocherQuestion()

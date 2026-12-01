@@ -186,6 +186,11 @@ export default function Question() {
           className="relative rounded-4xl bg-white p-5 pt-6"
           style={{ boxShadow: '0 6px 0 rgba(58,46,57,0.08)' }}
         >
+          {question.estBonus && (
+            <span className="absolute -top-3 left-4 rounded-full bg-or px-3 py-1 text-[13px] font-black text-white">
+              Question bonus !
+            </span>
+          )}
           <div className="text-sm font-extrabold text-doux">{nomCompetence}</div>
           <div className="mt-2 pr-16 text-[21px] font-extrabold leading-tight">{question.consigne}</div>
           <div className="mt-4">

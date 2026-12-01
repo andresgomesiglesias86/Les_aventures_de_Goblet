@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, MATIERES } from '../state/store.js'
+import { useStore, MATIERES, devoirsTries } from '../state/store.js'
 import { Page, EnTete, Legende } from '../components/Ui.jsx'
 
 const NIVEAUX_DIFFICULTE = [
@@ -8,25 +8,35 @@ const NIVEAUX_DIFFICULTE = [
   { valeur: 1, nom: 'Difficile' },
 ]
 
-/** Configuration d'une nouvelle aventure : quels mondes visiter, et quelle difficulté. */
+/**
+ * Configuration d'une nouvelle aventure : quels sujets travailler (pré-cochés
+ * avec ceux du test ou devoir le plus proche), et quelle difficulté. Les 5
+ * mondes, eux, sont fixes : l'aventure les traverse toujours tous, dans l'ordre.
+ */
 export default function AventureConfig() {
   const aller = useStore((e) => e.aller)
+  const donnees = useStore((e) => e.donnees)
   const creerAventure = useStore((e) => e.creerAventure)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
 
-  // Tous les mondes sont cochés par défaut, dans l'ordre du catalogue.
-  const [mondesChoisis, setMondesChoisis] = useState(matiere.mondes.map((m) => m.id))
+  // Pré-cochés : les sujets du test ou devoir le plus proche. Sans aucun
+  // devoir enregistré, on pré-coche tout le catalogue.
+  const prochain = devoirsTries(donnees)[0]
+  const preselection = prochain?.competences?.length
+    ? prochain.competences
+    : matiere.listeCompetences.map((c) => c.id)
+
+  const [competencesChoisies, setCompetencesChoisies] = useState(preselection)
   const [reglageDifficulte, setReglageDifficulte] = useState(0)
 
-  const basculerMonde = (id) =>
-    setMondesChoisis((liste) => (liste.includes(id) ? liste.filter((m) => m !== id) : [...liste, id]))
+  const basculer = (id) =>
+    setCompetencesChoisies((liste) => (liste.includes(id) ? liste.filter((c) => c !== id) : [...liste, id]))
 
-  const valide = mondesChoisis.length > 0
+  const valide = competencesChoisies.length > 0
 
   const demarrer = () => {
     if (!valide) return
-    const ordonnes = matiere.mondes.filter((m) => mondesChoisis.includes(m.id)).map((m) => m.id)
-    creerAventure({ idMatiere: matiere.id, mondesIds: ordonnes, reglageDifficulte })
+    creerAventure({ idMatiere: matiere.id, competencesChoisies, reglageDifficulte })
   }
 
   return (
@@ -34,17 +44,22 @@ export default function AventureConfig() {
       <EnTete onRetour={() => aller('aventures')} titre="Nouvelle aventure" libelleRetour="Retour à mes aventures" />
 
       <div className="flex flex-col gap-2">
-        <Legende>Quels mondes veux-tu visiter ?</Legende>
+        <Legende>Quels sujets veux-tu réviser ?</Legende>
+        {prochain && (
+          <p className="text-[14px] font-extrabold leading-snug text-doux">
+            On a déjà coché les sujets de « {prochain.titre} ».
+          </p>
+        )}
         <div className="flex flex-col gap-2">
-          {matiere.mondes.map((monde) => {
-            const coche = mondesChoisis.includes(monde.id)
+          {matiere.listeCompetences.map((competence) => {
+            const coche = competencesChoisies.includes(competence.id)
             return (
               <button
-                key={monde.id}
+                key={competence.id}
                 type="button"
                 role="checkbox"
                 aria-checked={coche}
-                onClick={() => basculerMonde(monde.id)}
+                onClick={() => basculer(competence.id)}
                 className={`flex items-center gap-3 rounded-3xl px-4 py-3 text-left ${coche ? 'bg-menthe' : 'bg-white'}`}
                 style={{ minHeight: 64, boxShadow: '0 4px 0 rgba(58,46,57,0.08)' }}
               >
@@ -57,8 +72,10 @@ export default function AventureConfig() {
                   ✓
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] font-black leading-tight">{monde.nom}</span>
-                  <span className="block truncate text-[14px] font-extrabold text-doux">{monde.sousTitre}</span>
+                  <span className="block text-[17px] font-black leading-tight">{competence.nom}</span>
+                  <span className="block truncate text-[14px] font-extrabold text-doux">
+                    {competence.description}
+                  </span>
                 </span>
               </button>
             )
@@ -94,7 +111,7 @@ export default function AventureConfig() {
           Commencer l’aventure
         </button>
         {!valide && (
-          <p className="text-center text-[14px] font-extrabold text-doux">Choisis au moins un monde.</p>
+          <p className="text-center text-[14px] font-extrabold text-doux">Choisis au moins un sujet.</p>
         )}
       </div>
     </Page>

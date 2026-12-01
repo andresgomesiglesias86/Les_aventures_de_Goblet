@@ -5,7 +5,21 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 5
+export const VERSION = 6
+
+/**
+ * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
+ * mondes fixes de la refonte v6 : campagne → forêt → ville → plage → montagne.
+ * Les clés de niveau (`cleNiveau`) enregistrées dans `resultats` utilisent ces
+ * ids, elles doivent donc être réécrites pour ne pas perdre les médailles déjà
+ * gagnées.
+ */
+export const MONDES_RENOMMES = {
+  prairie: 'campagne',
+  montagne: 'ville',
+  riviere: 'plage',
+  'chateau-calculs': 'montagne',
+}
 
 /**
  * Devoirs d'exemple retirés de l'app : la migration v2 → v3 les enlève aussi
@@ -86,7 +100,9 @@ export function sauvegardeInitiale() {
 
     // Modèle AventureInstance : une partie d'aventure indépendante, avec sa
     // propre progression. Liste bornée à 10 entrées (appliqué côté store).
-    // { id, creeLe, idMatiere, mondesIds, mondeActifIndex, decor, reglageDifficulte, resultats }
+    // Traverse toujours les 5 mondes fixes de la matière, dans l'ordre ; seuls
+    // les sujets travaillés (`competencesChoisies`) se choisissent.
+    // { id, creeLe, idMatiere, competencesChoisies, mondeActifIndex, reglageDifficulte, resultats, terminee, termineeLe }
     aventures: [],
 
     // Objets de la boutique
@@ -185,6 +201,22 @@ const MIGRATIONS = {
     version: 5,
     aventures: Array.isArray(donnees.aventures) ? donnees.aventures : [],
   }),
+
+  // v5 → v6 : refonte du mode Aventure. Les mondes choisis à la création
+  // (`mondesIds`) disparaissent : une aventure traverse désormais toujours les
+  // 5 mondes fixes, dans l'ordre, et ce sont les sujets (`competencesChoisies`)
+  // qui se choisissent. Les anciens ids de monde sont renommés (voir
+  // `MONDES_RENOMMES`) dans les clés de `resultats`, pour garder les médailles
+  // déjà gagnées. Sans sujets déjà choisis, on retombe sur l'ancien
+  // `mondesIds` traduit en compétences (approximatif mais raisonnable), sinon
+  // sur tout le catalogue.
+  5: (donnees) => ({
+    ...donnees,
+    version: 6,
+    aventures: Array.isArray(donnees.aventures)
+      ? donnees.aventures.map((instance) => renommerMondesInstance(instance))
+      : donnees.aventures,
+  }),
 }
 
 /**
@@ -215,6 +247,47 @@ function remplacerCompetences(liste) {
     }
   }
   return sortie
+}
+
+/**
+ * Compétences de chaque ancien monde (avant la refonte v6), pour reconstruire
+ * un `competencesChoisies` approximatif à partir de l'ancien `mondesIds` d'une
+ * instance qui n'en a pas encore.
+ */
+const COMPETENCES_ANCIENS_MONDES = {
+  prairie: ['suite-numerique'],
+  foret: ['dizaines-unites', 'mot-nombre'],
+  montagne: ['comparaison'],
+  riviere: ['bonds-10', 'bonds-2', 'bonds-5'],
+  'chateau-calculs': ['addition', 'soustraction'],
+}
+
+/** Migre une instance d'aventure v5 (mondes choisis) vers v6 (sujets choisis, mondes fixes). */
+function renommerMondesInstance(instance) {
+  if (!instance || typeof instance !== 'object') return instance
+
+  // Les clés de `resultats` portent l'ancien id de monde : on les réécrit pour
+  // ne pas perdre les médailles déjà gagnées sur ces niveaux.
+  const resultats = {}
+  for (const [cle, valeur] of Object.entries(instance.resultats ?? {})) {
+    const [idMonde, numero] = cle.split('/')
+    const idRenomme = MONDES_RENOMMES[idMonde] ?? idMonde
+    resultats[`${idRenomme}/${numero}`] = valeur
+  }
+
+  const competencesChoisies = Array.isArray(instance.competencesChoisies)
+    ? instance.competencesChoisies
+    : Array.isArray(instance.mondesIds)
+      ? instance.mondesIds.flatMap((id) => COMPETENCES_ANCIENS_MONDES[id] ?? [])
+      : null
+
+  return {
+    ...instance,
+    resultats,
+    competencesChoisies: competencesChoisies?.length ? competencesChoisies : null,
+    terminee: instance.terminee ?? false,
+    termineeLe: instance.termineeLe ?? null,
+  }
 }
 
 /** Amène une sauvegarde à la version courante, en complétant les champs manquants. */

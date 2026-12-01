@@ -119,7 +119,7 @@ function instanceEssai() {
 
 describe('boucle de jeu — aventure', () => {
   it('un niveau parfait donne l’or, 100 pièces, et débloque le suivant', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     expect(useStore.getState().ecran).toBe('question')
     expect(useStore.getState().question).toBeTruthy()
     expect(useStore.getState().session.nombreQuestions).toBe(6)
@@ -134,18 +134,18 @@ describe('boucle de jeu — aventure', () => {
     expect(resultatSession.piecesTotales).toBe(100)
     expect(donnees.pieces).toBe(100)
     const resultats = instanceEssai().resultats
-    expect(resultats[cleNiveau('prairie', 1)].medaille).toBe('or')
-    expect(niveauDebloque(resultats, 'prairie', 2)).toBe(true)
-    expect(niveauDebloque(resultats, 'prairie', 3)).toBe(false)
+    expect(resultats[cleNiveau('campagne', 1)].medaille).toBe('or')
+    expect(niveauDebloque(resultats, 'campagne', 2)).toBe(true)
+    expect(niveauDebloque(resultats, 'campagne', 3)).toBe(false)
   })
 
   it('rejouer un niveau ne reverse pas le bonus de médaille', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const apresPremiere = useStore.getState().donnees.pieces
     expect(apresPremiere).toBe(100)
 
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const r = useStore.getState().resultatSession
     expect(r.piecesTotales).toBe(30) // seulement les pièces de réponses
@@ -154,7 +154,7 @@ describe('boucle de jeu — aventure', () => {
   })
 
   it('le château a 10 questions', () => {
-    useStore.getState().jouerNiveau('prairie', 11)
+    useStore.getState().jouerNiveau('campagne', 11)
     expect(useStore.getState().session.nombreQuestions).toBe(10)
     expect(useStore.getState().session.contexte.estChateau).toBe(true)
   })
@@ -162,7 +162,7 @@ describe('boucle de jeu — aventure', () => {
   it('la difficulté de base monte du niveau 1 au niveau 10', () => {
     const vues = []
     for (const n of [1, 5, 10]) {
-      useStore.getState().jouerNiveau('prairie', n)
+      useStore.getState().jouerNiveau('campagne', n)
       vues.push(useStore.getState().session.contexte.difficulteBase)
       useStore.getState().abandonnerSession()
     }
@@ -171,13 +171,13 @@ describe('boucle de jeu — aventure', () => {
   })
 
   it('une médaille moins bonne ne remplace pas la meilleure', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
-    expect(instanceEssai().resultats[cleNiveau('prairie', 1)].medaille).toBe('or')
+    expect(instanceEssai().resultats[cleNiveau('campagne', 1)].medaille).toBe('or')
 
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutFaux()
-    const resultat = instanceEssai().resultats[cleNiveau('prairie', 1)]
+    const resultat = instanceEssai().resultats[cleNiveau('campagne', 1)]
     expect(resultat.medaille).toBe('or') // conservée
     expect(resultat.meilleurScore).toBe(1500) // conservé
   })
@@ -185,7 +185,7 @@ describe('boucle de jeu — aventure', () => {
 
 describe('jamais punitif', () => {
   it('une erreur montre l’indice et ne retire pas de pièces', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     const { question } = useStore.getState()
     const faux = Array.isArray(question.reponse) ? [...question.reponse].reverse() : 'zzz'
     useStore.getState().repondre(faux)
@@ -201,7 +201,7 @@ describe('jamais punitif', () => {
   })
 
   it('tout rater ne donne jamais un total négatif', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutFaux()
     expect(useStore.getState().donnees.pieces).toBeGreaterThanOrEqual(0)
     expect(useStore.getState().resultatSession.score).toBeGreaterThanOrEqual(0)
@@ -210,7 +210,7 @@ describe('jamais punitif', () => {
 
 describe('difficulté adaptative', () => {
   it('monte le niveau de maîtrise après 3 bonnes réponses du 1er coup', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const fiche = useStore.getState().donnees.maitrise['suite-numerique']
     expect(fiche.niveau).toBeGreaterThan(1)
@@ -218,11 +218,11 @@ describe('difficulté adaptative', () => {
   })
 
   it('les étoiles montrées ne baissent jamais', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const avant = useStore.getState().donnees.maitrise['suite-numerique'].meilleurNiveau
 
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutFaux()
     const apres = useStore.getState().donnees.maitrise['suite-numerique']
     expect(apres.meilleurNiveau).toBe(avant)
@@ -230,7 +230,7 @@ describe('difficulté adaptative', () => {
   })
 
   it('enregistre les erreurs fréquentes pour le parent', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutFaux()
     const erreurs = useStore.getState().donnees.erreurs['suite-numerique']
     expect(erreurs).toBeTruthy()
@@ -590,7 +590,7 @@ describe('boutique', () => {
 
     // Avec assez d'or, l'achat passe.
     const resultats = {}
-    for (let i = 1; i <= 15; i += 1) resultats[cleNiveau('prairie', i)] = { medaille: 'or', meilleurScore: 1500, bonusVerses: [], parties: 1 }
+    for (let i = 1; i <= 15; i += 1) resultats[cleNiveau('campagne', i)] = { medaille: 'or', meilleurScore: 1500, bonusVerses: [], parties: 1 }
     useStore.getState().modifier((d) => ({
       ...d,
       aventures: d.aventures.map((a) => (a.id === 'aventure-essai' ? { ...a, resultats } : a)),
@@ -725,10 +725,10 @@ describe('sélecteurs', () => {
   })
 
   it('niveauEnCours trouve le premier niveau non terminé', () => {
-    expect(niveauEnCours(instanceEssai().resultats, 'prairie')).toBe(1)
-    useStore.getState().jouerNiveau('prairie', 1)
+    expect(niveauEnCours(instanceEssai().resultats, 'campagne')).toBe(1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
-    expect(niveauEnCours(instanceEssai().resultats, 'prairie')).toBe(2)
+    expect(niveauEnCours(instanceEssai().resultats, 'campagne')).toBe(2)
   })
 
   it('progressionDevoir donne les étoiles et la jauge', () => {
@@ -740,7 +740,7 @@ describe('sélecteurs', () => {
     expect(p.gagnees).toBe(0)
     expect(p.message).toBeTruthy()
 
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const apres = progressionDevoir(useStore.getState().donnees, devoir, MATIERES.maths)
     expect(apres.gagnees).toBeGreaterThan(0)
@@ -755,7 +755,7 @@ describe('sélecteurs', () => {
   })
 
   it('compterMedailles compte les niveaux médaillés', () => {
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     expect(compterMedailles(useStore.getState().donnees)).toBe(1)
   })
@@ -764,12 +764,12 @@ describe('sélecteurs', () => {
 describe('instances d’aventure', () => {
   it('creerAventure crée une instance, la sélectionne et lance la carte', () => {
     useStore.getState().modifier((d) => ({ ...d, aventures: [] }))
-    const id = useStore.getState().creerAventure({ mondesIds: ['prairie', 'foret'], reglageDifficulte: -1 })
+    const id = useStore.getState().creerAventure({ mondesIds: ['campagne', 'foret'], reglageDifficulte: -1 })
     expect(id).toBeTruthy()
     expect(useStore.getState().aventureActive).toBe(id)
     expect(useStore.getState().ecran).toBe('aventure')
     const instance = useStore.getState().donnees.aventures.find((a) => a.id === id)
-    expect(instance.mondesIds).toEqual(['prairie', 'foret'])
+    expect(instance.mondesIds).toEqual(['campagne', 'foret'])
     expect(instance.reglageDifficulte).toBe(-1)
     expect(instance.resultats).toEqual({})
   })
@@ -779,14 +779,14 @@ describe('instances d’aventure', () => {
       ...d,
       aventures: Array.from({ length: 10 }, (_, i) => ({
         id: `aventure-${i}`,
-        mondesIds: ['prairie'],
+        mondesIds: ['campagne'],
         resultats: {},
         reglageDifficulte: 0,
         decor: 'ile',
         mondeActifIndex: 0,
       })),
     }))
-    const id = useStore.getState().creerAventure({ mondesIds: ['prairie'] })
+    const id = useStore.getState().creerAventure({ mondesIds: ['campagne'] })
     expect(id).toBe(null)
     expect(useStore.getState().donnees.aventures).toHaveLength(10)
   })
@@ -807,7 +807,7 @@ describe('instances d’aventure', () => {
   it('supprimerAventure ne touche pas à la sélection si une autre instance est visée', () => {
     useStore.getState().modifier((d) => ({
       ...d,
-      aventures: [...d.aventures, { id: 'autre', mondesIds: ['prairie'], resultats: {}, reglageDifficulte: 0, decor: 'ville', mondeActifIndex: 0 }],
+      aventures: [...d.aventures, { id: 'autre', mondesIds: ['campagne'], resultats: {}, reglageDifficulte: 0, decor: 'ville', mondeActifIndex: 0 }],
     }))
     useStore.getState().supprimerAventure('autre')
     expect(useStore.getState().aventureActive).toBe('aventure-essai')
@@ -818,18 +818,18 @@ describe('instances d’aventure', () => {
       ...d,
       aventures: [
         ...d.aventures,
-        { id: 'aventure-b', mondesIds: ['prairie'], resultats: {}, reglageDifficulte: 0, decor: 'ville', mondeActifIndex: 0 },
+        { id: 'aventure-b', mondesIds: ['campagne'], resultats: {}, reglageDifficulte: 0, decor: 'ville', mondeActifIndex: 0 },
       ],
     }))
 
     useStore.getState().choisirAventure('aventure-essai')
-    useStore.getState().jouerNiveau('prairie', 1)
+    useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
 
     const { donnees } = useStore.getState()
     const a = donnees.aventures.find((x) => x.id === 'aventure-essai')
     const b = donnees.aventures.find((x) => x.id === 'aventure-b')
-    expect(a.resultats[cleNiveau('prairie', 1)].medaille).toBe('or')
+    expect(a.resultats[cleNiveau('campagne', 1)].medaille).toBe('or')
     expect(Object.keys(b.resultats)).toHaveLength(0)
   })
 
@@ -837,7 +837,7 @@ describe('instances d’aventure', () => {
     useStore.getState().modifier((d) => ({
       ...d,
       aventures: [
-        { id: 'a1', mondesIds: ['prairie'], reglageDifficulte: 0, decor: 'ile', mondeActifIndex: 0, resultats: { [cleNiveau('prairie', 1)]: { medaille: 'or' } } },
+        { id: 'a1', mondesIds: ['campagne'], reglageDifficulte: 0, decor: 'ile', mondeActifIndex: 0, resultats: { [cleNiveau('campagne', 1)]: { medaille: 'or' } } },
         { id: 'a2', mondesIds: ['foret'], reglageDifficulte: 0, decor: 'foret', mondeActifIndex: 0, resultats: { [cleNiveau('foret', 1)]: { medaille: 'bronze' } } },
       ],
     }))
@@ -848,8 +848,8 @@ describe('instances d’aventure', () => {
   it('progressionAventure donne la fraction de niveaux médaillés', () => {
     const instance = {
       id: 'p1',
-      mondesIds: ['prairie'],
-      resultats: { [cleNiveau('prairie', 1)]: { medaille: 'or' }, [cleNiveau('prairie', 2)]: { medaille: 'bronze' } },
+      mondesIds: ['campagne'],
+      resultats: { [cleNiveau('campagne', 1)]: { medaille: 'or' }, [cleNiveau('campagne', 2)]: { medaille: 'bronze' } },
     }
     // 2 niveaux médaillés sur 11 (10 niveaux + château) pour un seul monde.
     expect(progressionAventure(instance, MATIERES.maths)).toBeCloseTo(2 / 11)
