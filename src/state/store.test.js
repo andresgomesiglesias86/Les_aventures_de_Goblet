@@ -42,10 +42,39 @@ function jouerToutFaux() {
   }
 }
 
+/**
+ * Un devoir d'essai sur les bonds, remis en place avant chaque test.
+ *
+ * Les données d'exemple ne contiennent plus qu'un test (« TS Maths ») : les
+ * tests qui ont besoin d'un DEVOIR, ou de 8 questions, se donnent le leur
+ * plutôt que de dépendre du contenu pré-rempli.
+ */
+const DEVOIR_BONDS = {
+  id: 'devoir-bonds-essai',
+  type: 'devoir',
+  matiere: 'maths',
+  titre: 'Fiche d’essai',
+  date: '2026-12-05',
+  objectif: 'Compter de 2 en 2, de 5 en 5 et de 10 en 10',
+  competences: ['bonds-2', 'bonds-5', 'bonds-10'],
+  nombreQuestions: 8,
+  difficulteTest: 3,
+}
+
 beforeEach(() => {
   memoire.clear()
+  const base = useStore.getState().donnees
   useStore.setState({
-    donnees: { ...useStore.getState().donnees, pieces: 0, resultats: {}, maitrise: {}, erreurs: {}, objets: { possedes: [], equipes: {} }, testsBlancsTermines: [] },
+    donnees: {
+      ...base,
+      pieces: 0,
+      resultats: {},
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      devoirs: [...base.devoirs.filter((d) => d.id !== DEVOIR_BONDS.id), DEVOIR_BONDS],
+    },
     session: null,
     question: null,
     retour: null,
@@ -211,7 +240,7 @@ describe('les questions viennent du fichier JSON', () => {
   })
 
   it('le devoir pose des questions de la banque', () => {
-    const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === 'fiche-bonds-2026-12-05')
+    const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === DEVOIR_BONDS.id)
     const banque = devoir.competences.flatMap(banqueDe)
 
     useStore.getState().demarrerDevoir(devoir.id, 'entrainement')
@@ -277,6 +306,163 @@ describe('les questions viennent du fichier JSON', () => {
   })
 })
 
+describe('niveau choisi par la joueuse', () => {
+  it('« Facile » pose des questions plus faciles que « Difficile »', () => {
+    const difficulteMoyenne = (niveau) => {
+      useStore.getState().demarrerExercice(['addition'], niveau)
+      const vues = []
+      let garde = 0
+      while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+        const { question, repondre, continuer } = useStore.getState()
+        if (!question) break
+        vues.push(question.difficulte)
+        repondre(question.reponse)
+        continuer()
+        garde += 1
+      }
+      return vues.reduce((s, d) => s + d, 0) / vues.length
+    }
+
+    const facile = difficulteMoyenne(1)
+    const difficile = difficulteMoyenne(3)
+    expect(facile).toBeLessThan(difficile)
+  })
+
+  it('respecte « Difficile » même quand la maîtrise est basse', () => {
+    // La fiche de maîtrise est neuve (niveau 1) : sans le choix, on resterait
+    // au plus facile. Le bouton doit primer.
+    useStore.getState().demarrerExercice(['addition'], 3)
+    expect(useStore.getState().question.difficulte).toBeGreaterThan(3)
+  })
+
+  it('retombe sur la maîtrise quand aucun niveau n’est choisi', () => {
+    useStore.getState().demarrerExercice(['addition'])
+    expect(useStore.getState().session.contexte.difficulteBase).toBeUndefined()
+    expect(useStore.getState().question.difficulte).toBe(1)
+  })
+
+  it('garde le niveau choisi dans le contexte de la session', () => {
+    useStore.getState().demarrerExercice(['bonds-5'], 2)
+    expect(useStore.getState().session.contexte.niveau).toBe(2)
+  })
+})
+
+describe('niveau de l’entraînement d’un devoir', () => {
+  const idDevoir = DEVOIR_BONDS.id
+
+  it('respecte le niveau choisi pour l’entraînement', () => {
+    useStore.getState().demarrerDevoir(idDevoir, 'entrainement', 3)
+    expect(useStore.getState().session.contexte.niveau).toBe(3)
+    expect(useStore.getState().question.difficulte).toBeGreaterThan(3)
+  })
+
+  it('« Facile » donne des questions plus faciles que « Difficile »', () => {
+    const moyenne = (niveau) => {
+      useStore.getState().demarrerDevoir(idDevoir, 'entrainement', niveau)
+      const vues = []
+      let garde = 0
+      while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+        const { question, repondre, continuer } = useStore.getState()
+        if (!question) break
+        vues.push(question.difficulte)
+        repondre(question.reponse)
+        continuer()
+        garde += 1
+      }
+      return vues.reduce((s, d) => s + d, 0) / vues.length
+    }
+    expect(moyenne(1)).toBeLessThan(moyenne(3))
+  })
+
+  it('le test blanc ignore le niveau : il reflète le vrai test', () => {
+    useStore.getState().demarrerDevoir(idDevoir, 'test-blanc', 1)
+    const { session } = useStore.getState()
+    expect(session.contexte.niveau).toBeUndefined()
+    // La difficulté reste celle inscrite au devoir.
+    const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === idDevoir)
+    expect(session.contexte.difficulteBase).toBe(devoir.difficulteTest)
+  })
+
+  it('sans niveau, l’entraînement suit la maîtrise comme avant', () => {
+    useStore.getState().demarrerDevoir(idDevoir, 'entrainement')
+    expect(useStore.getState().session.contexte.niveau).toBeUndefined()
+    // Fiche de maîtrise neuve : on reste au plus facile.
+    expect(useStore.getState().question.difficulte).toBe(1)
+  })
+})
+
+describe('progression d’un devoir', () => {
+  it('donne la médaille et les points de chaque sujet', () => {
+    const donnees = useStore.getState().donnees
+    const devoir = donnees.devoirs.find((d) => d.id === DEVOIR_BONDS.id)
+    const progression = progressionDevoir(donnees, devoir, MATIERES.maths)
+
+    for (const c of progression.competences) {
+      expect(c).toHaveProperty('medaille')
+      expect(c).toHaveProperty('points')
+      expect(c.points).toBeGreaterThanOrEqual(0)
+      // Sujet jamais travaillé : pas encore de médaille.
+      expect(c.medaille).toBe(null)
+    }
+  })
+
+  it('montre une médaille dès que le sujet progresse', () => {
+    useStore.getState().demarrerExercice(['bonds-5'], 3)
+    jouerToutJuste()
+
+    const donnees = useStore.getState().donnees
+    const devoir = donnees.devoirs.find((d) => d.id === DEVOIR_BONDS.id)
+    const progression = progressionDevoir(donnees, devoir, MATIERES.maths)
+    const bonds5 = progression.competences.find((c) => c.id === 'bonds-5')
+
+    expect(bonds5.medaille).toBeTruthy()
+    expect(bonds5.points).toBeGreaterThan(0)
+  })
+})
+
+describe('les questions sont tirées au hasard', () => {
+  /** Joue une session entière et rend la liste des questions posées. */
+  function jouerEtRelever(competences, niveau) {
+    useStore.getState().demarrerExercice(competences, niveau)
+    const vues = []
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+      const { question, repondre, continuer } = useStore.getState()
+      if (!question) break
+      vues.push(cleQuestion(question))
+      repondre(question.reponse)
+      continuer()
+      garde += 1
+    }
+    return vues
+  }
+
+  it('ne repose jamais la même question dans une session', () => {
+    for (const niveau of [1, 2, 3]) {
+      const vues = jouerEtRelever(['addition'], niveau)
+      expect(vues).toHaveLength(10)
+      expect(new Set(vues).size, `niveau ${niveau} : une question est revenue`).toBe(vues.length)
+    }
+  })
+
+  it('ne redonne pas la même partie deux fois de suite', () => {
+    // Dix parties sur le même sujet : elles ne doivent pas être identiques.
+    const parties = new Set(Array.from({ length: 10 }, () => jouerEtRelever(['bonds-5'], 2).join('|')))
+    expect(parties.size).toBeGreaterThan(1)
+  })
+
+  it('mélange l’ordre des sujets d’une partie à l’autre', () => {
+    const sujets = ['addition', 'soustraction', 'bonds-5', 'comparaison']
+    const ordres = new Set()
+    for (let i = 0; i < 15; i += 1) {
+      useStore.getState().demarrerExercice(sujets, 2)
+      ordres.add(useStore.getState().session.contexte.competences.join('|'))
+      useStore.getState().abandonnerSession()
+    }
+    expect(ordres.size).toBeGreaterThan(1)
+  })
+})
+
 describe('devoir', () => {
   it('le test blanc n’a pas d’indice et verse son bonus une seule fois', () => {
     const idDevoir = 'ts-maths-2026-12-04'
@@ -306,7 +492,7 @@ describe('devoir', () => {
   })
 
   it('l’entraînement laisse les indices', () => {
-    useStore.getState().demarrerDevoir('fiche-bonds-2026-12-05', 'entrainement')
+    useStore.getState().demarrerDevoir(DEVOIR_BONDS.id, 'entrainement')
     expect(useStore.getState().session.nombreQuestions).toBe(8)
     const { question } = useStore.getState()
     useStore.getState().repondre('zzz')
@@ -406,12 +592,18 @@ describe('paramètres', () => {
 
 describe('competencesAuProgramme', () => {
   it('ne garde que les compétences inscrites dans un devoir', () => {
-    const competences = competencesAuProgramme(useStore.getState().donnees, MATIERES.maths)
-    const ids = competences.map((c) => c.id)
-    // Les devoirs d'exemple ne couvrent pas les calculs : ils ne sont pas proposés.
-    expect(ids).toContain('bonds-5')
-    expect(ids).not.toContain('addition')
-    expect(ids).not.toContain('soustraction')
+    // Un devoir qui ne couvre qu'un sujet : lui seul doit être proposé. On
+    // passe des données locales plutôt que de modifier l'état partagé, qui
+    // contaminerait les tests suivants.
+    const donnees = {
+      ...useStore.getState().donnees,
+      devoirs: [
+        { id: 'd1', type: 'devoir', matiere: 'maths', titre: 'Bonds', date: '2026-12-10', competences: ['bonds-5'] },
+      ],
+    }
+
+    const ids = competencesAuProgramme(donnees, MATIERES.maths).map((c) => c.id)
+    expect(ids).toEqual(['bonds-5'])
   })
 
   it('suit l’ordre du catalogue, du plus simple au plus avancé', () => {
@@ -465,11 +657,11 @@ describe('sélecteurs', () => {
   })
 
   it('progressionDevoir donne les étoiles et la jauge', () => {
-    const devoir = useStore.getState().donnees.devoirs[0]
+    const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === 'ts-maths-2026-12-04')
     const p = progressionDevoir(useStore.getState().donnees, devoir, MATIERES.maths)
-    // Le TS Maths couvre 6 compétences depuis l'éclatement des bonds (2 en 2, 5 en 5).
-    expect(p.competences).toHaveLength(6)
-    expect(p.possibles).toBe(30)
+    // Une ligne par compétence du devoir, et 5 étoiles possibles sur chacune.
+    expect(p.competences).toHaveLength(devoir.competences.length)
+    expect(p.possibles).toBe(devoir.competences.length * 5)
     expect(p.gagnees).toBe(0)
     expect(p.message).toBeTruthy()
 

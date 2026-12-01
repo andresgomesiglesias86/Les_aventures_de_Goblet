@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { objetParId } from '../config/boutique.js'
 
-// Globlet, dessiné en SVG par calques dans le viewBox partagé 0 0 200 250 :
+// Goblet, dessiné en SVG par calques dans le viewBox partagé 0 0 200 250 :
 // dos · corps · tenue · tête/chapeau · accessoire main · effet.
 // Les objets équipés viennent s'insérer dans le bon calque.
 
@@ -32,7 +32,7 @@ const MARCHE = {
  * @param {object} [props.equipes] { emplacement: idObjet }
  * @param {boolean} [props.ombre] affiche l'ombre au sol
  */
-export default function Globlet({ taille = 160, humeur = 'idle', equipes = {}, ombre = true, className = '' }) {
+export default function Goblet({ taille = 160, humeur = 'idle', equipes = {}, ombre = true, className = '' }) {
   const hauteur = (taille * 250) / 200
   const animation =
     humeur === 'saut' ? SAUT : humeur === 'gratte' ? GRATTE : humeur === 'marche' ? MARCHE : humeur === 'fixe' ? {} : RESPIRATION
@@ -56,7 +56,7 @@ export default function Globlet({ taille = 160, humeur = 'idle', equipes = {}, o
       height={hauteur}
       className={className}
       role="img"
-      aria-label="Globlet"
+      aria-label="Goblet"
       style={{ overflow: 'visible' }}
       {...animation}
     >

@@ -1,4 +1,4 @@
-# Les Aventures de Globlet — consignes pour Claude Code
+# Les Aventures de Goblet — consignes pour Claude Code
 
 Web app éducative pour une enfant de 8 ans (4H, Suisse romande). Le cahier des charges complet est dans
 `docs/cahier-des-charges.md` : lis-le en entier avant de commencer. Ce fichier-ci liste ce qui a changé
@@ -6,7 +6,7 @@ depuis, et ces changements priment sur le cahier des charges.
 
 ## Décisions prises pendant la maquette (prioritaires)
 
-- **Le personnage s'appelle Globlet** (plus « Grelot »). Nom de l'app : « Les Aventures de Globlet ».
+- **Le personnage s'appelle Goblet** (plus « Grelot »). Nom de l'app : « Les Aventures de Goblet ».
 - **Aventure** : chaque monde a **10 niveaux** de 6 questions (au lieu de 6), puis le château (10 questions).
   La carte est plus haute que l'écran et défile ; elle s'ouvre sur le niveau en cours.
   Sous le château : bandeau « Sauve la princesse ! », et une petite princesse (originale) à la fenêtre.
@@ -35,9 +35,9 @@ depuis, et ces changements priment sur le cahier des charges.
 - `docs/maquettes/*.dc.html` : les 10 écrans téléphone (390 × 844) validés. Ce sont des maquettes au format
   d'un éditeur de design, pas du code à réutiliser tel quel : reprends-en la mise en page, les textes,
   les couleurs et les tailles, et réécris en composants React + Tailwind.
-- `src/assets/svg/` : tous les graphismes en SVG (Globlet, calque écharpe, icônes, médailles, objets,
-  décors) et `palette.txt`. Globlet et ses calques partagent le viewBox `0 0 200 250` pour se superposer.
-  Découpe Globlet en calques (corps, tenue, tête/chapeau, accessoire main, dos, effet) comme le demande
+- `src/assets/svg/` : tous les graphismes en SVG (Goblet, calque écharpe, icônes, médailles, objets,
+  décors) et `palette.txt`. Goblet et ses calques partagent le viewBox `0 0 200 250` pour se superposer.
+  Découpe Goblet en calques (corps, tenue, tête/chapeau, accessoire main, dos, effet) comme le demande
   le cahier des charges.
 
 ## Style

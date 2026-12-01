@@ -1,23 +1,35 @@
-import { questionsDe } from '../data/fiches.js'
+import { questionsDe, questionsDuNiveau } from '../data/fiches.js'
 
 // Tirage d'une question dans la banque de `fiches.json`.
 //
-// Les questions du fichier sont figées et peu nombreuses par palier (5 à 9).
-// Sans précaution, une session de 12 questions en reverrait vite la même. On
-// garde donc la trace de ce qui a déjà été posé dans la session et on pioche
-// d'abord parmi les questions encore jamais vues.
+// Chaque question est tirée au hasard. Deux précautions pour que le hasard se
+// VOIE, au lieu de ressembler à une liste qui se répète :
+//
+//   - on pioche dans un lot assez large. Un seul palier ne contient parfois que
+//     5 questions, alors qu'une session en pose 10 : quand un niveau est choisi
+//     par la joueuse, on rassemble les paliers voisins (voir `questionsDuNiveau`).
+//   - on évite de reposer une question déjà vue dans la session, tant qu'il en
+//     reste des neuves. Sans cela, le hasard ramène vite deux fois la même.
 
 /**
- * Choisit une question de la banque.
+ * Choisit une question au hasard dans la banque.
  *
  * @param {string} idCompetence
- * @param {number} difficulte 1 à 5
+ * @param {number} difficulte palier 1 à 5 (difficulté réelle de la question)
  * @param {string[]} dejaPosees clés des questions déjà posées dans la session
- * @param {() => number} [hasard] injectable pour les tests
+ * @param {object} [options]
+ * @param {1|2|3} [options.niveau] niveau choisi par la joueuse : élargit le tirage
+ * @param {() => number} [options.hasard] injectable pour les tests
  * @returns {object|null} la question, ou `null` si la banque ne couvre pas la compétence
  */
-export function piocherDansBanque(idCompetence, difficulte, dejaPosees = [], hasard = Math.random) {
-  const disponibles = questionsDe(idCompetence, difficulte)
+export function piocherDansBanque(idCompetence, difficulte, dejaPosees = [], options = {}) {
+  const { niveau, hasard = Math.random } = options
+
+  // Avec un niveau choisi, on tire dans tous ses paliers ; sinon dans le seul
+  // palier que la maîtrise de l'enfant désigne.
+  const disponibles = niveau
+    ? questionsDuNiveau(idCompetence, niveau)
+    : questionsDe(idCompetence, difficulte)
   if (disponibles.length === 0) return null
 
   // D'abord celles qu'on n'a pas encore vues ; si tout a été posé, on repart
@@ -29,7 +41,8 @@ export function piocherDansBanque(idCompetence, difficulte, dejaPosees = [], has
 
   // La question du fichier est partagée entre toutes les sessions : on en rend
   // une copie, enrichie de ce que le moteur attend (compétence, difficulté).
-  return { ...question, competence: idCompetence, difficulte }
+  // La difficulté affichée est celle de la question tirée, pas celle demandée.
+  return { ...question, competence: idCompetence, difficulte: question.difficulte ?? difficulte }
 }
 
 /**

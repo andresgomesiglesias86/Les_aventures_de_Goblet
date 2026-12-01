@@ -3,12 +3,17 @@
 
 import { VERSION, sauvegardeInitiale, migrer, resumer } from './schema.js'
 
-const CLE = 'globlet.sauvegarde.v1'
+const CLE = 'goblet.sauvegarde.v1'
+
+// Le personnage s'appelait « Globlet » : les parties déjà jouées sont rangées
+// sous l'ancienne clé. On continue de la lire pour ne perdre ni les pièces ni
+// les médailles ; le prochain enregistrement les recopie sous la nouvelle.
+const ANCIENNE_CLE = 'globlet.sauvegarde.v1'
 
 /** Charge la sauvegarde locale, migrée à la version courante. */
 export function load() {
   try {
-    const brut = localStorage.getItem(CLE)
+    const brut = localStorage.getItem(CLE) ?? localStorage.getItem(ANCIENNE_CLE)
     if (!brut) return sauvegardeInitiale()
     return migrer(JSON.parse(brut))
   } catch (erreur) {
@@ -28,10 +33,13 @@ export function save(donnees) {
   return aEnregistrer
 }
 
-/** Efface la sauvegarde locale. */
+/** Efface la sauvegarde locale, ancienne clé comprise. */
 export function effacer() {
   try {
     localStorage.removeItem(CLE)
+    // Sans cela, une remise à zéro ferait réapparaître la partie d'avant le
+    // changement de nom au prochain démarrage.
+    localStorage.removeItem(ANCIENNE_CLE)
   } catch (erreur) {
     console.warn('Impossible d’effacer la partie.', erreur)
   }
@@ -40,11 +48,11 @@ export function effacer() {
 
 // ───────────────────────── Export ─────────────────────────
 
-/** Nom de fichier du jour : globlet-sauvegarde-AAAA-MM-JJ.json */
+/** Nom de fichier du jour : goblet-sauvegarde-AAAA-MM-JJ.json */
 export function nomFichier(date = new Date()) {
   const jj = String(date.getDate()).padStart(2, '0')
   const mm = String(date.getMonth() + 1).padStart(2, '0')
-  return `globlet-sauvegarde-${date.getFullYear()}-${mm}-${jj}.json`
+  return `goblet-sauvegarde-${date.getFullYear()}-${mm}-${jj}.json`
 }
 
 /** Encode en base64 compatible UTF-8 (les prénoms peuvent avoir des accents). */
@@ -112,12 +120,12 @@ export function lireImport(contenu) {
     try {
       objet = JSON.parse(depuisBase64(texte))
     } catch {
-      return { ok: false, erreur: 'Ce code ne ressemble pas à une sauvegarde de Globlet.' }
+      return { ok: false, erreur: 'Ce code ne ressemble pas à une sauvegarde de Goblet.' }
     }
   }
 
   if (!objet || typeof objet !== 'object' || !objet.profil) {
-    return { ok: false, erreur: 'Ce fichier n’est pas une sauvegarde de Globlet.' }
+    return { ok: false, erreur: 'Ce fichier n’est pas une sauvegarde de Goblet.' }
   }
   if (Number(objet.version) > VERSION) {
     return {

@@ -1,5 +1,5 @@
 import { useStore, MATIERES, compterMedailles, devoirsTries } from '../state/store.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import { Page, CompteurPieces, CompteurMedailles, Bulle, Tuile, Legende } from '../components/Ui.jsx'
 import { Parametres, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
 
@@ -26,7 +26,7 @@ export default function Accueil() {
         </button>
       </header>
 
-      {/* Scène d'accueil : Globlet dans la prairie */}
+      {/* Scène d'accueil : Goblet dans la prairie */}
       <div className="relative h-[190px] overflow-hidden rounded-4xl bg-ciel sm:h-[230px]">
         <svg
           viewBox="0 0 350 190"
@@ -61,7 +61,7 @@ export default function Accueil() {
         </svg>
 
         <div className="absolute bottom-1 left-2">
-          <Globlet taille={118} equipes={donnees.objets.equipes} />
+          <Goblet taille={118} equipes={donnees.objets.equipes} />
         </div>
 
         <Bulle className="absolute left-[40%] top-6 max-w-[55%]">

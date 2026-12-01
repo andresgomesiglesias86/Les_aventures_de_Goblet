@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { useStore, MATIERES, devoirsTries, progressionDevoir } from '../state/store.js'
-import { Page, EnTete, CompteurPieces, Etoiles, Legende } from '../components/Ui.jsx'
+import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
+import { RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
+import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
 import { motion } from 'framer-motion'
 
 export default function Devoir() {
@@ -83,6 +86,9 @@ export default function Devoir() {
 function Detail({ devoir, matiere, donnees, onJouer }) {
   const progression = progressionDevoir(donnees, devoir, matiere)
   const estTest = devoir.type === 'test'
+  // Niveau de l'entraînement, choisi par la joueuse. Le test blanc, lui, garde
+  // la difficulté du vrai test : on ne triche pas avec une répétition générale.
+  const [niveau, setNiveau] = useState(2)
 
   return (
     <motion.div
@@ -98,17 +104,62 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
           {progression.competences.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-3">
               <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
-              <Etoiles nombre={c.etoiles} taille={19} />
+              <span
+                className="shrink-0"
+                role="img"
+                aria-label={c.medaille ? `Médaille de ${c.medaille}` : 'Pas encore de médaille'}
+              >
+                <RepereMedaille type={c.medaille ?? 'bronze'} taille={26} atteinte={Boolean(c.medaille)} />
+              </span>
             </div>
           ))}
         </div>
       </div>
 
+      {/* Le niveau de l'entraînement */}
+      <div className="flex flex-col gap-2">
+        <Legende>Entraînement : quel niveau ?</Legende>
+        <div className="grid grid-cols-3 gap-2.5">
+          {NIVEAUX.map((n) => {
+            const actif = niveau === n
+            const couleur = COULEURS_NIVEAUX[n]
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNiveau(n)}
+                aria-pressed={actif}
+                // Sans ce libellé, les étoiles et le mot se cumuleraient
+                // (« Facile Facile ») dans le nom lu à voix haute.
+                aria-label={NOMS_NIVEAUX[n]}
+                className={`flex flex-col items-center justify-center gap-1 rounded-3xl px-2 ${
+                  actif ? 'text-white' : 'text-encre'
+                }`}
+                style={{
+                  minHeight: 68,
+                  background: actif ? '#3A2E39' : couleur.fond,
+                  boxShadow: actif ? 'none' : `0 5px 0 ${couleur.ombre}`,
+                }}
+              >
+                <EtoilesNiveau niveau={n} taille={15} />
+                <span className="text-[14px] font-black">{NOMS_NIVEAUX[n]}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="mt-auto flex flex-col gap-2.5 pt-1">
-        <button type="button" className="bouton-principal w-full" onClick={() => onJouer(devoir.id, 'entrainement')}>
+        <button
+          type="button"
+          className="bouton-principal w-full"
+          onClick={() => onJouer(devoir.id, 'entrainement', niveau)}
+        >
           <span className="flex flex-col items-center leading-tight">
             <span>Entraînement</span>
-            <span className="text-[13px] font-extrabold opacity-85">Avec des indices</span>
+            <span className="text-[13px] font-extrabold opacity-85">
+              Avec des indices · {NOMS_NIVEAUX[niveau]}
+            </span>
           </span>
         </button>
         <button type="button" className="bouton-corail w-full" onClick={() => onJouer(devoir.id, 'test-blanc')}>

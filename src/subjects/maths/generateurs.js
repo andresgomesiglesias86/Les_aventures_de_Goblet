@@ -330,20 +330,26 @@ export function bonds(difficulte, options = {}) {
 
 // ───────────────────────── 5. Calculs ─────────────────────────
 
+/** Résultat maximal d'une addition : on reste à deux chiffres, jamais 100. */
+const MAX_ADDITION = 99
+/** Total maximal d'une soustraction : le programme de 4H s'arrête à 20. */
+const MAX_SOUSTRACTION = 20
+
 /**
- * Additions et soustractions jusqu'à 100.
+ * Additions (résultat jusqu'à 99) et soustractions (dans les nombres jusqu'à 20).
  * `options.operation` force l'opération ('addition' ou 'soustraction', pour les
  * compétences du même nom) ; sans elle, le tirage reste aléatoire comme avant.
  */
 export function calcul(difficulte, options = {}) {
-  const max = plafond(difficulte)
   const addition = options.operation
     ? options.operation === 'addition'
     : Math.random() < 0.55
+  // La soustraction travaille dans un domaine plus petit que l'addition.
+  const max = Math.min(plafond(difficulte), addition ? MAX_ADDITION : MAX_SOUSTRACTION)
 
   let a
   let b
-  if (difficulte <= 2) {
+  if (difficulte <= 2 || max <= 20) {
     // Petits nombres, passage de dizaine rare.
     a = entre(2, Math.max(3, Math.min(max - 2, 18)))
     b = entre(1, Math.min(9, Math.max(1, max - a)))
@@ -357,7 +363,7 @@ export function calcul(difficulte, options = {}) {
   }
 
   if (addition) {
-    const reponse = Math.min(a + b, 100)
+    const reponse = Math.min(a + b, MAX_ADDITION)
     const vraiB = reponse - a
     return {
       competence: 'addition',
@@ -375,7 +381,7 @@ export function calcul(difficulte, options = {}) {
   }
 
   // Soustraction : on part du total pour rester dans les positifs.
-  const total = Math.min(a + b, 100)
+  const total = Math.min(a + b, MAX_SOUSTRACTION)
   const retire = Math.min(b, total)
   const reponse = total - retire
   return {

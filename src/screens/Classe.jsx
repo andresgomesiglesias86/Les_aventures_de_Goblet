@@ -1,6 +1,6 @@
 import { useStore } from '../state/store.js'
 import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces } from '../components/Ui.jsx'
 import { Boutique as IconeBoutique, Panier, Plus } from '../components/Icones.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
@@ -87,7 +87,7 @@ export default function Classe() {
           <rect x="106" y="210" width="12" height="76" fill="#A8774F" />
           <rect x="30" y="224" width="88" height="10" fill="#B87F4C" />
 
-          {/* Tapis sous Globlet */}
+          {/* Tapis sous Goblet */}
           <ellipse cx="175" cy="352" rx="88" ry="26" fill="#F7D9C4" />
           <ellipse cx="175" cy="352" rx="60" ry="17" fill="#FFE9D9" />
         </svg>
@@ -118,9 +118,9 @@ export default function Classe() {
           )
         })}
 
-        {/* Globlet au centre */}
+        {/* Goblet au centre */}
         <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2">
-          <Globlet taille={132} equipes={equipes} />
+          <Goblet taille={132} equipes={equipes} />
         </div>
       </div>
 

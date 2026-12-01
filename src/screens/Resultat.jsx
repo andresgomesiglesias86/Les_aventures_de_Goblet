@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { useStore, MATIERES, cleNiveau } from '../state/store.js'
 import { MEDAILLES, NOMS_MEDAILLES, LONGUEURS, PIECES } from '../config/economie.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import { Page, JaugeScore, Confettis, Etoiles } from '../components/Ui.jsx'
 import { Medaille, Piece } from '../components/Icones.jsx'
 
@@ -71,7 +71,7 @@ export default function Resultat() {
               </div>
             )
           )}
-          <Globlet taille={128} humeur={reussi ? 'saut' : 'gratte'} equipes={donnees.objets.equipes} />
+          <Goblet taille={128} humeur={reussi ? 'saut' : 'gratte'} equipes={donnees.objets.equipes} />
         </div>
 
         {/* La jauge se remplit */}

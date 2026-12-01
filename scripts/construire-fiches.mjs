@@ -38,7 +38,18 @@ const T = (intitule, enonces) => ({ type: 'texte', intitule, enonces })
 const P = (intitule, entete, lignes) => ({ type: 'paires', intitule, entete, lignes })
 const G = (intitule, colonnes, entete, lignes) => ({ type: 'grille', intitule, colonnes, entete, lignes })
 
-const page = (titre, consigne, blocs) => ({ titre, consigne, blocs })
+// Les trois niveaux de difficulté, montrés par des étoiles sur la fiche.
+// 1 = on découvre (petits nombres), 2 = on s'entraîne, 3 = on maîtrise.
+const FACILE = 1
+const MOYEN = 2
+const DIFFICILE = 3
+
+/**
+ * Une page de fiche. `niveau` vaut 1, 2 ou 3 : il sert au classement dans
+ * l'app et s'imprime en étoiles sur la feuille, pour qu'une fiche sortie du
+ * classeur dise elle-même son niveau.
+ */
+const page = (niveau, titre, consigne, blocs) => ({ niveau, titre, consigne, blocs })
 
 const encadrer = (nombres) => nombres.map((n) => [null, n, null])
 const decomposer = (nombres) => nombres.map((n) => [n, null, null])
@@ -54,7 +65,7 @@ const questions = {}
 
 // ───────────────────────────── Suite numérique ─────────────────────────────
 fiches['suite-numerique'] = [
-  page('La suite des nombres jusqu’à 20', 'Complète les suites de nombres.', [
+  page(1, 'La suite des nombres jusqu’à 20', 'Complète les suites de nombres.', [
     L('Écris le nombre qui manque.', [
       suite(1, 1, 6, [2]),
       suite(5, 1, 6, [1, 4]),
@@ -72,7 +83,7 @@ fiches['suite-numerique'] = [
       'Quel est le plus grand nombre de cette fiche ?',
     ]),
   ]),
-  page('La suite des nombres jusqu’à 50', 'Complète les suites de nombres.', [
+  page(1, 'La suite des nombres jusqu’à 50', 'Complète les suites de nombres.', [
     L('Écris le nombre qui manque.', [
       suite(12, 1, 6, [2]),
       suite(27, 1, 6, [1, 4]),
@@ -90,7 +101,7 @@ fiches['suite-numerique'] = [
       'Compte de 45 à 50 à voix haute, puis écris-les.',
     ]),
   ]),
-  page('La suite des nombres jusqu’à 100', 'Complète les suites, puis réponds aux questions.', [
+  page(2, 'La suite des nombres jusqu’à 100', 'Complète les suites, puis réponds aux questions.', [
     L('Complète.', [
       suite(68, 1, 6, [2]),
       suite(79, 1, 6, [1, 4]),
@@ -108,7 +119,7 @@ fiches['suite-numerique'] = [
       'Compte de 69 à 75, puis écris-les.',
     ]),
   ]),
-  page('Les passages de dizaine', 'Attention aux passages de dizaine !', [
+  page(2, 'Les passages de dizaine', 'Attention aux passages de dizaine !', [
     L('Complète les suites.', [
       suite(18, 1, 5, [2]),
       suite(28, 1, 5, [1, 3]),
@@ -131,7 +142,7 @@ fiches['suite-numerique'] = [
       'Que se passe-t-il quand on ajoute 1 à 49 ?',
     ]),
   ]),
-  page('Compter à reculons', 'Cette fois, on descend !', [
+  page(3, 'Compter à reculons', 'Cette fois, on descend !', [
     L('Complète en reculant de 1 en 1.', [
       suite(20, -1, 6, [2]),
       suite(35, -1, 6, [1, 4]),
@@ -148,7 +159,41 @@ fiches['suite-numerique'] = [
       'Compte à reculons de 100 à 93 : ……………………',
     ]),
   ]),
-  page('Le tableau des nombres jusqu’à 100', 'Remplis le tableau des nombres.', [
+  page(FACILE, 'Les tout premiers nombres', 'On commence tout doucement, jusqu’à 10.', [
+    L('Écris le nombre qui manque.', [
+      suite(1, 1, 5, [2]),
+      suite(2, 1, 5, [1, 3]),
+      suite(4, 1, 5, [2]),
+      suite(3, 1, 5, [1, 4]),
+      suite(5, 1, 5, [0, 2]),
+      suite(6, 1, 5, [2, 3]),
+    ]),
+    P('Écris le nombre avant et le nombre après.', ['Avant', 'Nombre', 'Après'], encadrer([3, 5, 8, 2, 7, 9])),
+    C('Calcule.', ['1 + 1 =', '3 + 1 =', '5 + 1 =', '7 + 1 =', '4 − 1 =', '6 − 1 =', '8 − 1 =', '10 − 1 =']),
+    T('Réponds.', [
+      'Quel est le nombre juste après 6 ?',
+      'Quel est le nombre juste avant 4 ?',
+      'Écris tous les nombres de 1 à 10.',
+    ]),
+  ]),
+  page(MOYEN, 'La suite jusqu’à 70', 'Les nombres de cinquante à septante.', [
+    L('Complète.', [
+      suite(48, 1, 6, [2]),
+      suite(53, 1, 6, [1, 4]),
+      suite(57, 1, 6, [3]),
+      suite(62, 1, 6, [2, 5]),
+      suite(65, 1, 6, [0, 3]),
+      suite(51, 1, 6, [1, 4]),
+    ]),
+    P('Écris le nombre avant et le nombre après.', ['Avant', 'Nombre', 'Après'], encadrer([50, 55, 60, 66, 69, 58])),
+    C('Calcule.', ['49 + 1 =', '54 + 1 =', '59 + 1 =', '64 + 1 =', '51 − 1 =', '56 − 1 =', '60 − 1 =', '70 − 1 =']),
+    T('Réponds.', [
+      'Quel est le nombre juste après 59 ?',
+      'Quel est le nombre juste avant 70 ?',
+      'Écris tous les nombres de 61 à 70.',
+    ]),
+  ]),
+  page(3, 'Le tableau des nombres jusqu’à 100', 'Remplis le tableau des nombres.', [
     G('Complète les lignes qui manquent.', 10, null, [
       suite(41, 1, 10, [1, 3, 6, 8]),
       suite(51, 1, 10, [0, 2, 5, 9]),
@@ -165,11 +210,28 @@ fiches['suite-numerique'] = [
       'Si tu descends d’une ligne, combien ajoutes-tu ?',
     ]),
   ]),
+  page(DIFFICILE, 'Le grand défi de la suite', 'Tout ce qu’on sait sur la suite des nombres.', [
+    L('Complète, en avant et à reculons.', [
+      suite(87, 1, 6, [1, 3]),
+      suite(94, 1, 6, [2, 4]),
+      suite(79, -1, 6, [1, 4]),
+      suite(100, -1, 6, [2, 3]),
+      suite(68, 1, 6, [0, 5]),
+      suite(91, -1, 6, [1, 3]),
+    ]),
+    P('Encadre le nombre.', ['Avant', 'Nombre', 'Après'], encadrer([70, 80, 90, 100, 59, 99])),
+    C('Calcule.', ['79 + 1 =', '89 + 1 =', '99 + 1 =', '70 − 1 =', '80 − 1 =', '90 − 1 =', '100 − 1 =', '60 − 1 =']),
+    T('Réponds.', [
+      'Quel nombre vient juste après 99 ?',
+      'Compte à reculons de 100 à 90.',
+      'Combien de nombres y a-t-il entre 70 et 80 ?',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Dizaines et unités ─────────────────────────────
 fiches['dizaines-unites'] = [
-  page('Dizaines et unités', 'Décompose les nombres en dizaines et unités.', [
+  page(1, 'Dizaines et unités', 'Décompose les nombres en dizaines et unités.', [
     P(
       'Combien de dizaines et d’unités ?',
       ['Nombre', 'Dizaines', 'Unités'],
@@ -185,7 +247,7 @@ fiches['dizaines-unites'] = [
     ]),
     C('Calcule.', ['30 + 4 =', '50 + 8 =', '70 + 1 =', '90 + 6 =', '20 + 7 =', '60 + 3 =', '40 + 9 =', '80 + 5 =']),
   ]),
-  page('Compter par paquets de 10', 'Entoure des paquets de 10, puis écris le nombre.', [
+  page(1, 'Compter par paquets de 10', 'Entoure des paquets de 10, puis écris le nombre.', [
     T('Dessine les barres et les points, puis écris le nombre.', [
       '3 barres de 10 et 4 points = ……',
       '5 barres de 10 et 8 points = ……',
@@ -201,7 +263,7 @@ fiches['dizaines-unites'] = [
       decomposer([36, 42, 69, 75, 83, 98]),
     ),
   ]),
-  page('Décomposer les nombres', 'Écris chaque nombre en dizaines et unités.', [
+  page(2, 'Décomposer les nombres', 'Écris chaque nombre en dizaines et unités.', [
     T('Complète comme dans l’exemple : 47 = 40 + 7.', [
       '35 = …… + ……',
       '68 = …… + ……',
@@ -221,7 +283,7 @@ fiches['dizaines-unites'] = [
       'Quel nombre vaut 7 dizaines et 7 unités ?',
     ]),
   ]),
-  page('Le chiffre des dizaines', 'Attention : chiffre des dizaines ou nombre de dizaines ?', [
+  page(2, 'Le chiffre des dizaines', 'Attention : chiffre des dizaines ou nombre de dizaines ?', [
     P(
       'Complète le tableau.',
       ['Nombre', 'Chiffre des dizaines', 'Chiffre des unités'],
@@ -236,7 +298,7 @@ fiches['dizaines-unites'] = [
     ]),
     C('Ajoute ou enlève une dizaine.', ['34 + 10 =', '57 + 10 =', '68 − 10 =', '92 − 10 =', '45 + 10 =', '71 − 10 =']),
   ]),
-  page('Dizaines mélangées', 'Les dizaines dans tous les sens.', [
+  page(3, 'Dizaines mélangées', 'Les dizaines dans tous les sens.', [
     T('Écris le nombre.', [
       '7 unités et 3 dizaines = ……',
       '2 unités et 8 dizaines = ……',
@@ -250,7 +312,7 @@ fiches['dizaines-unites'] = [
     C('Ajoute ou enlève une dizaine.', ['26 + 10 =', '48 + 10 =', '53 + 10 =', '67 + 10 =', '39 − 10 =', '74 − 10 =', '85 − 10 =', '91 − 10 =']),
     P('Complète le tableau.', ['Nombre', 'Dizaines', 'Unités'], decomposer([48, 55, 67, 89])),
   ]),
-  page('Jusqu’à cent', 'Toutes les dizaines jusqu’à 100.', [
+  page(3, 'Jusqu’à cent', 'Toutes les dizaines jusqu’à 100.', [
     P('Complète le tableau.', ['Nombre', 'Dizaines', 'Unités'], decomposer([100, 90, 99, 77, 88, 66, 55, 44])),
     C('Calcule.', ['90 + 9 =', '80 + 8 =', '70 + 7 =', '60 + 6 =', '50 + 5 =', '40 + 4 =', '30 + 3 =', '20 + 2 =']),
     T('Problèmes.', [
@@ -260,11 +322,51 @@ fiches['dizaines-unites'] = [
       'Combien de paquets de 10 peut-on faire avec 95 perles ? Combien en reste-t-il ?',
     ]),
   ]),
+  page(FACILE, 'Les petites dizaines', 'Les nombres jusqu’à 39, en dizaines et unités.', [
+    P('Combien de dizaines et d’unités ?', ['Nombre', 'Dizaines', 'Unités'], decomposer([12, 15, 21, 24, 30, 33, 18, 27])),
+    T('Écris le nombre.', [
+      '1 dizaine et 4 unités = ……',
+      '2 dizaines et 6 unités = ……',
+      '3 dizaines et 0 unité = ……',
+      '1 dizaine et 9 unités = ……',
+      '2 dizaines et 2 unités = ……',
+      '3 dizaines et 7 unités = ……',
+    ]),
+    C('Calcule.', ['10 + 5 =', '20 + 3 =', '30 + 8 =', '10 + 9 =', '20 + 7 =', '30 + 1 =']),
+  ]),
+  page(MOYEN, 'Dizaines jusqu’à 69', 'Les nombres de quarante à septante.', [
+    P('Combien de dizaines et d’unités ?', ['Nombre', 'Dizaines', 'Unités'], decomposer([42, 47, 51, 55, 60, 64, 68, 49])),
+    T('Complète comme dans l’exemple : 47 = 40 + 7.', [
+      '43 = …… + ……',
+      '56 = …… + ……',
+      '61 = …… + ……',
+      '48 = …… + ……',
+      '52 = …… + ……',
+      '67 = …… + ……',
+    ]),
+    C('Calcule.', ['40 + 6 =', '50 + 2 =', '60 + 9 =', '40 + 3 =', '50 + 8 =', '60 + 4 =']),
+  ]),
+  page(DIFFICILE, 'Le défi des dizaines', 'Dizaines et unités dans tous les sens, jusqu’à 100.', [
+    P('Complète le tableau.', ['Nombre', 'Dizaines', 'Unités'], decomposer([76, 83, 89, 94, 97, 100, 71, 68])),
+    T('Écris le nombre.', [
+      '9 unités et 7 dizaines = ……',
+      '3 unités et 9 dizaines = ……',
+      '0 unité et 10 dizaines = ……',
+      '8 unités et 8 dizaines = ……',
+      '5 unités et 9 dizaines = ……',
+      '1 unité et 7 dizaines = ……',
+    ]),
+    C('Ajoute ou enlève une dizaine.', ['74 + 10 =', '86 + 10 =', '91 − 10 =', '100 − 10 =', '69 + 10 =', '83 − 10 =']),
+    T('Problèmes.', [
+      'Combien de paquets de 10 dans 87 perles ? Combien en reste-t-il ?',
+      'Quel nombre a 9 dizaines et autant d’unités que de dizaines ?',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Du mot au nombre ─────────────────────────────
 fiches['mot-nombre'] = [
-  page('Du mot au nombre jusqu’à 20', 'Écris en chiffres les nombres écrits en lettres.', [
+  page(1, 'Du mot au nombre jusqu’à 20', 'Écris en chiffres les nombres écrits en lettres.', [
     T('Écris en chiffres.', [
       'sept = ……',
       'onze = ……',
@@ -292,7 +394,7 @@ fiches['mot-nombre'] = [
     ]),
     C('Calcule, puis écris la réponse en lettres.', ['5 + 3 =', '10 + 4 =', '12 + 6 =', '9 + 2 =', '15 − 5 =', '20 − 8 =']),
   ]),
-  page('Du mot au nombre jusqu’à 69', 'Écris en chiffres les nombres écrits en lettres.', [
+  page(1, 'Du mot au nombre jusqu’à 69', 'Écris en chiffres les nombres écrits en lettres.', [
     T('Écris en chiffres.', [
       'vingt-trois = ……',
       'trente et un = ……',
@@ -322,7 +424,7 @@ fiches['mot-nombre'] = [
       ['vingt et un', null],
     ]),
   ]),
-  page('Septante, huitante, nonante', 'Les nombres de 70 à 100, en lettres et en chiffres.', [
+  page(2, 'Septante, huitante, nonante', 'Les nombres de 70 à 100, en lettres et en chiffres.', [
     P('Écris le bon nombre.', ['En lettres', 'En chiffres'], [
       ['septante', null],
       ['septante-huit', null],
@@ -351,7 +453,7 @@ fiches['mot-nombre'] = [
       'Combien y a-t-il entre huitante et nonante ?',
     ]),
   ]),
-  page('Les nombres qui se ressemblent', 'Lis bien : ces nombres se ressemblent !', [
+  page(2, 'Les nombres qui se ressemblent', 'Lis bien : ces nombres se ressemblent !', [
     T('Écris en chiffres.', [
       'septante-deux = ……',
       'septante-sept = ……',
@@ -378,7 +480,7 @@ fiches['mot-nombre'] = [
     ]),
     T('Écris en chiffres.', ['nonante-sept = ……', 'septante-neuf = ……']),
   ]),
-  page('Lire les grands nombres', 'Les nombres jusqu’à 100 en lettres.', [
+  page(3, 'Lire les grands nombres', 'Les nombres jusqu’à 100 en lettres.', [
     T('Écris en chiffres.', [
       'quarante-huit = ……',
       'cinquante-neuf = ……',
@@ -408,7 +510,7 @@ fiches['mot-nombre'] = [
       ['trente-cinq', null],
     ]),
   ]),
-  page('Dictée de nombres', 'Un adulte dicte, tu écris. Les nombres à dicter sont en bas de la feuille.', [
+  page(3, 'Dictée de nombres', 'Un adulte dicte, tu écris. Les nombres à dicter sont en bas de la feuille.', [
     // Une grille de 24 cases vides : l'enfant écrit un nombre par case.
     G('Écris les nombres dictés, une case par nombre.', 4, null, [
       [null, null, null, null],
@@ -447,11 +549,93 @@ fiches['mot-nombre'] = [
       '53 — 69 — 96 — 22 — 78 — 87 — 60 — 16 — 61',
     ]),
   ]),
+  page(FACILE, 'Les nombres jusqu’à dix', 'Les tout premiers mots-nombres.', [
+    T('Écris en chiffres.', [
+      'un = ……',
+      'trois = ……',
+      'cinq = ……',
+      'sept = ……',
+      'neuf = ……',
+      'deux = ……',
+      'quatre = ……',
+      'six = ……',
+      'huit = ……',
+      'dix = ……',
+    ]),
+    T('Écris en lettres.', [
+      '2 = ……………………',
+      '5 = ……………………',
+      '7 = ……………………',
+      '10 = ……………………',
+      '3 = ……………………',
+      '8 = ……………………',
+    ]),
+    P('Écris le bon nombre.', ['En lettres', 'En chiffres'], [
+      ['zéro', null],
+      ['quatre', null],
+      ['six', null],
+      ['neuf', null],
+      ['deux', null],
+      ['sept', null],
+    ]),
+    T('Range du plus petit au plus grand.', [
+      'cinq — deux — huit → …… , …… , ……',
+      'dix — un — six → …… , …… , ……',
+      'quatre — neuf — trois → …… , …… , ……',
+    ]),
+    C('Calcule, puis écris la réponse en lettres.', ['2 + 3 =', '4 + 1 =', '5 + 2 =', '6 − 2 =', '9 − 3 =', '10 − 4 =']),
+  ]),
+  page(MOYEN, 'Les dizaines en lettres', 'Vingt, trente, quarante… jusqu’à cent.', [
+    P('Écris le bon nombre.', ['En lettres', 'En chiffres'], [
+      ['vingt', null],
+      ['trente', null],
+      ['quarante', null],
+      ['cinquante', null],
+      ['soixante', null],
+      ['septante', null],
+      ['huitante', null],
+      ['nonante', null],
+      ['cent', null],
+    ]),
+    T('Écris en lettres.', ['20 = ……………………', '40 = ……………………', '60 = ……………………', '80 = ……………………', '100 = ……………………']),
+    T('Réponds.', [
+      'Quelle dizaine vient après soixante ?',
+      'Quelle dizaine vient avant nonante ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Le défi des mots-nombres', 'Les nombres les plus difficiles à écrire.', [
+    T('Écris en chiffres.', [
+      'septante et un = ……',
+      'septante-huit = ……',
+      'huitante-cinq = ……',
+      'huitante-neuf = ……',
+      'nonante et un = ……',
+      'nonante-sept = ……',
+      'soixante-douze… existe-t-il ? Explique.',
+      'quatre-vingt-dix… comment dit-on chez nous ?',
+    ]),
+    T('Écris en lettres.', [
+      '73 = ……………………',
+      '81 = ……………………',
+      '88 = ……………………',
+      '92 = ……………………',
+      '99 = ……………………',
+      '100 = ……………………',
+    ]),
+    P('Écris chaque nombre en lettres.', ['En chiffres', 'En lettres'], [
+      [77, null],
+      [84, null],
+      [96, null],
+      [70, null],
+      [90, null],
+      [80, null],
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Comparer et ranger ─────────────────────────────
 fiches.comparaison = [
-  page('Plus grand, plus petit', 'Complète avec <, > ou =.', [
+  page(1, 'Plus grand, plus petit', 'Complète avec <, > ou =.', [
     C('Écris <, > ou = entre les deux nombres.', [
       '34 …… 43',
       '68 …… 68',
@@ -479,7 +663,7 @@ fiches.comparaison = [
       '72 — 27 — 70',
     ]),
   ]),
-  page('Les signes < et >', 'La pointe du signe montre toujours le plus petit.', [
+  page(1, 'Les signes < et >', 'La pointe du signe montre toujours le plus petit.', [
     C('Écris <, > ou =.', [
       '12 …… 21',
       '40 …… 39',
@@ -509,7 +693,7 @@ fiches.comparaison = [
       '91 < 19 → ………',
     ]),
   ]),
-  page('Ranger les nombres', 'Du plus petit au plus grand, puis l’inverse.', [
+  page(2, 'Ranger les nombres', 'Du plus petit au plus grand, puis l’inverse.', [
     T('Range du plus petit au plus grand.', [
       '23 — 32 — 13 — 31 → …… , …… , …… , ……',
       '68 — 86 — 60 — 80 → …… , …… , …… , ……',
@@ -530,7 +714,7 @@ fiches.comparaison = [
       '26 — 62 — 22',
     ]),
   ]),
-  page('Encadrer et intercaler', 'Trouve les nombres qui manquent.', [
+  page(2, 'Encadrer et intercaler', 'Trouve les nombres qui manquent.', [
     P(
       'Encadre le nombre entre le précédent et le suivant.',
       ['Avant', 'Nombre', 'Après'],
@@ -551,7 +735,7 @@ fiches.comparaison = [
       'Combien de nombres y a-t-il entre 50 et 55 ?',
     ]),
   ]),
-  page('Encadrer à la dizaine', 'Entre quelles dizaines se trouve le nombre ?', [
+  page(3, 'Encadrer à la dizaine', 'Entre quelles dizaines se trouve le nombre ?', [
     T('Encadre entre deux dizaines entières, comme ceci : 40 < 47 < 50.', [
       '…… < 23 < ……',
       '…… < 38 < ……',
@@ -573,7 +757,7 @@ fiches.comparaison = [
     ]),
     C('Écris <, > ou =.', ['47 …… 50', '62 …… 60', '78 …… 80', '93 …… 90', '35 …… 30', '84 …… 90']),
   ]),
-  page('Le grand défi des comparaisons', 'Tout ce qu’on a appris, mélangé.', [
+  page(3, 'Le grand défi des comparaisons', 'Tout ce qu’on a appris, mélangé.', [
     C('Écris <, > ou =.', [
       '49 …… 94',
       '70 …… 69',
@@ -597,11 +781,45 @@ fiches.comparaison = [
       'Quel est le plus petit nombre que tu peux écrire avec les chiffres 4 et 7 ?',
     ]),
   ]),
+  page(FACILE, 'Plus grand ou plus petit ?', 'On compare des petits nombres.', [
+    C('Écris <, > ou =.', ['3 …… 7', '9 …… 4', '6 …… 6', '2 …… 8', '10 …… 5', '7 …… 7', '1 …… 9', '8 …… 3']),
+    T('Entoure le plus grand nombre de chaque ligne.', [
+      '4 — 7 — 2',
+      '9 — 3 — 6',
+      '5 — 8 — 1',
+      '10 — 6 — 3',
+    ]),
+    T('Range du plus petit au plus grand.', [
+      '5 — 2 — 8 → …… , …… , ……',
+      '9 — 4 — 6 → …… , …… , ……',
+      '3 — 10 — 7 → …… , …… , ……',
+    ]),
+  ]),
+  page(MOYEN, 'Comparer jusqu’à 69', 'Les nombres de deux chiffres, à comparer.', [
+    C('Écris <, > ou =.', ['24 …… 42', '38 …… 38', '51 …… 15', '47 …… 50', '63 …… 36', '29 …… 30', '56 …… 65', '40 …… 39']),
+    P('Encadre le nombre.', ['Avant', 'Nombre', 'Après'], encadrer([25, 39, 46, 50, 61, 68])),
+    T('Range du plus petit au plus grand.', [
+      '34 — 43 — 33 — 44 → …… , …… , …… , ……',
+      '52 — 25 — 55 — 22 → …… , …… , …… , ……',
+    ]),
+  ]),
+  page(DIFFICILE, 'Comparer jusqu’à 100', 'Les grands nombres, et les pièges.', [
+    C('Écris <, > ou =.', ['78 …… 87', '99 …… 100', '84 …… 84', '91 …… 19', '70 …… 69', '96 …… 69', '100 …… 10', '77 …… 70']),
+    T('Intercale un nombre.', ['78 < …… < 81', '89 < …… < 92', '95 < …… < 99', '69 < …… < 72']),
+    T('Range du plus grand au plus petit.', [
+      '87 — 78 — 88 — 77 → …… , …… , …… , ……',
+      '100 — 99 — 90 — 9 → …… , …… , …… , ……',
+    ]),
+    T('Problèmes.', [
+      'Quel est le plus grand nombre à deux chiffres ?',
+      'Avec les chiffres 9 et 6, écris le plus grand et le plus petit nombre.',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Bonds de 2 ─────────────────────────────
 fiches['bonds-2'] = [
-  page('Compter de 2 en 2 jusqu’à 20', 'Avance de deux en deux.', [
+  page(1, 'Compter de 2 en 2 jusqu’à 20', 'Avance de deux en deux.', [
     L('Complète les suites de 2 en 2.', [
       suite(2, 2, 7, [3, 4, 6]),
       suite(0, 2, 7, [1, 3, 5]),
@@ -617,7 +835,7 @@ fiches['bonds-2'] = [
       'Combien de bonds de 2 pour aller de 0 à 10 ?',
     ]),
   ]),
-  page('Compter de 2 en 2 jusqu’à 50', 'Avance de deux en deux.', [
+  page(1, 'Compter de 2 en 2 jusqu’à 50', 'Avance de deux en deux.', [
     L('Complète les suites de 2 en 2.', [
       suite(20, 2, 7, [2, 4, 6]),
       suite(24, 2, 7, [1, 3, 5]),
@@ -632,7 +850,7 @@ fiches['bonds-2'] = [
       'En partant de 0 de 2 en 2, tombes-tu sur 37 ?',
     ]),
   ]),
-  page('De 2 en 2 jusqu’à 100', 'Les grands bonds de deux.', [
+  page(2, 'De 2 en 2 jusqu’à 100', 'Les grands bonds de deux.', [
     L('Complète.', [
       suite(60, 2, 7, [2, 4, 6]),
       suite(74, 2, 7, [1, 3, 5]),
@@ -647,7 +865,7 @@ fiches['bonds-2'] = [
     ]),
     C('Ajoute ou enlève 2.', ['68 + 2 =', '79 + 2 =', '84 + 2 =', '98 + 2 =', '72 − 2 =', '81 − 2 =', '90 − 2 =', '100 − 2 =']),
   ]),
-  page('Les nombres pairs', 'Les nombres pairs se terminent par 0, 2, 4, 6 ou 8.', [
+  page(2, 'Les nombres pairs', 'Les nombres pairs se terminent par 0, 2, 4, 6 ou 8.', [
     T('Entoure les nombres pairs.', [
       '12 — 15 — 18 — 21 — 24',
       '33 — 36 — 39 — 40 — 45',
@@ -667,7 +885,7 @@ fiches['bonds-2'] = [
       'Combien y a-t-il de nombres pairs entre 1 et 20 ?',
     ]),
   ]),
-  page('Les nombres impairs', 'Les nombres impairs se terminent par 1, 3, 5, 7 ou 9.', [
+  page(3, 'Les nombres impairs', 'Les nombres impairs se terminent par 1, 3, 5, 7 ou 9.', [
     L('Complète la suite des nombres impairs.', [
       suite(1, 2, 7, [2, 4, 6]),
       suite(21, 2, 7, [1, 3, 5]),
@@ -687,7 +905,7 @@ fiches['bonds-2'] = [
       'Après un nombre pair, le nombre suivant est-il pair ou impair ?',
     ]),
   ]),
-  page('Les trous au milieu', 'Attention, les trous ne sont pas toujours à la fin !', [
+  page(3, 'Les trous au milieu', 'Attention, les trous ne sont pas toujours à la fin !', [
     L('Complète les suites de 2 en 2.', [
       suite(6, 2, 8, [1, 3, 5, 7]),
       suite(28, 2, 8, [2, 4, 6]),
@@ -703,11 +921,55 @@ fiches['bonds-2'] = [
       'Il y a 9 paires de gants. Combien de gants en tout ?',
     ]),
   ]),
+  page(FACILE, 'Les premiers bonds de 2', 'De deux en deux, jusqu’à 20.', [
+    L('Complète les suites de 2 en 2.', [
+      suite(0, 2, 6, [2, 4]),
+      suite(2, 2, 6, [1, 3]),
+      suite(4, 2, 6, [2, 5]),
+      suite(6, 2, 6, [1, 4]),
+      suite(8, 2, 6, [2, 3]),
+    ]),
+    C('Ajoute 2.', ['2 + 2 =', '4 + 2 =', '6 + 2 =', '8 + 2 =', '10 + 2 =', '12 + 2 =']),
+    T('Réponds.', [
+      'Compte de 2 en 2 de 0 à 10 : ……………………',
+      'Après 8, quel nombre vient en comptant de 2 en 2 ?',
+    ]),
+  ]),
+  page(MOYEN, 'De 2 en 2 jusqu’à 70', 'Les bonds de deux, plus loin.', [
+    L('Complète.', [
+      suite(44, 2, 6, [2, 4]),
+      suite(50, 2, 6, [1, 3]),
+      suite(56, 2, 6, [2, 5]),
+      suite(60, 2, 6, [1, 4]),
+      suite(48, 2, 6, [2, 3]),
+    ]),
+    C('Ajoute ou enlève 2.', ['46 + 2 =', '52 + 2 =', '58 + 2 =', '64 + 2 =', '50 − 2 =', '56 − 2 =', '62 − 2 =', '70 − 2 =']),
+    T('Réponds.', [
+      'Compte de 2 en 2 de 50 à 60 : ……………………',
+      'En partant de 0 de 2 en 2, tombes-tu sur 55 ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Le défi des bonds de 2', 'Pairs, impairs, et à reculons.', [
+    L('Complète, en avant et à reculons.', [
+      suite(80, 2, 7, [2, 4, 6]),
+      suite(85, 2, 7, [1, 3, 5]),
+      suite(100, -2, 7, [2, 4, 6]),
+      suite(87, -2, 7, [1, 3, 5]),
+      suite(74, 2, 7, [2, 3, 5]),
+      suite(96, -2, 7, [1, 4, 6]),
+    ]),
+    C('Calcule.', ['78 + 2 =', '86 + 2 =', '94 + 2 =', '98 + 2 =', '84 − 2 =', '90 − 2 =', '96 − 2 =', '100 − 2 =']),
+    T('Réponds.', [
+      'Écris les nombres pairs entre 90 et 100 : ……………………',
+      'Écris les nombres impairs entre 85 et 95 : ……………………',
+      'Le nombre 100 est-il pair ou impair ?',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Bonds de 5 ─────────────────────────────
 fiches['bonds-5'] = [
-  page('Compter de 5 en 5 jusqu’à 50', 'Avance de cinq en cinq.', [
+  page(1, 'Compter de 5 en 5 jusqu’à 50', 'Avance de cinq en cinq.', [
     L('Complète les suites de 5 en 5.', [
       suite(5, 5, 7, [3, 4, 6]),
       suite(0, 5, 7, [1, 3, 5]),
@@ -722,7 +984,7 @@ fiches['bonds-5'] = [
       'Combien de bonds de 5 pour aller de 0 à 30 ?',
     ]),
   ]),
-  page('De 5 en 5 jusqu’à 100', 'Les grands bonds de cinq.', [
+  page(1, 'De 5 en 5 jusqu’à 100', 'Les grands bonds de cinq.', [
     L('Complète.', [
       suite(50, 5, 7, [2, 4, 6]),
       suite(60, 5, 7, [1, 3, 5]),
@@ -737,7 +999,7 @@ fiches['bonds-5'] = [
     ]),
     C('Ajoute ou enlève 5.', ['55 + 5 =', '70 + 5 =', '85 + 5 =', '95 + 5 =', '60 − 5 =', '75 − 5 =', '90 − 5 =', '100 − 5 =']),
   ]),
-  page('Les bonds de 5 en partant d’ailleurs', 'On part d’un autre nombre, mais on avance toujours de 5.', [
+  page(2, 'Les bonds de 5 en partant d’ailleurs', 'On part d’un autre nombre, mais on avance toujours de 5.', [
     L('Complète.', [
       suite(2, 5, 7, [2, 4, 6]),
       suite(3, 5, 7, [1, 3, 5]),
@@ -752,7 +1014,7 @@ fiches['bonds-5'] = [
       'En partant de 2, quels sont les quatre nombres suivants de 5 en 5 ?',
     ]),
   ]),
-  page('Les cinq et les dix', 'De 5 en 5, une fois sur deux on tombe sur une dizaine.', [
+  page(2, 'Les cinq et les dix', 'De 5 en 5, une fois sur deux on tombe sur une dizaine.', [
     L('Complète de 5 en 5.', [
       suite(5, 5, 9, [1, 3, 5, 7]),
       suite(40, 5, 9, [2, 4, 6, 8]),
@@ -766,7 +1028,7 @@ fiches['bonds-5'] = [
     ]),
     C('Calcule.', ['5 + 5 =', '15 + 5 =', '35 + 5 =', '45 + 5 =', '65 + 5 =', '95 + 5 =', '25 + 5 =', '75 + 5 =']),
   ]),
-  page('Les grands bonds', 'De 5 en 5, de plus en plus loin.', [
+  page(3, 'Les grands bonds', 'De 5 en 5, de plus en plus loin.', [
     L('Complète.', [
       suite(30, 5, 8, [1, 3, 5, 7]),
       suite(45, 5, 8, [2, 4, 6]),
@@ -780,7 +1042,7 @@ fiches['bonds-5'] = [
       'Zoé compte de 5 en 5 jusqu’à 60. Combien de bonds fait-elle ?',
     ]),
   ]),
-  page('Compter l’argent de 5 en 5', 'Les pièces de 5, comme à la boutique de Globlet.', [
+  page(3, 'Compter l’argent de 5 en 5', 'Les pièces de 5, comme à la boutique de Globlet.', [
     C('Combien de pièces en tout ?', [
       '5 + 5 + 5 =',
       '5 + 5 + 5 + 5 =',
@@ -809,11 +1071,53 @@ fiches['bonds-5'] = [
       'Un objet coûte 65 pièces, Globlet a 11 pièces de 5. Peut-il l’acheter ?',
     ]),
   ]),
+  page(FACILE, 'Les premiers bonds de 5', 'De cinq en cinq, jusqu’à 30.', [
+    L('Complète les suites de 5 en 5.', [
+      suite(0, 5, 6, [2, 4]),
+      suite(5, 5, 6, [1, 3]),
+      suite(0, 5, 6, [1, 5]),
+      suite(5, 5, 6, [2, 4]),
+    ]),
+    C('Ajoute 5.', ['0 + 5 =', '5 + 5 =', '10 + 5 =', '15 + 5 =', '20 + 5 =', '25 + 5 =']),
+    T('Réponds.', [
+      'Compte de 5 en 5 de 0 à 30 : ……………………',
+      'Par quel chiffre finissent ces nombres ?',
+    ]),
+  ]),
+  page(MOYEN, 'De 5 en 5 jusqu’à 70', 'Les bonds de cinq, plus loin.', [
+    L('Complète.', [
+      suite(30, 5, 6, [2, 4]),
+      suite(35, 5, 6, [1, 3]),
+      suite(40, 5, 6, [2, 5]),
+      suite(25, 5, 6, [1, 4]),
+    ]),
+    C('Ajoute ou enlève 5.', ['35 + 5 =', '45 + 5 =', '55 + 5 =', '65 + 5 =', '40 − 5 =', '50 − 5 =', '60 − 5 =', '70 − 5 =']),
+    T('Réponds.', [
+      'Compte de 5 en 5 de 30 à 60 : ……………………',
+      'Combien de bonds de 5 pour aller de 20 à 50 ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Le défi des bonds de 5', 'De 5 en 5, jusqu’à 100 et à reculons.', [
+    L('Complète, en avant et à reculons.', [
+      suite(65, 5, 7, [2, 4, 6]),
+      suite(70, 5, 7, [1, 3, 5]),
+      suite(100, -5, 7, [2, 4, 6]),
+      suite(95, -5, 7, [1, 3, 5]),
+      suite(60, 5, 7, [2, 3, 5]),
+      suite(90, -5, 7, [1, 4, 6]),
+    ]),
+    C('Calcule.', ['75 + 5 =', '85 + 5 =', '90 + 5 =', '95 + 5 =', '80 − 5 =', '90 − 5 =', '95 − 5 =', '100 − 5 =']),
+    T('Problèmes.', [
+      'Globlet gagne 5 pièces par question. Après 20 questions, combien ?',
+      'Un objet coûte 100 pièces. Combien de pièces de 5 faut-il ?',
+      'En comptant de 5 en 5 depuis 0, tombes-tu sur 93 ?',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Bonds de 10 ─────────────────────────────
 fiches['bonds-10'] = [
-  page('Compter de 10 en 10', 'Avance de dix en dix.', [
+  page(1, 'Compter de 10 en 10', 'Avance de dix en dix.', [
     L('Complète les suites de 10 en 10.', [
       suite(10, 10, 7, [3, 4, 6]),
       suite(20, 10, 7, [1, 3, 5]),
@@ -828,7 +1132,7 @@ fiches['bonds-10'] = [
     ]),
     C('Ajoute 10.', ['14 + 10 =', '26 + 10 =', '38 + 10 =', '45 + 10 =', '57 + 10 =', '63 + 10 =', '79 + 10 =', '86 + 10 =']),
   ]),
-  page('De 10 en 10, en avant et en arrière', 'Ajoute ou enlève 10.', [
+  page(1, 'De 10 en 10, en avant et en arrière', 'Ajoute ou enlève 10.', [
     C('Calcule.', ['24 + 10 =', '37 + 10 =', '58 + 10 =', '76 + 10 =', '45 − 10 =', '63 − 10 =', '81 − 10 =', '90 − 10 =']),
     L('Compte à reculons de 10 en 10.', [
       suite(100, -10, 7, [2, 4, 6]),
@@ -838,7 +1142,7 @@ fiches['bonds-10'] = [
     ]),
     C('Calcule.', ['15 − 10 =', '28 − 10 =', '44 − 10 =', '56 − 10 =', '67 − 10 =', '72 − 10 =', '89 − 10 =', '100 − 10 =']),
   ]),
-  page('Les dizaines entières', 'Les nombres de 10 en 10 depuis 0 : les dizaines entières.', [
+  page(2, 'Les dizaines entières', 'Les nombres de 10 en 10 depuis 0 : les dizaines entières.', [
     L('Complète.', [
       suite(0, 10, 11, [2, 5, 7, 9]),
       suite(100, -10, 11, [1, 4, 6, 8]),
@@ -853,12 +1157,12 @@ fiches['bonds-10'] = [
     ]),
     C('Calcule.', ['20 + 10 =', '40 + 20 =', '60 + 30 =', '50 + 50 =', '80 − 20 =', '90 − 30 =', '70 − 40 =', '100 − 60 =']),
   ]),
-  page('Ajouter 10 sans se tromper', 'Quand on ajoute 10, seul le chiffre des dizaines change.', [
+  page(2, 'Ajouter 10 sans se tromper', 'Quand on ajoute 10, seul le chiffre des dizaines change.', [
     C('Calcule.', ['15 + 10 =', '28 + 10 =', '33 + 10 =', '47 + 10 =', '52 + 10 =', '64 + 10 =', '79 + 10 =', '86 + 10 =']),
     C('Calcule.', ['25 − 10 =', '38 − 10 =', '46 − 10 =', '57 − 10 =', '71 − 10 =', '93 − 10 =', '62 − 10 =', '84 − 10 =']),
     P('Complète le tableau.', ['Nombre', '+ 10', '− 10'], decomposer([34, 47, 56, 68, 72, 85])),
   ]),
-  page('Les bonds de dix, plus loin', 'On ajoute 20, 30, puis plus encore.', [
+  page(3, 'Les bonds de dix, plus loin', 'On ajoute 20, 30, puis plus encore.', [
     C('Calcule.', ['14 + 20 =', '26 + 30 =', '31 + 40 =', '45 + 20 =', '52 + 30 =', '18 + 50 =', '23 + 40 =', '37 + 30 =']),
     C('Calcule.', ['68 − 20 =', '74 − 30 =', '85 − 40 =', '93 − 20 =', '57 − 30 =', '100 − 50 =', '66 − 40 =', '82 − 60 =']),
     G('Complète la table : ligne + colonne.', 4, ['+', '10', '20', '30'], [
@@ -868,7 +1172,7 @@ fiches['bonds-10'] = [
       [47, null, null, null],
     ]),
   ]),
-  page('Jusqu’à cent de 10 en 10', 'Tous les bonds de dix réunis.', [
+  page(3, 'Jusqu’à cent de 10 en 10', 'Tous les bonds de dix réunis.', [
     L('Complète.', [
       suite(5, 10, 10, [2, 4, 6, 8]),
       suite(9, 10, 10, [1, 3, 5, 7]),
@@ -882,11 +1186,51 @@ fiches['bonds-10'] = [
       'Il y a 80 cm à parcourir, par bonds de 10 cm. Combien de bonds ?',
     ]),
   ]),
+  page(FACILE, 'Les premiers bonds de 10', 'De dix en dix, jusqu’à 50.', [
+    L('Complète les suites de 10 en 10.', [
+      suite(0, 10, 6, [2, 4]),
+      suite(10, 10, 6, [1, 3]),
+      suite(0, 10, 6, [1, 5]),
+      suite(10, 10, 6, [2, 4]),
+    ]),
+    C('Ajoute 10.', ['0 + 10 =', '10 + 10 =', '20 + 10 =', '30 + 10 =', '40 + 10 =', '5 + 10 =']),
+    T('Réponds.', [
+      'Compte de 10 en 10 de 0 à 50 : ……………………',
+      'Par quel chiffre finissent ces nombres ?',
+    ]),
+  ]),
+  page(MOYEN, 'De 10 en 10 en partant d’ailleurs', 'On part d’un autre nombre, mais on avance toujours de 10.', [
+    L('Complète.', [
+      suite(4, 10, 6, [2, 4]),
+      suite(8, 10, 6, [1, 3]),
+      suite(16, 10, 6, [2, 5]),
+      suite(23, 10, 6, [1, 4]),
+    ]),
+    C('Ajoute 10.', ['14 + 10 =', '27 + 10 =', '35 + 10 =', '48 + 10 =', '53 + 10 =', '66 + 10 =']),
+    T('Réponds.', [
+      'En partant de 4 de 10 en 10, quels sont les cinq nombres suivants ?',
+      'Quand on ajoute 10, quel chiffre change ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Le défi des bonds de 10', 'De 10 en 10 jusqu’à 100, et à reculons.', [
+    L('Complète, en avant et à reculons.', [
+      suite(50, 10, 6, [2, 4]),
+      suite(47, 10, 6, [1, 3]),
+      suite(100, -10, 6, [2, 4]),
+      suite(93, -10, 6, [1, 3]),
+    ]),
+    C('Calcule.', ['67 + 10 =', '78 + 10 =', '85 + 10 =', '90 + 10 =', '74 − 10 =', '83 − 10 =', '95 − 10 =', '100 − 10 =']),
+    T('Problèmes.', [
+      'Globlet fait 10 pas par bond. Après 10 bonds, combien de pas ?',
+      'Il y a 100 billes à ranger par 10. Combien de boîtes ?',
+      'En partant de 7 de 10 en 10, tombes-tu sur 87 ?',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Additions ─────────────────────────────
 fiches.addition = [
-  page('Petites additions', 'Calcule les additions.', [
+  page(1, 'Petites additions', 'Calcule les additions.', [
     C('Calcule.', ['12 + 5 =', '23 + 4 =', '31 + 6 =', '44 + 3 =', '15 + 2 =', '26 + 1 =', '37 + 2 =', '48 + 1 =', '52 + 4 =', '63 + 5 =']),
     C('Ajoute des dizaines.', ['20 + 30 =', '40 + 20 =', '50 + 10 =', '30 + 60 =', '10 + 70 =', '40 + 40 =', '20 + 50 =', '60 + 20 =']),
     T('Problèmes.', [
@@ -895,12 +1239,12 @@ fiches.addition = [
       'Il y a 32 fleurs, puis 4 de plus. Combien en tout ?',
     ]),
   ]),
-  page('Les compléments à 10', 'Pour calculer vite, il faut connaître les compléments à 10.', [
+  page(1, 'Les compléments à 10', 'Pour calculer vite, il faut connaître les compléments à 10.', [
     C('Complète.', ['7 + …… = 10', '4 + …… = 10', '9 + …… = 10', '2 + …… = 10', '6 + …… = 10', '8 + …… = 10', '3 + …… = 10', '5 + …… = 10', '1 + …… = 10', '0 + …… = 10']),
-    C('Complète à la dizaine suivante.', ['24 + …… = 30', '37 + …… = 40', '52 + …… = 60', '68 + …… = 70', '71 + …… = 80', '95 + …… = 100', '43 + …… = 50', '86 + …… = 90']),
+    C('Complète à la dizaine suivante.', ['24 + …… = 30', '37 + …… = 40', '52 + …… = 60', '68 + …… = 70', '71 + …… = 80', '85 + …… = 90', '43 + …… = 50', '86 + …… = 90']),
     C('Calcule.', ['7 + 3 + 5 =', '4 + 6 + 8 =', '9 + 1 + 7 =', '2 + 8 + 6 =']),
   ]),
-  page('Additions avec passage de la dizaine', 'Attention : il faut franchir la dizaine.', [
+  page(2, 'Additions avec passage de la dizaine', 'Attention : il faut franchir la dizaine.', [
     C('Calcule.', ['18 + 5 =', '27 + 6 =', '35 + 8 =', '46 + 7 =', '59 + 4 =', '68 + 9 =', '73 + 9 =', '85 + 7 =', '24 + 8 =', '37 + 6 =']),
     C('Calcule.', ['19 + 3 =', '28 + 4 =', '39 + 5 =', '47 + 6 =', '56 + 7 =', '65 + 8 =', '78 + 4 =', '89 + 3 =']),
     T('Problèmes.', [
@@ -909,7 +1253,7 @@ fiches.addition = [
       'Il y a 36 oiseaux. 8 arrivent. Combien y en a-t-il ?',
     ]),
   ]),
-  page('Additions jusqu’à 100', 'Les grandes additions.', [
+  page(2, 'Additions jusqu’à 100', 'Les grandes additions.', [
     C('Calcule.', ['34 + 25 =', '42 + 36 =', '53 + 28 =', '61 + 19 =', '47 + 33 =', '58 + 24 =', '66 + 27 =', '72 + 18 =', '35 + 45 =', '29 + 51 =']),
     G('Complète la table : ligne + colonne.', 4, ['+', '10', '20', '30'], [
       [15, null, null, null],
@@ -923,17 +1267,17 @@ fiches.addition = [
       'Il y a 58 pommes rouges et 27 vertes. Combien de pommes ?',
     ]),
   ]),
-  page('Le terme qui manque', 'Trouve le nombre caché.', [
+  page(3, 'Le terme qui manque', 'Trouve le nombre caché.', [
     C('Complète.', ['25 + …… = 30', '41 + …… = 50', '36 + …… = 45', '58 + …… = 65', '72 + …… = 80', '63 + …… = 70', '17 + …… = 25', '84 + …… = 90']),
     C('Complète.', ['…… + 15 = 25', '…… + 20 = 48', '…… + 30 = 64', '…… + 12 = 40', '…… + 25 = 75', '…… + 18 = 38', '…… + 10 = 57', '…… + 40 = 86']),
     C('Complète.', ['…… + 5 = 32', '…… + 8 = 47', '…… + 6 = 55', '…… + 9 = 71']),
     T('Problèmes.', [
-      'Globlet a 35 pièces. Il lui en faut 50. Combien lui manque-t-il ?',
+      'Goblet a 35 pièces. Il lui en faut 50. Combien lui manque-t-il ?',
       'Zoé a 62 billes, elle veut en avoir 80. Combien en manque-t-il ?',
-      'Il faut 100 points, j’en ai 75. Combien encore ?',
+      'Il faut 90 points, j’en ai 75. Combien encore ?',
     ]),
   ]),
-  page('Additions en colonnes', 'Pose les additions, unités sous unités.', [
+  page(3, 'Additions en colonnes', 'Pose les additions, unités sous unités.', [
     T('Pose et calcule.', [
       '34 + 52 =',
       '46 + 38 =',
@@ -953,70 +1297,122 @@ fiches.addition = [
       'Il y a 26 pommes rouges, 35 vertes et 14 jaunes. Combien de pommes ?',
     ]),
   ]),
+  page(FACILE, 'Les toutes petites additions', 'On additionne des petits nombres.', [
+    C('Calcule.', ['2 + 3 =', '4 + 2 =', '5 + 1 =', '3 + 3 =', '6 + 2 =', '1 + 4 =', '7 + 2 =', '5 + 4 =']),
+    C('Calcule.', ['10 + 2 =', '10 + 5 =', '11 + 3 =', '12 + 4 =', '13 + 2 =', '14 + 5 =']),
+    T('Problèmes.', [
+      'Globlet a 5 pièces, il en gagne 3. Combien en a-t-il ?',
+      'Zoé a 7 billes, elle en gagne 2. Combien en a-t-elle ?',
+      'Il y a 6 fleurs, puis 4 de plus. Combien en tout ?',
+    ]),
+  ]),
+  page(MOYEN, 'Additions jusqu’à 50', 'Des additions un peu plus grandes.', [
+    C('Calcule.', ['21 + 7 =', '32 + 5 =', '14 + 8 =', '26 + 9 =', '35 + 6 =', '43 + 4 =', '18 + 7 =', '29 + 8 =']),
+    C('Ajoute des dizaines.', ['20 + 15 =', '30 + 12 =', '10 + 25 =', '20 + 24 =', '30 + 18 =', '10 + 37 =']),
+    T('Problèmes.', [
+      'Globlet a 24 pièces, il en gagne 13. Combien en a-t-il ?',
+      'Zoé compte 18 fleurs, puis 16 de plus. Combien en tout ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Le défi des additions', 'Les additions les plus difficiles, jusqu’à 99.', [
+    C('Calcule.', ['47 + 38 =', '56 + 29 =', '63 + 28 =', '74 + 19 =', '58 + 36 =', '69 + 27 =', '45 + 48 =', '37 + 57 =']),
+    C('Complète.', ['38 + …… = 70', '46 + …… = 80', '57 + …… = 90', '64 + …… = 99']),
+    T('Pose et calcule.', ['68 + 27 =', '49 + 46 =', '75 + 19 =', '58 + 37 =']),
+    T('Problèmes à deux étapes.', [
+      'Globlet a 38 pièces, il en gagne 29 puis 18. Combien en tout ?',
+      'Il y a 27 pommes, 36 poires et 29 prunes. Combien de fruits ?',
+    ]),
+  ]),
 ]
 
 // ───────────────────────────── Soustractions ─────────────────────────────
 fiches.soustraction = [
-  page('Petites soustractions', 'Calcule les soustractions.', [
-    C('Calcule.', ['17 − 5 =', '28 − 4 =', '36 − 6 =', '49 − 3 =', '25 − 2 =', '34 − 1 =', '47 − 5 =', '58 − 6 =', '63 − 3 =', '76 − 4 =']),
-    C('Enlève des dizaines.', ['50 − 20 =', '70 − 30 =', '60 − 10 =', '90 − 40 =', '80 − 50 =', '40 − 20 =', '100 − 30 =', '70 − 60 =']),
+  page(1, 'Petites soustractions', 'Calcule les soustractions.', [
+    C('Calcule.', ['17 − 5 =', '18 − 4 =', '16 − 6 =', '19 − 3 =', '15 − 2 =', '14 − 1 =', '19 − 7 =', '18 − 6 =', '13 − 3 =', '16 − 4 =']),
+    C('Enlève des dizaines.', ['15 − 10 =', '17 − 10 =', '12 − 10 =', '20 − 10 =', '18 − 10 =', '14 − 10 =', '20 − 20 =', '16 − 10 =']),
     T('Problèmes.', [
-      'Globlet a 27 pièces, il en dépense 5. Combien lui en reste-t-il ?',
-      'Zoé a 38 billes, elle en donne 6. Combien en a-t-elle ?',
-      'Il y a 45 fleurs, on en cueille 4. Combien en reste-t-il ?',
+      'Goblet a 17 pièces, il en dépense 5. Combien lui en reste-t-il ?',
+      'Zoé a 18 billes, elle en donne 6. Combien en a-t-elle ?',
+      'Il y a 15 fleurs, on en cueille 4. Combien en reste-t-il ?',
     ]),
   ]),
-  page('Soustractions avec passage de la dizaine', 'Attention : il faut reculer au-delà de la dizaine.', [
-    C('Calcule.', ['23 − 5 =', '31 − 4 =', '42 − 7 =', '54 − 8 =', '65 − 9 =', '72 − 6 =', '83 − 7 =', '91 − 5 =', '36 − 8 =', '47 − 9 =']),
-    C('Calcule.', ['22 − 4 =', '33 − 6 =', '44 − 7 =', '51 − 3 =', '62 − 5 =', '74 − 8 =', '85 − 9 =', '96 − 7 =']),
+  page(1, 'Soustractions avec passage de la dizaine', 'Attention : il faut reculer au-delà de la dizaine.', [
+    C('Calcule.', ['13 − 5 =', '11 − 4 =', '12 − 7 =', '14 − 8 =', '15 − 9 =', '12 − 6 =', '13 − 7 =', '11 − 5 =', '16 − 8 =', '17 − 9 =']),
+    C('Calcule.', ['12 − 4 =', '13 − 6 =', '14 − 7 =', '11 − 3 =', '12 − 5 =', '14 − 8 =', '15 − 9 =', '16 − 7 =']),
     T('Problèmes.', [
-      'Globlet a 42 pièces. Il en dépense 8. Combien lui en reste-t-il ?',
-      'Il y a 55 bonbons. On en mange 17. Combien en reste-t-il ?',
-      'Zoé avait 30 billes, elle en perd 6. Combien en a-t-elle ?',
+      'Goblet a 12 pièces. Il en dépense 8. Combien lui en reste-t-il ?',
+      'Il y a 15 bonbons. On en mange 7. Combien en reste-t-il ?',
+      'Zoé avait 20 billes, elle en perd 6. Combien en a-t-elle ?',
     ]),
   ]),
-  page('Soustractions jusqu’à 100', 'Les grandes soustractions.', [
-    C('Calcule.', ['68 − 25 =', '74 − 32 =', '83 − 47 =', '91 − 38 =', '56 − 29 =', '62 − 45 =', '77 − 58 =', '100 − 36 =', '85 − 42 =', '94 − 57 =']),
+  page(2, 'Soustractions jusqu’à 20', 'Toutes les soustractions dans les nombres jusqu’à 20.', [
+    C('Calcule.', ['18 − 15 =', '14 − 12 =', '13 − 7 =', '11 − 8 =', '16 − 9 =', '12 − 5 =', '17 − 8 =', '20 − 16 =', '15 − 12 =', '14 − 7 =']),
     T('Complète l’addition qui manque.', [
-      '45 + …… = 60',
-      '32 + …… = 50',
-      '68 + …… = 80',
-      '…… + 25 = 70',
-      '57 + …… = 90',
-      '…… + 35 = 85',
+      '15 + …… = 20',
+      '12 + …… = 20',
+      '18 + …… = 20',
+      '…… + 5 = 17',
+      '7 + …… = 19',
+      '…… + 5 = 15',
     ]),
-    C('Calcule.', ['70 − 35 =', '80 − 46 =', '90 − 58 =', '100 − 73 =']),
+    C('Calcule.', ['20 − 15 =', '20 − 16 =', '20 − 18 =', '20 − 13 =']),
     T('Problèmes.', [
-      'Globlet a 83 pièces, il achète un objet à 47 pièces. Combien lui reste-t-il ?',
-      'Il y a 100 graines, on en plante 64. Combien en reste-t-il ?',
+      'Goblet a 18 pièces, il achète un objet à 7 pièces. Combien lui reste-t-il ?',
+      'Il y a 20 graines, on en plante 14. Combien en reste-t-il ?',
     ]),
   ]),
-  page('Combien pour aller jusqu’à…', 'Compte ce qu’il manque pour arriver au but.', [
-    C('Combien faut-il ajouter ?', ['De 24 à 30 : ……', 'De 37 à 50 : ……', 'De 46 à 60 : ……', 'De 58 à 70 : ……', 'De 72 à 80 : ……', 'De 85 à 100 : ……', 'De 19 à 40 : ……', 'De 63 à 90 : ……']),
-    C('Calcule la différence.', ['30 − 24 =', '50 − 37 =', '60 − 46 =', '70 − 58 =', '80 − 72 =', '100 − 85 =', '40 − 19 =', '90 − 63 =']),
-    C('Complète.', ['24 + …… = 30', '46 + …… = 60', '72 + …… = 80', '85 + …… = 100']),
+  page(2, 'Combien pour aller jusqu’à…', 'Compte ce qu’il manque pour arriver au but.', [
+    C('Combien faut-il ajouter ?', ['De 14 à 20 : ……', 'De 7 à 10 : ……', 'De 16 à 20 : ……', 'De 8 à 20 : ……', 'De 12 à 20 : ……', 'De 15 à 20 : ……', 'De 9 à 14 : ……', 'De 13 à 19 : ……']),
+    C('Calcule la différence.', ['20 − 14 =', '10 − 7 =', '20 − 16 =', '20 − 8 =', '20 − 12 =', '20 − 15 =', '14 − 9 =', '19 − 13 =']),
+    C('Complète.', ['14 + …… = 20', '16 + …… = 20', '12 + …… = 20', '15 + …… = 20']),
     T('Problèmes.', [
-      'Un objet coûte 60 pièces. Globlet en a 42. Combien lui manque-t-il ?',
-      'Zoé veut 100 étoiles, elle en a 73. Combien en manque-t-il ?',
-      'Il faut 50 points, j’en ai 38. Combien encore ?',
+      'Un objet coûte 20 pièces. Goblet en a 12. Combien lui manque-t-il ?',
+      'Zoé veut 20 étoiles, elle en a 13. Combien en manque-t-il ?',
+      'Il faut 15 points, j’en ai 8. Combien encore ?',
     ]),
   ]),
-  page('Les deux mélangés', 'Additions et soustractions ensemble : lis bien le signe !', [
-    C('Calcule.', ['35 + 8 =', '42 − 7 =', '56 + 9 =', '63 − 8 =', '74 + 6 =', '81 − 9 =', '28 + 14 =', '67 − 15 =', '49 + 7 =', '53 − 6 =']),
-    C('Calcule.', ['50 − 25 =', '45 + 25 =', '90 − 45 =', '38 + 22 =', '71 − 36 =', '49 + 31 =', '84 − 29 =', '57 + 18 =']),
+  page(3, 'Les deux mélangés', 'Additions et soustractions ensemble : lis bien le signe !', [
+    C('Calcule.', ['35 + 8 =', '12 − 7 =', '56 + 9 =', '13 − 8 =', '74 + 6 =', '11 − 9 =', '28 + 14 =', '17 − 15 =', '49 + 7 =', '13 − 6 =']),
+    C('Calcule.', ['20 − 15 =', '45 + 25 =', '19 − 14 =', '38 + 22 =', '11 − 6 =', '49 + 31 =', '14 − 9 =', '57 + 18 =']),
     T('Problèmes.', [
-      'Globlet a 45 pièces, il en gagne 18 puis en dépense 23. Combien a-t-il ?',
-      'Il y a 72 oiseaux, 15 partent puis 8 arrivent. Combien y en a-t-il ?',
+      'Goblet a 15 pièces, il en gagne 18 puis en dépense 13. Combien a-t-il ?',
+      'Il y a 12 oiseaux, 5 partent puis 8 arrivent. Combien y en a-t-il ?',
     ]),
   ]),
-  page('Le grand calcul', 'Tout ce qu’on sait faire, pour finir.', [
-    C('Calcule.', ['47 + 36 =', '92 − 48 =', '58 + 27 =', '85 − 39 =', '64 + 29 =', '100 − 57 =', '73 + 19 =', '81 − 46 =']),
-    T('Pose et calcule.', ['76 − 48 =', '83 − 29 =', '91 − 56 =', '100 − 64 =', '67 + 28 =', '54 + 39 =']),
-    C('Complète.', ['38 + …… = 60', '…… − 25 = 40', '72 − …… = 55', '…… + 47 = 90']),
+  page(3, 'Le grand calcul', 'Tout ce qu’on sait faire, pour finir.', [
+    C('Calcule.', ['47 + 36 =', '12 − 8 =', '58 + 27 =', '15 − 9 =', '64 + 29 =', '20 − 17 =', '73 + 19 =', '11 − 6 =']),
+    T('Pose et calcule.', ['16 − 8 =', '13 − 9 =', '11 − 6 =', '20 − 14 =', '67 + 28 =', '54 + 39 =']),
+    C('Complète.', ['38 + …… = 60', '…… − 5 = 10', '12 − …… = 5', '…… + 7 = 20']),
     T('Problèmes à deux étapes.', [
-      'Globlet a 85 pièces. Il achète un objet à 40 pièces, puis gagne 15 pièces. Combien a-t-il ?',
-      'Zoé avait 60 billes. Elle en perd 25, puis en gagne 18. Combien en a-t-elle ?',
-      'Il y a 100 graines. On en plante 35, puis 28. Combien en reste-t-il ?',
+      'Goblet a 15 pièces. Il achète un objet à 10 pièces, puis gagne 15 pièces. Combien a-t-il ?',
+      'Zoé avait 20 billes. Elle en perd 15, puis en gagne 18. Combien en a-t-elle ?',
+      'Il y a 20 graines. On en plante 5, puis 8. Combien en reste-t-il ?',
+    ]),
+  ]),
+  page(FACILE, 'Les toutes petites soustractions', 'On enlève des petits nombres.', [
+    C('Calcule.', ['5 − 2 =', '7 − 3 =', '9 − 4 =', '6 − 1 =', '8 − 5 =', '10 − 3 =', '4 − 2 =', '9 − 6 =']),
+    C('Calcule.', ['12 − 2 =', '15 − 5 =', '14 − 3 =', '18 − 4 =', '16 − 2 =', '19 − 5 =']),
+    T('Problèmes.', [
+      'Goblet a 8 pièces, il en dépense 3. Combien lui en reste-t-il ?',
+      'Zoé a 10 billes, elle en donne 4. Combien en a-t-elle ?',
+      'Il y a 9 fleurs, on en cueille 2. Combien en reste-t-il ?',
+    ]),
+  ]),
+  page(MOYEN, 'Soustractions jusqu’à 20', 'Des soustractions un peu plus grandes.', [
+    C('Calcule.', ['18 − 6 =', '15 − 4 =', '12 − 7 =', '17 − 9 =', '14 − 8 =', '15 − 6 =', '11 − 5 =', '18 − 9 =']),
+    C('Enlève des dizaines.', ['14 − 10 =', '20 − 10 =', '15 − 10 =', '19 − 10 =', '18 − 10 =', '17 − 10 =']),
+    T('Problèmes.', [
+      'Goblet a 14 pièces, il en dépense 12. Combien lui en reste-t-il ?',
+      'Il y a 15 bonbons, on en mange 8. Combien en reste-t-il ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Le défi des soustractions', 'Les soustractions les plus difficiles, jusqu’à 20.', [
+    C('Calcule.', ['14 − 7 =', '12 − 5 =', '16 − 8 =', '20 − 13 =', '11 − 9 =', '15 − 7 =', '13 − 6 =', '18 − 9 =']),
+    C('Combien faut-il ajouter ?', ['De 7 à 20 : ……', 'De 6 à 20 : ……', 'De 8 à 15 : ……', 'De 13 à 20 : ……']),
+    T('Pose et calcule.', ['11 − 7 =', '20 − 18 =', '15 − 9 =', '14 − 6 =']),
+    T('Problèmes à deux étapes.', [
+      'Goblet a 20 pièces, il en dépense 8 puis 7. Combien lui reste-t-il ?',
+      'Il y a 20 graines, on en plante 6 puis 9. Combien en reste-t-il ?',
     ]),
   ]),
 ]
@@ -1026,7 +1422,7 @@ fiches.soustraction = [
 // C'est ce qui ressemble le plus à un vrai test de l'école.
 
 fiches.melange = [
-  page('Mélange 1 — Les nombres', 'Un peu de tout : suites, dizaines et comparaisons.', [
+  page(FACILE, 'Mélange — Les nombres', 'Un peu de tout : suites, dizaines et comparaisons.', [
     L('Complète les suites.', [
       suite(14, 1, 6, [2, 4]),
       suite(37, 1, 6, [1, 3]),
@@ -1037,8 +1433,8 @@ fiches.melange = [
     C('Écris <, > ou =.', ['35 …… 53', '68 …… 68', '71 …… 17', '49 …… 50', '90 …… 89', '26 …… 62']),
     T('Écris en chiffres.', ['septante-quatre = ……', 'huitante-six = ……', 'nonante-deux = ……', 'cinquante-huit = ……']),
   ]),
-  page('Mélange 2 — Les calculs', 'Additions, soustractions et bonds.', [
-    C('Calcule.', ['24 + 8 =', '37 + 6 =', '45 − 7 =', '53 − 9 =', '62 + 18 =', '74 − 26 =', '85 + 12 =', '91 − 35 =']),
+  page(MOYEN, 'Mélange — Les calculs', 'Additions, soustractions et bonds.', [
+    C('Calcule.', ['24 + 8 =', '37 + 6 =', '15 − 7 =', '13 − 9 =', '62 + 18 =', '14 − 6 =', '85 + 12 =', '11 − 5 =']),
     L('Complète les suites de bonds.', [
       suite(10, 2, 6, [2, 4]),
       suite(25, 5, 6, [1, 3]),
@@ -1051,21 +1447,62 @@ fiches.melange = [
       'Il y a 45 fleurs, puis 35 de plus. Combien en tout ?',
     ]),
   ]),
-  page('Mélange 3 — Comme un test', 'Toutes les sortes d’exercices, comme au test de maths.', [
+  page(FACILE, 'Mélange — Les petits nombres', 'Un peu de tout, avec des nombres faciles.', [
+    L('Complète les suites.', [suite(3, 1, 5, [2]), suite(8, 1, 5, [1, 3]), suite(4, 2, 5, [2])]),
+    P('Combien de dizaines et d’unités ?', ['Nombre', 'Dizaines', 'Unités'], decomposer([12, 15, 18, 20])),
+    C('Écris <, > ou =.', ['5 …… 9', '12 …… 12', '20 …… 2', '7 …… 11']),
+    C('Calcule.', ['6 + 3 =', '9 + 4 =', '12 − 3 =', '15 − 5 =']),
+    T('Écris en chiffres.', ['sept = ……', 'treize = ……', 'dix-huit = ……', 'vingt = ……']),
+  ]),
+  page(FACILE, 'Mélange — On démarre', 'Des exercices de chaque sorte, tout en douceur.', [
+    L('Complète les suites.', [suite(6, 1, 5, [1, 3]), suite(10, 1, 5, [2]), suite(0, 5, 5, [2, 4])]),
+    C('Calcule.', ['4 + 5 =', '8 + 2 =', '11 + 4 =', '10 − 4 =', '14 − 2 =', '16 − 6 =']),
+    P('Encadre le nombre.', ['Avant', 'Nombre', 'Après'], encadrer([5, 9, 14, 19])),
+    T('Réponds.', [
+      'Quel est le nombre juste après 12 ?',
+      'Range du plus petit au plus grand : 8 — 3 — 15',
+    ]),
+  ]),
+  page(MOYEN, 'Mélange — Jusqu’à 70', 'Toutes les sortes d’exercices, jusqu’à septante.', [
+    L('Complète les suites.', [suite(34, 1, 5, [2]), suite(45, 2, 5, [1, 3]), suite(30, 5, 5, [2, 4])]),
+    P('Combien de dizaines et d’unités ?', ['Nombre', 'Dizaines', 'Unités'], decomposer([42, 56, 63, 38])),
+    C('Calcule.', ['27 + 8 =', '34 + 16 =', '15 − 7 =', '20 − 18 =', '38 + 12 =', '11 − 4 =']),
+    C('Écris <, > ou =.', ['34 …… 43', '58 …… 58', '67 …… 50', '29 …… 30']),
+    T('Écris en chiffres.', ['quarante-six = ……', 'cinquante-neuf = ……', 'soixante-trois = ……']),
+  ]),
+  page(MOYEN, 'Mélange — Un peu de tout', 'Comme à l’école, un exercice de chaque sorte.', [
+    L('Complète les suites.', [suite(48, 1, 5, [1, 3]), suite(36, 2, 5, [2]), suite(25, 5, 5, [1, 3])]),
+    C('Calcule.', ['23 + 19 =', '36 + 27 =', '14 − 6 =', '18 − 9 =', '41 + 18 =', '15 − 7 =']),
+    P('Encadre le nombre.', ['Avant', 'Nombre', 'Après'], encadrer([40, 55, 60, 49])),
+    T('Range du plus petit au plus grand.', ['47 — 74 — 44 — 77 → …… , …… , …… , ……']),
+    T('Écris en lettres.', ['38 = ……………………', '52 = ……………………', '66 = ……………………']),
+  ]),
+  page(DIFFICILE, 'Mélange — Comme un test', 'Toutes les sortes d’exercices, comme au test de maths.', [
     L('Complète les suites.', [suite(47, 1, 5, [2]), suite(60, 2, 5, [1, 3]), suite(35, 5, 5, [2, 4])]),
     P('Encadre le nombre.', ['Avant', 'Nombre', 'Après'], encadrer([40, 69, 80, 99])),
-    C('Calcule.', ['28 + 9 =', '46 + 27 =', '53 − 8 =', '72 − 35 =', '64 + 16 =', '90 − 45 =']),
+    C('Calcule.', ['28 + 9 =', '46 + 27 =', '13 − 8 =', '17 − 5 =', '64 + 16 =', '20 − 15 =']),
     T('Écris en lettres.', ['38 = ……………………', '71 = ……………………', '85 = ……………………', '94 = ……………………']),
     T('Range du plus petit au plus grand.', ['56 — 65 — 55 — 66 → …… , …… , …… , ……']),
   ]),
-  page('Mélange 4 — Le grand défi', 'Le plus difficile : tout mélangé, jusqu’à 100.', [
-    C('Calcule.', ['58 + 37 =', '74 − 29 =', '66 + 28 =', '92 − 47 =', '85 − 38 =', '49 + 43 =']),
+  page(DIFFICILE, 'Mélange — Le grand défi', 'Le plus difficile : tout mélangé, jusqu’à 100.', [
+    C('Calcule.', ['58 + 37 =', '14 − 9 =', '66 + 28 =', '12 − 7 =', '15 − 8 =', '49 + 43 =']),
     L('Complète les suites.', [suite(78, 1, 5, [1, 3]), suite(84, 2, 5, [2, 4]), suite(55, 5, 5, [1, 3])]),
     C('Écris <, > ou =.', ['87 …… 78', '100 …… 99', '66 …… 66', '45 …… 54']),
     P('Combien de dizaines et d’unités ?', ['Nombre', 'Dizaines', 'Unités'], decomposer([87, 95, 100, 69])),
     T('Problèmes à deux étapes.', [
       'Globlet a 72 pièces, il en dépense 35 puis en gagne 28. Combien a-t-il ?',
       'Il y a 100 graines, on en plante 46 puis 27. Combien en reste-t-il ?',
+    ]),
+  ]),
+  page(DIFFICILE, 'Mélange — La révision du test', 'Tout le programme en une feuille, comme un vrai test.', [
+    L('Complète les suites.', [suite(86, 1, 5, [1, 3]), suite(74, 2, 5, [2]), suite(70, 5, 5, [1, 3])]),
+    C('Calcule.', ['67 + 28 =', '13 − 7 =', '55 + 39 =', '12 − 8 =', '76 + 19 =', '20 − 14 =']),
+    P('Combien de dizaines et d’unités ?', ['Nombre', 'Dizaines', 'Unités'], decomposer([78, 85, 93, 100])),
+    C('Écris <, > ou =.', ['79 …… 97', '88 …… 88', '100 …… 99', '65 …… 56']),
+    T('Écris en lettres.', ['74 = ……………………', '88 = ……………………', '95 = ……………………']),
+    T('Problèmes.', [
+      'Globlet a 84 pièces, il en dépense 37. Combien lui reste-t-il ?',
+      'Il y a 56 billes rouges et 38 bleues. Combien en tout ?',
     ]),
   ]),
 ]
@@ -1270,15 +1707,24 @@ function rallongerCalculs(bloc, combien, suivant) {
   if (modeles.length < 2) return
 
   const signe = modeles[0].signe
-  const lesA = modeles.map((m) => m.a)
-  const lesB = modeles.map((m) => m.b)
-  const [minA, maxA] = [Math.min(...lesA), Math.max(...lesA)]
-  const [minB, maxB] = [Math.min(...lesB), Math.max(...lesB)]
+  // Chaque opération a son domaine : l'addition va jusqu'à 99, la soustraction
+  // reste dans les nombres jusqu'à 20. Sur une page mixte, les additions ne
+  // doivent pas tirer les soustraintes générées au-delà de 20 : on ne regarde
+  // donc que les modèles du même signe que celui qu'on va produire.
+  const memeSigne = modeles.filter((m) => m.signe === signe)
+  const plafondOperation = signe === '+' ? 99 : 20
+  const lesA = memeSigne.map((m) => m.a)
+  const lesB = memeSigne.map((m) => m.b)
+  const [minA, maxA] = [Math.min(...lesA), Math.min(Math.max(...lesA), plafondOperation)]
+  const [minB, maxB] = [Math.min(...lesB), Math.min(Math.max(...lesB), plafondOperation)]
+  // Les modèles du même signe peuvent être trop peu nombreux pour en déduire un
+  // domaine fiable (une seule soustraction sur une page d'additions).
+  if (memeSigne.length < 2 || minA > maxA || minB > maxB) return
   // La fiche travaille-t-elle le passage de la dizaine ? On garde la même nature.
-  const avecPassage = modeles.every((m) =>
+  const avecPassage = memeSigne.every((m) =>
     m.signe === '+' ? (m.a % 10) + (m.b % 10) >= 10 : m.a % 10 < m.b % 10,
   )
-  const sansPassage = modeles.every((m) =>
+  const sansPassage = memeSigne.every((m) =>
     m.signe === '+' ? (m.a % 10) + (m.b % 10) < 10 : m.a % 10 >= m.b % 10,
   )
 
@@ -1291,7 +1737,7 @@ function rallongerCalculs(bloc, combien, suivant) {
     const a = minA + Math.floor(suivant() * (maxA - minA + 1))
     const b = minB + Math.floor(suivant() * (maxB - minB + 1))
     const resultat = signe === '+' ? a + b : a - b
-    if (resultat < 0 || resultat > 100) continue
+    if (resultat < 0 || resultat > plafondOperation) continue
 
     const passage = signe === '+' ? (a % 10) + (b % 10) >= 10 : a % 10 < b % 10
     if (avecPassage && !passage) continue
@@ -1415,6 +1861,13 @@ function remplirPage(page, cible = 92) {
 
 for (const pages of Object.values(fiches)) {
   for (const p of pages) remplirPage(p)
+}
+
+// Les fiches sortent dans l'ordre des niveaux : Facile d'abord, Difficile en
+// dernier. `sort` est stable, donc l'ordre d'écriture est conservé à l'intérieur
+// d'un même niveau — la progression voulue par thème reste intacte.
+for (const pages of Object.values(fiches)) {
+  pages.sort((a, b) => a.niveau - b.niveau)
 }
 
 // ═══════════════════════════ BANQUE DE QUESTIONS ═══════════════════════════
@@ -1543,14 +1996,20 @@ questions['bonds-2'] = questionsBonds(2)
 questions['bonds-5'] = questionsBonds(5)
 questions['bonds-10'] = questionsBonds(10)
 
-/** Calculs : paires choisies pour couvrir avec et sans passage de dizaine. */
+/**
+ * Calculs : paires choisies pour couvrir avec et sans passage de dizaine.
+ * Deux domaines distincts, comme le générateur `calcul` :
+ * - addition    : résultat jusqu'à 99, la difficulté fait grandir les nombres ;
+ * - soustraction : tout reste dans les nombres jusqu'à 20, et c'est le passage
+ *   de la dizaine (puis le petit reste) qui fait monter la difficulté.
+ */
 function questionsCalcul(operation) {
   const paires = {
     1: operation === 'addition' ? [[5, 3], [12, 4], [10, 7], [14, 2], [6, 8]] : [[9, 4], [15, 3], [18, 5], [12, 2], [17, 6]],
-    2: operation === 'addition' ? [[21, 6], [18, 5], [24, 3], [15, 9], [22, 8]] : [[26, 4], [29, 7], [23, 5], [30, 8], [28, 6]],
-    3: operation === 'addition' ? [[34, 8], [27, 15], [42, 6], [38, 9], [25, 25]] : [[45, 7], [38, 9], [50, 15], [43, 8], [41, 6]],
-    4: operation === 'addition' ? [[47, 16], [58, 9], [63, 25], [54, 18], [69, 7]] : [[62, 18], [71, 9], [65, 27], [58, 19], [74, 8]],
-    5: operation === 'addition' ? [[58, 37], [64, 29], [73, 19], [47, 46], [85, 15]] : [[92, 48], [85, 39], [100, 57], [81, 46], [94, 28]],
+    2: operation === 'addition' ? [[21, 6], [18, 5], [24, 3], [15, 9], [22, 8]] : [[16, 4], [19, 7], [13, 3], [20, 8], [18, 6]],
+    3: operation === 'addition' ? [[34, 8], [27, 15], [42, 6], [38, 9], [25, 25]] : [[15, 7], [14, 9], [20, 15], [13, 8], [16, 6]],
+    4: operation === 'addition' ? [[47, 16], [58, 9], [63, 25], [54, 18], [69, 7]] : [[12, 8], [17, 9], [20, 13], [15, 9], [14, 8]],
+    5: operation === 'addition' ? [[58, 37], [64, 29], [73, 19], [47, 46], [84, 15]] : [[20, 17], [18, 16], [20, 19], [17, 14], [19, 18]],
   }
   const parDifficulte = {}
   for (const [niveau, listePaires] of Object.entries(paires)) {
@@ -1697,6 +2156,20 @@ for (const sujet of SUJETS_CONNUS) {
   if (!fiches[sujet]?.length) erreurs.push(`aucune fiche pour ${sujet}`)
 }
 if (!fiches.melange?.length) erreurs.push('aucune fiche mixte')
+
+// Chaque sujet offre trois fiches par niveau : l'enfant qui bloque en Facile
+// doit pouvoir s'entraîner sans retomber tout de suite sur la même feuille.
+for (const [id, pages] of Object.entries(fiches)) {
+  for (const niveau of [FACILE, MOYEN, DIFFICILE]) {
+    const compte = pages.filter((p) => p.niveau === niveau).length
+    if (compte !== 3) erreurs.push(`${id} : ${compte} fiche(s) de niveau ${niveau}, il en faut 3`)
+  }
+  for (const p of pages) {
+    if (![FACILE, MOYEN, DIFFICILE].includes(p.niveau)) {
+      erreurs.push(`${id} / ${p.titre} : niveau « ${p.niveau} » inconnu`)
+    }
+  }
+}
 
 // — Les questions —
 const SAISIES = ['pave', 'qcm', 'rangement', 'droite']

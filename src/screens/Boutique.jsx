@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useStore, compterMedaillesOr } from '../state/store.js'
 import { CATEGORIES, objetsDe, disponibilite, NOMS_RARETE } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
 import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
 import { Piece, Cadenas } from '../components/Icones.jsx'
@@ -19,7 +19,7 @@ export default function Boutique() {
 
   const medaillesOr = compterMedaillesOr(donnees)
   const liste = objetsDe(categorie)
-  const cibleGloblet = CATEGORIES.find((c) => c.id === categorie)?.cible === 'globlet'
+  const cibleGoblet = CATEGORIES.find((c) => c.id === categorie)?.cible === 'goblet'
 
   // L'aperçu : les objets équipés, plus celui qu'on regarde.
   const equipesApercu = apercu ? { ...donnees.objets.equipes, [apercu.emplacement]: apercu.id } : donnees.objets.equipes
@@ -44,11 +44,11 @@ export default function Boutique() {
         libelleRetour="Retour à la classe"
       />
 
-      {/* Aperçu : sur Globlet, ou en vignette pour les objets de classe */}
+      {/* Aperçu : sur Goblet, ou en vignette pour les objets de classe */}
       <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-4xl bg-ciel py-3">
         <span className="absolute left-4 top-3 text-[13px] font-black tracking-wide text-encre/55">APERÇU</span>
-        {cibleGloblet ? (
-          <Globlet taille={136} equipes={equipesApercu} humeur={apercu ? 'saut' : 'idle'} />
+        {cibleGoblet ? (
+          <Goblet taille={136} equipes={equipesApercu} humeur={apercu ? 'saut' : 'idle'} />
         ) : (
           <div className="flex h-[170px] items-center justify-center">
             {apercu ? (

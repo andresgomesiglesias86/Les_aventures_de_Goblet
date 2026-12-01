@@ -1,4 +1,4 @@
-# Les Aventures de Globlet
+# Les Aventures de Goblet
 
 Web app éducative multi-matières pour une enfant de 8 ans (4H, Suisse romande).
 Les mathématiques sont le premier module matière ; le moteur n'est pas propre aux maths.
@@ -32,7 +32,7 @@ src/
     index.js        load / save / exporter / importer
   state/store.js    Zustand : navigation + toute la logique de jeu
   screens/          Un fichier par écran
-  components/       Globlet (SVG par calques), icônes, saisies, UI partagée
+  components/       Goblet (SVG par calques), icônes, saisies, UI partagée
   utils/
     nombreEnLettres.js  Septante / nonante / huitante
 ```

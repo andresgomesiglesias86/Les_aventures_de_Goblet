@@ -99,6 +99,28 @@ describe('impression des fiches', () => {
     expect(f.fenetre.open).not.toHaveBeenCalled()
   })
 
+  it('imprime le niveau en étoiles sur la feuille', () => {
+    const f = fausseFenetre()
+    imprimerFiches({
+      competence,
+      pages: [
+        {
+          niveau: 2,
+          titre: 'Essai',
+          consigne: 'x',
+          blocs: [{ type: 'calculs', intitule: 'Calcule.', operations: ['1 + 1 ='] }],
+        },
+      ],
+      fenetre: f.fenetre,
+    })
+
+    const html = f.html()
+    // Deux étoiles pleines, une vide, et le mot écrit en toutes lettres : une
+    // fiche sortie du classeur doit dire elle-même sa difficulté.
+    expect(html).toContain('★★☆')
+    expect(html).toContain('Moyen')
+  })
+
   it('rend faux si le navigateur bloque la fenêtre', () => {
     const f = fausseFenetre({ bloquee: true })
     const pages = fichesDe('bonds-5').slice(0, 1)
@@ -118,7 +140,7 @@ describe('impression des fiches', () => {
             {
               type: 'texte',
               intitule: 'Longs.',
-              enonces: ['Globlet a 28 pièces et en gagne 9. Combien en a-t-il en tout ?'],
+              enonces: ['Goblet a 28 pièces et en gagne 9. Combien en a-t-il en tout ?'],
             },
           ],
         },

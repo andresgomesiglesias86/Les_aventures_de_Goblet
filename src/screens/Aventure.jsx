@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, MATIERES, cleNiveau, niveauDebloque, niveauEnCours } from '../state/store.js'
 import { LONGUEURS } from '../config/economie.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces } from '../components/Ui.jsx'
 import { PastilleMedaille, Cadenas, Jouer } from '../components/Icones.jsx'
 
@@ -117,7 +117,7 @@ export default function Aventure() {
             )
           })}
 
-          {/* Globlet, posé sur le niveau en cours */}
+          {/* Goblet, posé sur le niveau en cours */}
           <motion.div
             className="absolute"
             animate={{
@@ -127,7 +127,7 @@ export default function Aventure() {
             transition={{ type: 'spring', stiffness: 120, damping: 18 }}
             style={{ pointerEvents: 'none' }}
           >
-            <Globlet taille={68} equipes={donnees.objets.equipes} />
+            <Goblet taille={68} equipes={donnees.objets.equipes} />
           </motion.div>
         </div>
       </div>

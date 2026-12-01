@@ -67,10 +67,14 @@ export function appliquerReponse(fiche, statut, points = 0) {
 /**
  * Difficulté à utiliser pour la prochaine question.
  * @param {object} fiche fiche de maîtrise
- * @param {{ mode: 'aventure'|'exercice'|'entrainement'|'test-blanc', difficulteBase?: number }} contexte
+ * @param {object} contexte
+ * @param {'aventure'|'exercice'|'entrainement'|'test-blanc'} contexte.mode
+ * @param {number} [contexte.difficulteBase] difficulté visée (1 à 5)
+ * @param {1|2|3} [contexte.niveauChoisi] niveau demandé par la joueuse ; sans
+ *   lui, `difficulteBase` ne sert qu'à l'aventure et au test blanc.
  */
 export function difficultePour(fiche, contexte) {
-  const { mode, difficulteBase } = contexte
+  const { mode, difficulteBase, niveauChoisi } = contexte
 
   // Test blanc : difficulté fixe, pas d'adaptation (pour refléter le vrai test).
   if (mode === 'test-blanc') {
@@ -84,7 +88,16 @@ export function difficultePour(fiche, contexte) {
     return borner(base + ecart)
   }
 
-  // Exercice et devoir « Entraînement » : la difficulté suit le niveau de maîtrise.
+  // Niveau choisi par la joueuse (écran Exercice, ou entraînement d'un devoir) :
+  // on le respecte. Elle a demandé « Difficile », elle doit recevoir du
+  // difficile, même si sa maîtrise est encore basse — sinon le bouton ne
+  // servirait à rien. `niveauChoisi` est explicite : `difficulteBase` seul ne
+  // suffirait pas, le devoir le renseigne toujours pour son test blanc.
+  if (niveauChoisi && difficulteBase) {
+    return borner(difficulteBase)
+  }
+
+  // Sinon : la difficulté suit le niveau de maîtrise.
   return borner(fiche.niveau)
 }
 

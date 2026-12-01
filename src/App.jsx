@@ -5,6 +5,7 @@ import Aventure from './screens/Aventure.jsx'
 import Question from './screens/Question.jsx'
 import Resultat from './screens/Resultat.jsx'
 import Exercice from './screens/Exercice.jsx'
+import FicheDetail from './screens/FicheDetail.jsx'
 import Devoir from './screens/Devoir.jsx'
 import Classe from './screens/Classe.jsx'
 import Boutique from './screens/Boutique.jsx'
@@ -17,6 +18,7 @@ const ECRANS = {
   question: Question,
   resultat: Resultat,
   exercice: Exercice,
+  fiche: FicheDetail,
   devoir: Devoir,
   classe: Classe,
   boutique: Boutique,

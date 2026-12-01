@@ -84,6 +84,21 @@ describe('difficultePour', () => {
     expect(difficultePour(fiche(2), { mode: 'entrainement' })).toBe(2)
   })
 
+  it('un niveau choisi prime sur la maîtrise', () => {
+    // Maîtrise basse, mais la joueuse a demandé du difficile : elle l'obtient.
+    expect(difficultePour(fiche(1), { mode: 'exercice', difficulteBase: 5, niveauChoisi: 3 })).toBe(5)
+    expect(difficultePour(fiche(1), { mode: 'entrainement', difficulteBase: 5, niveauChoisi: 3 })).toBe(5)
+    // Et l'inverse : maîtrise haute, niveau facile demandé.
+    expect(difficultePour(fiche(5), { mode: 'entrainement', difficulteBase: 1, niveauChoisi: 1 })).toBe(1)
+  })
+
+  it('sans niveau choisi, la difficulté de base n’écrase pas la maîtrise', () => {
+    // Le devoir renseigne toujours `difficulteBase` pour son test blanc : elle
+    // ne doit pas s'appliquer à l'entraînement tant qu'aucun niveau n'est demandé.
+    expect(difficultePour(fiche(2), { mode: 'entrainement', difficulteBase: 5 })).toBe(2)
+    expect(difficultePour(fiche(4), { mode: 'exercice', difficulteBase: 1 })).toBe(4)
+  })
+
   it('reste toujours entre 1 et 5', () => {
     for (let niveau = 1; niveau <= 5; niveau += 1) {
       for (let base = 1; base <= 5; base += 1) {

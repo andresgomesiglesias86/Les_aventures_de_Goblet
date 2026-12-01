@@ -198,6 +198,21 @@ export function Jouer({ taille = 26 }) {
   )
 }
 
+/**
+ * Niveau d'une fiche, en étoiles : ★☆☆ facile, ★★☆ moyen, ★★★ difficile.
+ * Lisible d'un coup d'œil, même pour une enfant qui ne lit pas encore vite.
+ */
+export function EtoilesNiveau({ niveau, taille = 16 }) {
+  const noms = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile' }
+  return (
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={noms[niveau] ?? 'Niveau'}>
+      {[1, 2, 3].map((n) => (
+        <Etoile key={n} taille={taille} pleine={n <= niveau} />
+      ))}
+    </span>
+  )
+}
+
 /** Petit livre : ouvre les fiches d'exercices à imprimer. */
 export function Livre({ taille = 28 }) {
   return (

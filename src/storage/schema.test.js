@@ -97,18 +97,14 @@ describe('migration v1 → v2 : éclatement des compétences', () => {
 
   it('les devoirs stockés pointent vers les nouveaux ids, sans doublon', () => {
     const { devoirs } = migrer(sauvegardeV1())
-    expect(devoirs[0].competences).toEqual(['bonds-2', 'bonds-5', 'bonds-10'])
-    expect(devoirs[1].competences).toEqual([
-      'suite-numerique',
-      'bonds-2',
-      'bonds-5',
-      'bonds-10',
-      'addition',
-      'soustraction',
-    ])
+    // « Fiche des bonds » est retirée en v3, et « TS Maths » est rafraîchi en v4
+    // avec le contenu actuel du code : on cherche le devoir par son id plutôt
+    // que par sa position, qui dépend des migrations suivantes.
+    const ts = devoirs.find((d) => d.id === 'ts-maths-2026-12-04')
+    expect(ts.competences).toContain('addition')
+    expect(ts.competences).toContain('soustraction')
     // Le reste du devoir est intact.
-    expect(devoirs[0].titre).toBe('Fiche des bonds')
-    expect(devoirs[1].nombreQuestions).toBe(12)
+    expect(ts.nombreQuestions).toBe(12)
   })
 
   it('les erreurs fréquentes suivent le même éclatement', () => {
@@ -147,11 +143,102 @@ describe('migrer — cas limites', () => {
     expect(Array.isArray(apres.devoirs)).toBe(true)
   })
 
-  it('laisse une sauvegarde déjà en v2 inchangée', () => {
-    const v2 = sauvegardeInitiale()
-    v2.maitrise = { addition: { ...maitriseInitiale(), niveau: 5, meilleurNiveau: 5 } }
-    const apres = migrer(v2)
+  it('laisse une sauvegarde déjà à jour inchangée', () => {
+    const courante = sauvegardeInitiale()
+    courante.maitrise = { addition: { ...maitriseInitiale(), niveau: 5, meilleurNiveau: 5 } }
+    const apres = migrer(courante)
     expect(apres.maitrise.addition.niveau).toBe(5)
     expect(apres.maitrise.soustraction).toBeUndefined()
+  })
+})
+
+describe('migration v2 → v3 : retrait du devoir d’exemple', () => {
+  /** Une sauvegarde v2, telle qu'elle dort déjà dans le navigateur. */
+  function sauvegardeV2() {
+    return {
+      version: 2,
+      pieces: 51,
+      profil: { prenom: 'Zoé' },
+      resultats: {},
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      devoirs: [
+        { id: 'ts-maths-2026-12-04', type: 'test', titre: 'TS Maths', competences: ['bonds-2'] },
+        { id: 'fiche-bonds-2026-12-05', type: 'devoir', titre: 'Fiche des bonds', competences: ['bonds-2'] },
+        { id: 'devoir-perso-123', type: 'devoir', titre: 'Mon devoir à moi', competences: ['addition'] },
+      ],
+    }
+  }
+
+  it('enlève « Fiche des bonds » des parties déjà enregistrées', () => {
+    const { devoirs } = migrer(sauvegardeV2())
+    expect(devoirs.map((d) => d.titre)).not.toContain('Fiche des bonds')
+  })
+
+  it('garde le test d’exemple et les devoirs ajoutés par le parent', () => {
+    const { devoirs } = migrer(sauvegardeV2())
+    expect(devoirs.map((d) => d.titre)).toEqual(['TS Maths', 'Mon devoir à moi'])
+  })
+
+  it('ne touche à rien d’autre : pièces, prénom, progression', () => {
+    const apres = migrer(sauvegardeV2())
+    expect(apres.pieces).toBe(51)
+    expect(apres.profil.prenom).toBe('Zoé')
+    expect(apres.version).toBe(VERSION)
+  })
+
+  it('ne le réintroduit pas par les données d’exemple', () => {
+    // `migrer` complète les champs absents depuis une sauvegarde neuve : le
+    // devoir retiré ne doit pas revenir par cette porte.
+    const neuve = sauvegardeInitiale()
+    expect(neuve.devoirs.map((d) => d.id)).not.toContain('fiche-bonds-2026-12-05')
+    expect(migrer(sauvegardeV2()).devoirs.map((d) => d.id)).not.toContain('fiche-bonds-2026-12-05')
+  })
+
+  it('supporte une sauvegarde sans liste de devoirs', () => {
+    const apres = migrer({ ...sauvegardeV2(), devoirs: undefined })
+    expect(Array.isArray(apres.devoirs)).toBe(true)
+  })
+})
+
+describe('migration v3 → v4 : rafraîchissement des devoirs d’exemple', () => {
+  /** Une sauvegarde v3 avec « TS Maths » tel qu'il existait avant additions/soustractions. */
+  function sauvegardeV3() {
+    return {
+      version: 3,
+      pieces: 51,
+      profil: { prenom: 'Zoé' },
+      resultats: {},
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      devoirs: [
+        {
+          id: 'ts-maths-2026-12-04',
+          type: 'test',
+          titre: 'TS Maths',
+          competences: ['suite-numerique', 'dizaines-unites', 'mot-nombre', 'comparaison', 'bonds-2', 'bonds-5'],
+          nombreQuestions: 12,
+        },
+        { id: 'devoir-perso-123', type: 'devoir', titre: 'Mon devoir à moi', competences: ['addition'] },
+      ],
+    }
+  }
+
+  it('remet « TS Maths » à jour avec les additions et soustractions', () => {
+    const { devoirs } = migrer(sauvegardeV3())
+    const ts = devoirs.find((d) => d.id === 'ts-maths-2026-12-04')
+    expect(ts.competences).toContain('addition')
+    expect(ts.competences).toContain('soustraction')
+  })
+
+  it('ne touche pas aux devoirs ajoutés par le parent', () => {
+    const { devoirs } = migrer(sauvegardeV3())
+    const perso = devoirs.find((d) => d.id === 'devoir-perso-123')
+    expect(perso.competences).toEqual(['addition'])
+    expect(perso.titre).toBe('Mon devoir à moi')
   })
 })

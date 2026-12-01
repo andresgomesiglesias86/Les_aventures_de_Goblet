@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Les Aventures de Globlet',
-        short_name: 'Globlet',
+        name: 'Les Aventures de Goblet',
+        short_name: 'Goblet',
         description: 'Jeu éducatif de mathématiques pour le cycle 1',
         lang: 'fr-CH',
         start_url: './',

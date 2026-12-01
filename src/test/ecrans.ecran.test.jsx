@@ -388,11 +388,9 @@ describe('Devoir', () => {
 
     expect(screen.getByText('Mes devoirs et tests')).toBeTruthy()
     expect(screen.getAllByText('TS Maths').length).toBeGreaterThan(0)
-    expect(screen.getByText('Fiche des bonds')).toBeTruthy()
     expect(screen.getByText('04.12.2026')).toBeTruthy()
     // Le type est affiché
     expect(screen.getAllByText('Test').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Devoir').length).toBeGreaterThan(0)
     // Les sujets du devoir, puis les deux boutons
     expect(screen.getByText(/Ce qu’on va réviser · 12 questions/)).toBeTruthy()
     expect(screen.getByText('Suite jusqu’à 100')).toBeTruthy()
@@ -402,11 +400,67 @@ describe('Devoir', () => {
     expect(screen.getByRole('button', { name: /Test blanc/ })).toBeTruthy()
   })
 
-  it('le bouton devient « Devoir blanc » pour un devoir', async () => {
+  it('montre la progression en médailles, pas en étoiles', async () => {
     const u = userEvent.setup()
     render(<App />)
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
-    await u.click(screen.getByText('Fiche des bonds'))
+
+    // Chaque sujet porte une médaille, sans compteur de points : à côté du nom
+    // du sujet, le chiffre n'apportait rien de lisible.
+    const medailles = screen.getAllByRole('img', { name: /Pas encore de médaille/ })
+    expect(medailles.length).toBeGreaterThan(0)
+    expect(screen.queryByLabelText(/étoiles sur 5/)).toBe(null)
+    expect(screen.queryByText(/points/)).toBe(null)
+  })
+
+  it('laisse choisir le niveau de l’entraînement', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+
+    expect(screen.getByText('Entraînement : quel niveau ?')).toBeTruthy()
+    // « Moyen » est proposé par défaut.
+    expect(screen.getByRole('button', { name: /^Moyen$/ }).getAttribute('aria-pressed')).toBe('true')
+
+    await u.click(screen.getByRole('button', { name: /^Difficile$/ }))
+    await u.click(screen.getByRole('button', { name: /Entraînement/ }))
+
+    expect(useStore.getState().session.contexte.niveau).toBe(3)
+    expect(useStore.getState().session.mode).toBe('entrainement')
+  })
+
+  it('le test blanc reste au niveau du vrai test', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+
+    await u.click(screen.getByRole('button', { name: /^Facile$/ }))
+    await u.click(screen.getByRole('button', { name: /Test blanc/ }))
+
+    // Le niveau choisi ne s'applique pas : une répétition générale doit
+    // ressembler au vrai test.
+    expect(useStore.getState().session.contexte.niveau).toBeUndefined()
+  })
+
+  it('le bouton devient « Devoir blanc » pour un devoir', async () => {
+    // Les données d'exemple ne contiennent qu'un test : on ajoute un devoir
+    // pour vérifier le libellé qui lui est propre.
+    useStore.getState().ajouterDevoir({
+      id: 'devoir-essai',
+      type: 'devoir',
+      matiere: 'maths',
+      titre: 'Fiche d’essai',
+      date: '2026-12-10',
+      objectif: 'Compter de 2 en 2',
+      competences: ['bonds-2'],
+      nombreQuestions: 8,
+      difficulteTest: 3,
+    })
+
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByText('Fiche d’essai'))
     expect(screen.getByRole('button', { name: /Devoir blanc/ })).toBeTruthy()
   })
 
@@ -630,14 +684,59 @@ describe('Exercice', () => {
     await u.click(screen.getByRole('button', { name: 'Exercice' }))
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
 
+    // La fenêtre ne montre que la LISTE des fiches, rangée par niveau :
+    // les exercices, eux, s'ouvrent en plein écran.
     expect(screen.getByText(/Fiches — Compter de 5 en 5/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Télécharger en PDF/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Imprimer cette fiche/ })).toBeTruthy()
-    // La première fiche de « de 5 en 5 » s'affiche avec sa consigne et ses exercices.
-    expect(screen.getByText('Avance de cinq en cinq.')).toBeTruthy()
-    expect(screen.getByText('Complète les suites de 5 en 5.')).toBeTruthy()
+    for (const nom of ['Facile', 'Moyen', 'Difficile']) {
+      expect(screen.getAllByText(nom).length, nom).toBeGreaterThan(0)
+    }
+    expect(screen.queryByRole('button', { name: /Télécharger en PDF/ })).toBe(null)
 
     await u.click(screen.getByRole('button', { name: 'Fermer les fiches' }))
     expect(screen.queryByText(/Fiches — Compter de 5 en 5/)).toBe(null)
+  })
+
+  it('ouvre une fiche en plein écran, avec les boutons PDF et impression', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
+
+    // Les fiches portent leur niveau dans leur nom accessible.
+    const difficiles = screen.getAllByRole('button', { name: /— Difficile$/ })
+    expect(difficiles.length).toBe(3)
+
+    await u.click(difficiles[0])
+
+    // On a quitté la fenêtre pour une vraie page.
+    expect(useStore.getState().ecran).toBe('fiche')
+    expect(screen.queryByText(/^Fiches — /)).toBe(null)
+    expect(screen.getByRole('button', { name: /Télécharger en PDF/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Imprimer cette fiche/ })).toBeTruthy()
+    expect(screen.getByText(/exercices/)).toBeTruthy()
+
+    // Et on revient aux exercices.
+    await u.click(screen.getByRole('button', { name: /Retour aux exercices/ }))
+    expect(useStore.getState().ecran).toBe('exercice')
+  })
+
+  it('laisse la joueuse choisir son niveau avant de jouer', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+
+    expect(screen.getByText('Quel niveau ?')).toBeTruthy()
+    const facile = screen.getByRole('button', { name: /^Facile$/ })
+    const difficile = screen.getByRole('button', { name: /^Difficile$/ })
+
+    // « Moyen » est proposé par défaut.
+    expect(screen.getByRole('button', { name: /^Moyen$/ }).getAttribute('aria-pressed')).toBe('true')
+
+    await u.click(difficile)
+    expect(difficile.getAttribute('aria-pressed')).toBe('true')
+    expect(facile.getAttribute('aria-pressed')).toBe('false')
+
+    await u.click(screen.getByRole('button', { name: /C’est parti/ }))
+    expect(useStore.getState().session.contexte.niveau).toBe(3)
   })
 })

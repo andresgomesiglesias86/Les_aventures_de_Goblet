@@ -125,6 +125,20 @@ function blocHtml(bloc) {
   return intitule
 }
 
+const NOMS_NIVEAUX = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile' }
+
+/**
+ * Le niveau en étoiles, imprimé en haut de la feuille.
+ * Une fiche sortie du classeur doit dire elle-même sa difficulté.
+ */
+function niveauHtml(niveau) {
+  if (!niveau) return ''
+  const etoiles = [1, 2, 3].map((n) => (n <= niveau ? '★' : '☆')).join('')
+  return `<span class="niveau"><span class="etoiles">${etoiles}</span> ${echapper(
+    NOMS_NIVEAUX[niveau] ?? '',
+  )}</span>`
+}
+
 function pageHtml(page, competence, numero, total) {
   const blocs = (page.blocs ?? []).map((bloc) => `<section class="bloc">${blocHtml(bloc)}</section>`).join('')
   return `
@@ -134,12 +148,15 @@ function pageHtml(page, competence, numero, total) {
           <span>Nom&nbsp;: <span class="pointilles"></span></span>
           <span>Date&nbsp;: <span class="pointilles court"></span></span>
         </div>
-        <h1>${echapper(page.titre)}</h1>
+        <div class="titre-ligne">
+          <h1>${echapper(page.titre)}</h1>
+          ${niveauHtml(page.niveau)}
+        </div>
         <p class="sujet">${echapper(competence.nom)}${total > 1 ? ` — fiche ${numero} sur ${total}` : ''}</p>
         <p class="consigne">${echapper(page.consigne)}</p>
       </header>
       ${blocs}
-      <footer class="pied">Les Aventures de Globlet</footer>
+      <footer class="pied">Les Aventures de Goblet</footer>
     </article>`
 }
 
@@ -163,7 +180,14 @@ const STYLE = `
   .identite { display: flex; justify-content: space-between; font-size: 10.5pt; margin-bottom: 3mm; }
   .pointilles { display: inline-block; width: 52mm; border-bottom: 1.5px dotted #000; }
   .pointilles.court { width: 30mm; }
+  .titre-ligne { display: flex; align-items: baseline; justify-content: space-between; gap: 6mm; }
   h1 { font-size: 18pt; font-weight: 900; margin: 0 0 0.5mm; }
+  /* Le niveau en étoiles, encadré, pour se repérer dans un classeur */
+  .niveau {
+    flex: none; font-size: 9.5pt; font-weight: 900; white-space: nowrap;
+    border: 1.5px solid #000; border-radius: 2mm; padding: 0.8mm 2.5mm;
+  }
+  .etoiles { letter-spacing: 0.4mm; }
   .sujet { font-size: 9.5pt; margin: 0 0 1.5mm; color: #444; }
   .consigne { font-size: 11.5pt; margin: 0; }
 
@@ -231,7 +255,7 @@ export function imprimerFiches({ competence, pages, fenetre = window }) {
   const feuilles = (pages ?? []).filter(Boolean)
   if (feuilles.length === 0) return false
 
-  const titre = `Globlet — ${competence.nom}`
+  const titre = `Goblet — ${competence.nom}`
   const corps = feuilles.map((page, i) => pageHtml(page, competence, i + 1, feuilles.length)).join('')
 
   const html = `<!doctype html>

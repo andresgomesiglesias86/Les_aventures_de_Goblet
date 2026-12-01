@@ -111,6 +111,47 @@ describe('calcul — l’opération suit la compétence', () => {
   })
 })
 
+describe('calcul — domaines de nombres', () => {
+  it('l’addition ne dépasse jamais 99', () => {
+    for (let difficulte = 1; difficulte <= 5; difficulte += 1) {
+      for (let i = 0; i < 3000; i += 1) {
+        const q = genererQuestion('addition', difficulte)
+        const { gauche, droite } = q.affichage
+        expect(q.reponse).toBeLessThanOrEqual(99)
+        expect(gauche + droite).toBe(q.reponse)
+        // Les deux termes restent eux aussi dans le domaine.
+        expect(gauche).toBeLessThanOrEqual(99)
+        expect(droite).toBeLessThanOrEqual(99)
+      }
+    }
+  })
+
+  it('la soustraction reste dans les nombres jusqu’à 20', () => {
+    for (let difficulte = 1; difficulte <= 5; difficulte += 1) {
+      for (let i = 0; i < 3000; i += 1) {
+        const q = genererQuestion('soustraction', difficulte)
+        const { gauche, droite } = q.affichage
+        // Le plus grand nombre en jeu est le total dont on retire quelque chose.
+        expect(gauche).toBeLessThanOrEqual(20)
+        expect(droite).toBeLessThanOrEqual(20)
+        expect(gauche - droite).toBe(q.reponse)
+        // Jamais de résultat négatif : on reste dans les entiers naturels.
+        expect(q.reponse).toBeGreaterThanOrEqual(0)
+        expect(q.reponse).toBeLessThanOrEqual(20)
+      }
+    }
+  })
+
+  it('l’addition va bien jusqu’aux grands nombres aux difficultés hautes', () => {
+    // Garde-fou inverse : le plafond à 99 ne doit pas écraser la progression.
+    let maxVu = 0
+    for (let i = 0; i < 5000; i += 1) {
+      maxVu = Math.max(maxVu, genererQuestion('addition', 5).reponse)
+    }
+    expect(maxVu).toBeGreaterThan(80)
+  })
+})
+
 describe('comparaison — produit bien les trois signes', () => {
   it('<, > et = apparaissent tous', () => {
     const vus = new Set()

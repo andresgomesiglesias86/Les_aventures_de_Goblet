@@ -1,15 +1,15 @@
 // Catalogue de la boutique, piloté par les données.
 // Prix : commun 30-60, peu-commun 80-150, rare 200-300. Prix moyen visé ≈ 100.
 //
-// `emplacement` pour Globlet : tete | cou | visage | dos | main | compagnon
+// `emplacement` pour Goblet : tete | cou | visage | dos | main | compagnon
 // `emplacement` pour la classe : mur | bureau | sol | fenetre
 // Les objets `conditionOr` ne se débloquent qu'avec assez de médailles d'or.
 
 export const CATEGORIES = [
-  { id: 'chapeaux', nom: 'Chapeaux', cible: 'globlet' },
-  { id: 'tenues', nom: 'Tenues', cible: 'globlet' },
-  { id: 'accessoires', nom: 'Accessoires', cible: 'globlet' },
-  { id: 'animaux', nom: 'Animaux', cible: 'globlet' },
+  { id: 'chapeaux', nom: 'Chapeaux', cible: 'goblet' },
+  { id: 'tenues', nom: 'Tenues', cible: 'goblet' },
+  { id: 'accessoires', nom: 'Accessoires', cible: 'goblet' },
+  { id: 'animaux', nom: 'Animaux', cible: 'goblet' },
   { id: 'mobilier', nom: 'Mobilier', cible: 'classe' },
   { id: 'decorations', nom: 'Décorations', cible: 'classe' },
 ]

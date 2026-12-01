@@ -5,9 +5,17 @@ import maths from '../subjects/maths/index.js'
 import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES } from '../config/economie.js'
 import { objetParId, disponibilite } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
-import { lireMaitrise, appliquerReponse, difficultePour, etoilesPour } from '../engine/adaptatif.js'
+import {
+  lireMaitrise,
+  appliquerReponse,
+  difficultePour,
+  etoilesPour,
+  medailleCompetence,
+  pointsCompetence,
+} from '../engine/adaptatif.js'
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
+import { difficultePourNiveau } from '../data/fiches.js'
 
 // Registre des matières. Ajouter une matière = ajouter une entrée ici.
 export const MATIERES = { maths }
@@ -54,6 +62,14 @@ export const useStore = create((set, get) => ({
     set({ devoirActif: id })
   },
 
+  // Fiche affichée en plein écran : { competence: { id, nom }, index }
+  ficheOuverte: null,
+
+  /** Ouvre une fiche d'exercices en plein écran. */
+  ouvrirFiche(competence, index) {
+    set({ ficheOuverte: { competence, index }, ecran: 'fiche' })
+  },
+
   // ───────────────────────── Session en cours ─────────────────────────
   session: null,
   question: null,
@@ -91,11 +107,18 @@ export const useStore = create((set, get) => ({
     const { competences, difficulteBase } = session.contexte
 
     // On tourne sur les compétences de la session pour les répartir équitablement.
+    // La liste a été mélangée au démarrage : l'ordre change d'une partie à l'autre.
     const competence = competences[session.index % competences.length]
     const fiche = lireMaitrise(donnees.maitrise, competence)
-    const difficulte = difficultePour(fiche, { mode: session.mode, difficulteBase })
+    const difficulte = difficultePour(fiche, {
+      mode: session.mode,
+      difficulteBase,
+      niveauChoisi: session.contexte.niveau,
+    })
 
-    const deLaBanque = piocherDansBanque(competence, difficulte, questionsPosees)
+    const deLaBanque = piocherDansBanque(competence, difficulte, questionsPosees, {
+      niveau: session.contexte.niveau,
+    })
     const question =
       deLaBanque ??
       matiere.genererQuestion(competence, difficulte, { huitante: donnees.reglages.huitante })
@@ -286,7 +309,13 @@ export const useStore = create((set, get) => ({
 
   // ───────────────────────── Exercice ─────────────────────────
 
-  demarrerExercice(competencesChoisies) {
+  /**
+   * Démarre un exercice.
+   * @param {string[]|null} competencesChoisies sujets cochés (vide = tout mélanger)
+   * @param {1|2|3} [niveau] niveau choisi par la joueuse ; sans lui, la
+   *   difficulté suit sa maîtrise comme avant.
+   */
+  demarrerExercice(competencesChoisies, niveau) {
     const { matiereActive } = get()
     const matiere = MATIERES[matiereActive]
     const competences =
@@ -298,23 +327,35 @@ export const useStore = create((set, get) => ({
       mode: 'exercice',
       competences: melangerListe(competences),
       nombreQuestions: LONGUEURS.questionsExercice,
-      contexte: { titre: 'Exercice' },
+      // Le niveau choisi fixe la difficulté de la session, au lieu de la
+      // laisser suivre la maîtrise : c'est la joueuse qui décide ici.
+      difficulteBase: niveau ? difficultePourNiveau(niveau) : undefined,
+      contexte: { titre: 'Exercice', niveau },
     })
   },
 
   // ───────────────────────── Devoir ─────────────────────────
 
-  demarrerDevoir(idDevoir, mode) {
+  /**
+   * Démarre un devoir.
+   * @param {string} idDevoir
+   * @param {'entrainement'|'test-blanc'} mode
+   * @param {1|2|3} [niveau] niveau choisi pour l'entraînement. Le test blanc
+   *   l'ignore : il doit refléter le vrai test, pas un niveau de confort.
+   */
+  demarrerDevoir(idDevoir, mode, niveau) {
     const devoir = get().donnees.devoirs.find((d) => d.id === idDevoir)
     if (!devoir) return
+
+    const niveauRetenu = mode === 'entrainement' ? niveau : undefined
 
     if (MATIERES[devoir.matiere]) set({ matiereActive: devoir.matiere })
     get().demarrerSession({
       mode, // 'entrainement' ou 'test-blanc'
       competences: melangerListe(devoir.competences),
       nombreQuestions: devoir.nombreQuestions,
-      difficulteBase: devoir.difficulteTest ?? 3,
-      contexte: { idDevoir, titre: devoir.titre, type: devoir.type },
+      difficulteBase: niveauRetenu ? difficultePourNiveau(niveauRetenu) : devoir.difficulteTest ?? 3,
+      contexte: { idDevoir, titre: devoir.titre, type: devoir.type, niveau: niveauRetenu },
     })
   },
 
@@ -447,6 +488,10 @@ export function progressionDevoir(donnees, devoir, matiere) {
       id,
       nom: matiere.competences[id]?.nomCourt ?? id,
       etoiles: etoilesPour(fiche),
+      // Médaille et points, pour afficher la progression comme sur l'écran
+      // Exercice. Les étoiles restent calculées : la jauge s'en sert encore.
+      medaille: medailleCompetence(fiche),
+      points: pointsCompetence(fiche),
     }
   })
   const gagnees = competences.reduce((s, c) => s + c.etoiles, 0)

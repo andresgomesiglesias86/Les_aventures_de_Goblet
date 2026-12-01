@@ -1,24 +1,24 @@
-import { useState } from 'react'
-import { fichesDe, compterExercices } from '../data/fiches.js'
+import {
+  fichesDe,
+  compterExercices,
+  NIVEAUX,
+  NOMS_NIVEAUX,
+  COULEURS_NIVEAUX,
+} from '../data/fiches.js'
 import { Modale, Legende } from './Ui.jsx'
-import { Imprimante, Telecharger, Retour } from './Icones.jsx'
-import { imprimerFiches } from '../utils/impressionFiches.js'
+import { EtoilesNiveau } from './Icones.jsx'
 
 /**
- * Les fiches d'exercices d'une compétence : on feuillette les pages, on les
- * imprime ou on les enregistre en PDF.
+ * Le choix d'une fiche d'exercices, rangée par niveau.
  *
- * L'impression et le PDF passent par la même fenêtre d'impression du navigateur :
- * sa boîte de dialogue propose « Imprimer » et « Enregistrer au format PDF ».
- * Pas de bibliothèque de PDF embarquée — l'app reste légère et hors ligne.
+ * Cette fenêtre ne montre QUE la liste : on y choisit une fiche, qui s'ouvre
+ * ensuite en plein écran (`FicheDetail`). Afficher les 40 à 60 exercices ici
+ * obligeait à faire défiler la fenêtre sans fin pour atteindre les boutons.
  */
-export default function Fiches({ ouverte, onFermer, competence }) {
+export default function Fiches({ ouverte, onFermer, competence, onChoisir }) {
   const pages = competence ? fichesDe(competence.id) : []
-  const [index, setIndex] = useState(0)
 
   if (!ouverte || !competence) return null
-
-  const page = pages[Math.min(index, Math.max(0, pages.length - 1))]
 
   return (
     <Modale
@@ -33,116 +33,54 @@ export default function Fiches({ ouverte, onFermer, competence }) {
         </p>
       ) : (
         <div className="flex flex-col gap-4">
-          {/* Choix de la page */}
-          <div className="flex flex-col gap-2">
-            <Legende>
-              {pages.length} fiche{pages.length > 1 ? 's' : ''} à imprimer
-            </Legende>
-            <div className="flex flex-wrap gap-2">
-              {pages.map((p, i) => (
-                <button
-                  key={p.titre}
-                  type="button"
-                  onClick={() => setIndex(i)}
-                  aria-pressed={i === index}
-                  className={`rounded-full px-4 text-[17px] font-black ${
-                    i === index ? 'bg-encre text-white' : 'bg-white text-encre'
-                  }`}
-                  style={{ minHeight: 48, boxShadow: i === index ? 'none' : '0 4px 0 #E3D6C6' }}
-                >
-                  Fiche {i + 1}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Legende>
+            {pages.length} fiche{pages.length > 1 ? 's' : ''} à imprimer — choisis la tienne
+          </Legende>
 
-          {/* Aperçu de la fiche choisie */}
-          <ApercuFiche page={page} />
+          {NIVEAUX.map((niveau) => {
+            const duNiveau = pages.filter((p) => p.niveau === niveau)
+            if (duNiveau.length === 0) return null
+            const couleur = COULEURS_NIVEAUX[niveau]
 
-          {/* Feuilleter */}
-          {pages.length > 1 && (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                className="rond"
-                onClick={() => setIndex((i) => Math.max(0, i - 1))}
-                disabled={index === 0}
-                aria-label="Fiche précédente"
-                style={index === 0 ? { opacity: 0.4 } : undefined}
-              >
-                <Retour />
-              </button>
-              <span className="text-[15px] font-extrabold text-doux">
-                Fiche {index + 1} sur {pages.length}
-              </span>
-              <button
-                type="button"
-                className="rond"
-                onClick={() => setIndex((i) => Math.min(pages.length - 1, i + 1))}
-                disabled={index >= pages.length - 1}
-                aria-label="Fiche suivante"
-                style={index >= pages.length - 1 ? { opacity: 0.4 } : undefined}
-              >
-                <span className="rotate-180">
-                  <Retour />
-                </span>
-              </button>
-            </div>
-          )}
+            return (
+              <div key={niveau} className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <EtoilesNiveau niveau={niveau} taille={15} />
+                  <span className="text-[15px] font-black">{NOMS_NIVEAUX[niveau]}</span>
+                </div>
 
-          {/* Les deux sorties : PDF et imprimante */}
-          <div className="flex flex-col gap-2.5">
-            <button
-              type="button"
-              className="bouton-principal w-full"
-              onClick={() => imprimerFiches({ competence, pages: [page] })}
-            >
-              <Telecharger />
-              Télécharger en PDF
-            </button>
-            <button
-              type="button"
-              className="bouton-secondaire w-full"
-              onClick={() => imprimerFiches({ competence, pages: [page] })}
-            >
-              <Imprimante />
-              Imprimer cette fiche
-            </button>
-            {pages.length > 1 && (
-              <button
-                type="button"
-                className="bouton-secondaire w-full"
-                onClick={() => imprimerFiches({ competence, pages })}
-              >
-                Toutes les fiches ({pages.length} pages)
-              </button>
-            )}
-            <p className="text-center text-[13px] font-bold text-doux">
-              La fenêtre d’impression propose « Imprimer » et « Enregistrer au format PDF ».
-            </p>
-          </div>
+                <div className="flex flex-col gap-2">
+                  {duNiveau.map((p) => (
+                    <button
+                      key={p.titre}
+                      type="button"
+                      onClick={() => onChoisir(pages.indexOf(p))}
+                      aria-label={`${p.titre} — ${NOMS_NIVEAUX[niveau]}`}
+                      className="flex items-center justify-between gap-3 rounded-3xl px-4 text-left text-encre"
+                      style={{
+                        minHeight: 64,
+                        background: couleur.fond,
+                        boxShadow: `0 5px 0 ${couleur.ombre}`,
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] font-black leading-tight">{p.titre}</span>
+                        <span className="block text-[13px] font-extrabold opacity-70">
+                          {compterExercices(p)} exercices
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[22px] font-black opacity-50" aria-hidden="true">
+                        ›
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
     </Modale>
-  )
-}
-
-/** Aperçu à l'écran d'une page de fiche. Même contenu que la version imprimée. */
-function ApercuFiche({ page }) {
-  return (
-    <div className="carte flex flex-col gap-3.5 p-4">
-      <div>
-        <h3 className="text-[20px] font-black leading-tight">{page.titre}</h3>
-        <p className="text-[15px] font-extrabold text-doux">{page.consigne}</p>
-        <p className="mt-1 text-[13px] font-bold text-doux">{compterExercices(page)} exercices</p>
-      </div>
-      {page.blocs.map((bloc, i) => (
-        <div key={i} className="flex flex-col gap-2">
-          <div className="text-[15px] font-black">{bloc.intitule}</div>
-          <Bloc bloc={bloc} />
-        </div>
-      ))}
-    </div>
   )
 }
 
@@ -161,7 +99,11 @@ function Case({ valeur }) {
   return <span className="inline-flex min-w-[42px] items-center justify-center px-2 py-1">{valeur}</span>
 }
 
-function Bloc({ bloc }) {
+/**
+ * Rend un bloc d'exercices à l'écran, quel que soit son type.
+ * Partagé avec l'écran plein écran d'une fiche.
+ */
+export function BlocExercices({ bloc }) {
   if (bloc.type === 'lignes') {
     return (
       <div className="flex flex-col gap-1.5">

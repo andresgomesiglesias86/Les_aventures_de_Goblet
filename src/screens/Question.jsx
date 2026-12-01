@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useStore, MATIERES } from '../state/store.js'
 import { autoriseIndice } from '../engine/session.js'
 import { MEDAILLES } from '../config/economie.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import Affichage, { Blocs } from '../components/Affichage.jsx'
 import PaveNumerique, { Ardoise } from '../components/saisies/PaveNumerique.jsx'
 import Qcm from '../components/saisies/Qcm.jsx'
@@ -210,7 +210,7 @@ export default function Question() {
           </AnimatePresence>
 
           <div className="absolute -top-5 right-3">
-            <Globlet taille={76} humeur={humeur} equipes={equipes} ombre={false} />
+            <Goblet taille={76} humeur={humeur} equipes={equipes} ombre={false} />
           </div>
         </div>
 

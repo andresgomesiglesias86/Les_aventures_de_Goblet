@@ -57,7 +57,7 @@ export function CompteurMedailles({ medailles }) {
   )
 }
 
-/** Bulle de dialogue de Globlet. */
+/** Bulle de dialogue de Goblet. */
 export function Bulle({ children, className = '' }) {
   return (
     <div

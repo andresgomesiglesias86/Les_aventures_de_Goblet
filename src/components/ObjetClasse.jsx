@@ -172,7 +172,7 @@ function dessin(forme, p, s) {
         </g>
       )
 
-    // ───── Objets portés par Globlet : vignettes de boutique ─────
+    // ───── Objets portés par Goblet : vignettes de boutique ─────
 
     case 'bonnet':
       return (

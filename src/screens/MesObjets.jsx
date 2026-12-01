@@ -1,6 +1,6 @@
 import { useStore } from '../state/store.js'
 import { CATEGORIES, objetParId, objets as catalogue, EMPLACEMENTS_CLASSE } from '../config/boutique.js'
-import Globlet from '../components/Globlet.jsx'
+import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
 import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
 
@@ -23,7 +23,7 @@ export default function MesObjets() {
       />
 
       <div className="flex items-center justify-center rounded-4xl bg-ciel py-3">
-        <Globlet taille={150} equipes={equipes} />
+        <Goblet taille={150} equipes={equipes} />
       </div>
 
       {possedes.length === 0 ? (

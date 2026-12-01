@@ -5,7 +5,14 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 2
+export const VERSION = 4
+
+/**
+ * Devoirs d'exemple retirés de l'app : la migration v2 → v3 les enlève aussi
+ * des parties déjà enregistrées. Sans cela, supprimer un devoir du code ne
+ * changerait rien pour qui a déjà joué — il resterait dans sa sauvegarde.
+ */
+export const DEVOIRS_RETIRES = ['fiche-bonds-2026-12-05']
 
 /**
  * Compétences éclatées en v2 : une seule fiche `calcul` ne permettait pas d'être
@@ -34,19 +41,18 @@ export function devoirsParDefaut() {
       date: '2026-12-04',
       objectif:
         'MSN 12 — Poser et résoudre des problèmes pour construire et structurer des représentations des nombres naturels',
-      competences: ['suite-numerique', 'dizaines-unites', 'mot-nombre', 'comparaison', 'bonds-2', 'bonds-5'],
+      // Les calculs font partie du test : additions jusqu'à 99, soustractions jusqu'à 20.
+      competences: [
+        'suite-numerique',
+        'dizaines-unites',
+        'mot-nombre',
+        'comparaison',
+        'bonds-2',
+        'bonds-5',
+        'addition',
+        'soustraction',
+      ],
       nombreQuestions: 12,
-      difficulteTest: 3,
-    },
-    {
-      id: 'fiche-bonds-2026-12-05',
-      type: 'devoir',
-      matiere: 'maths',
-      titre: 'Fiche des bonds',
-      date: '2026-12-05',
-      objectif: 'Compter de 2 en 2, de 5 en 5 et de 10 en 10',
-      competences: ['bonds-2', 'bonds-5', 'bonds-10'],
-      nombreQuestions: 8,
       difficulteTest: 3,
     },
   ]
@@ -135,6 +141,34 @@ const MIGRATIONS = {
         }))
       : donnees.devoirs,
   }),
+
+  // v2 → v3 : retrait du devoir d'exemple « Fiche des bonds ». Les devoirs
+  // ajoutés par le parent ne sont pas touchés : seuls les ids d'exemple le sont.
+  2: (donnees) => ({
+    ...donnees,
+    version: 3,
+    devoirs: Array.isArray(donnees.devoirs)
+      ? donnees.devoirs.filter((devoir) => !DEVOIRS_RETIRES.includes(devoir?.id))
+      : donnees.devoirs,
+  }),
+
+  // v3 → v4 : les devoirs d'exemple (ex. « TS Maths ») sont remis à jour avec le
+  // contenu actuel du code (ex. ajout d'additions/soustractions) quand une partie
+  // a été sauvegardée avant ce changement. Les devoirs ajoutés par le parent, eux,
+  // gardent leur contenu tel quel.
+  3: (donnees) => {
+    const defautsParId = new Map(devoirsParDefaut().map((d) => [d.id, d]))
+    return {
+      ...donnees,
+      version: 4,
+      devoirs: Array.isArray(donnees.devoirs)
+        ? donnees.devoirs.map((devoir) => {
+            const defaut = defautsParId.get(devoir?.id)
+            return defaut ? { ...devoir, ...defaut } : devoir
+          })
+        : donnees.devoirs,
+    }
+  },
 }
 
 /**
