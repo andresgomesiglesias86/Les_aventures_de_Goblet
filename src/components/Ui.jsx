@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Piece, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille } from './Icones.jsx'
+import { Piece, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille, PastilleMedaille } from './Icones.jsx'
 
 /**
  * Cadre de page. Mobile-first : une colonne centrée qui s'élargit sur tablette et PC
@@ -47,12 +47,26 @@ export function CompteurPieces({ pieces }) {
   )
 }
 
-/** Compteur de médailles. */
+/** Compteur de médailles, toutes confondues. */
 export function CompteurMedailles({ medailles }) {
   return (
     <div className="pastille" aria-label={`${medailles} médailles`}>
       <MedaillePetite />
       <span>{medailles}</span>
+    </div>
+  )
+}
+
+/** Compteur détaillé : une pastille par type de médaille (or, argent, bronze). */
+export function CompteurMedaillesParType({ parType }) {
+  return (
+    <div className="flex gap-2">
+      {['or', 'argent', 'bronze'].map((type) => (
+        <div key={type} className="pastille" aria-label={`${parType[type]} médailles ${type}`}>
+          <PastilleMedaille type={type} taille={20} />
+          <span>{parType[type]}</span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -275,4 +289,55 @@ export function Tuile({ icone, libelle, fond, ombre, badge, onClick, desactivee 
 /** Petit libellé de section. */
 export function Legende({ children }) {
   return <div className="text-[15px] font-extrabold text-doux">{children}</div>
+}
+
+/**
+ * Section de carte repliable : un en-tête sur lequel on tape pour
+ * dérouler/masquer le contenu. Utilisée sur l'écran Parents, qui compte
+ * beaucoup de sections et où tout déplier d'un coup serait trop long.
+ */
+export function SectionRepliable({ titre, description, ouverte, onBasculer, children }) {
+  return (
+    <section className="carte flex flex-col gap-3 p-5">
+      <button
+        type="button"
+        onClick={onBasculer}
+        aria-expanded={ouverte}
+        className="flex items-center justify-between gap-2 text-left"
+      >
+        <span className="flex flex-col gap-0.5">
+          <Legende>{titre}</Legende>
+          {description && <span className="text-[12px] font-extrabold text-doux">{description}</span>}
+        </span>
+        <span
+          className="shrink-0 text-[20px] font-black text-doux transition-transform"
+          style={{ transform: ouverte ? 'rotate(90deg)' : 'none' }}
+          aria-hidden="true"
+        >
+          ›
+        </span>
+      </button>
+      {ouverte && children}
+    </section>
+  )
+}
+
+/** Interrupteur on/off, pour les réglages du parent (ex. afficher/masquer un sujet). */
+export function Interrupteur({ actif, onChange, libelle }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={actif}
+      aria-label={libelle}
+      onClick={() => onChange(!actif)}
+      className="relative shrink-0 rounded-full transition-colors"
+      style={{ width: 48, height: 28, background: actif ? '#2B7A45' : '#E3D6C6' }}
+    >
+      <span
+        className="absolute top-1 rounded-full bg-white transition-transform"
+        style={{ width: 20, height: 20, left: 4, transform: actif ? 'translateX(20px)' : 'none' }}
+      />
+    </button>
+  )
 }

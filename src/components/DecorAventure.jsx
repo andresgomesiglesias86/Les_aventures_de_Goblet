@@ -43,30 +43,63 @@ export function DecorMap({ theme, largeur, hauteur }) {
         <circle cx={largeur - 64} cy="47" r="9" />
       </g>
 
-      {theme === 'ile' && <ElementsIle largeur={largeur} hauteur={hauteur} p={p} />}
+      {theme === 'campagne' && <ElementsCampagne largeur={largeur} hauteur={hauteur} p={p} />}
       {theme === 'montagne' && <ElementsMontagne largeur={largeur} hauteur={hauteur} p={p} />}
       {theme === 'ville' && <ElementsVille largeur={largeur} hauteur={hauteur} p={p} />}
+      {theme === 'plage' && <ElementsPlage largeur={largeur} hauteur={hauteur} p={p} />}
       {(theme === 'foret' || !PALETTES[theme]) && <ElementsForet largeur={largeur} hauteur={hauteur} p={p} />}
     </svg>
   )
 }
 
-function ElementsIle({ largeur, hauteur, p }) {
+function ElementsCampagne({ largeur, hauteur, p }) {
   return (
     <>
-      <ellipse cx={largeur * 0.78} cy={hauteur * 0.62} rx="90" ry="46" fill={p.accent} opacity="0.6" />
-      <ellipse cx={largeur * 0.18} cy={hauteur * 0.78} rx="70" ry="36" fill={p.accent} opacity="0.5" />
+      {/* Champs en vagues douces */}
+      <ellipse cx={largeur * 0.78} cy={hauteur * 0.62} rx="90" ry="40" fill={p.accent} opacity="0.55" />
+      <ellipse cx={largeur * 0.18} cy={hauteur * 0.78} rx="70" ry="32" fill={p.accent} opacity="0.45" />
+      {/* Petite grange */}
+      <g>
+        <rect x={largeur * 0.52} y={520} width="50" height="40" fill="#E8DCCB" stroke="#B9A98F" strokeWidth="2" />
+        <path d={`M${largeur * 0.52 - 4} 520 L${largeur * 0.52 + 25} 498 L${largeur * 0.52 + 54} 520 Z`} fill="#F2655F" />
+      </g>
+      {/* Quelques arbres épars */}
       {[
-        [40, 520],
+        [40, 700],
         [300, 820],
         [80, 920],
       ].map(([x, y], i) => (
         <g key={i}>
           <rect x={x - 3} y={y} width="6" height="40" rx="3" fill="#A8774F" />
-          <path d={`M${x} ${y} Q${x - 26} ${y - 14} ${x - 4} ${y - 4}`} fill={p.feuillage} />
-          <path d={`M${x} ${y} Q${x + 26} ${y - 14} ${x + 4} ${y - 4}`} fill={p.feuillage} />
-          <path d={`M${x} ${y} Q${x} ${y - 30} ${x - 2} ${y - 2}`} fill={p.feuillage} />
+          <circle cx={x} cy={y - 14} r="22" fill={p.feuillage} />
         </g>
+      ))}
+    </>
+  )
+}
+
+function ElementsPlage({ largeur, hauteur, p }) {
+  return (
+    <>
+      {/* La mer, en bande au loin */}
+      <rect x="0" y="330" width={largeur} height="60" fill={p.accent} opacity="0.75" />
+      <path d={`M0 390 Q${largeur / 2} 376 ${largeur} 388 V420 H0 Z`} fill={p.accent} opacity="0.5" />
+      {/* Parasol et coquillages */}
+      <g>
+        <rect x={largeur * 0.62 - 2} y="560" width="4" height="46" fill="#A8774F" />
+        <path d={`M${largeur * 0.62 - 36} 560 Q${largeur * 0.62} 520 ${largeur * 0.62 + 36} 560 Z`} fill="#F2655F" />
+      </g>
+      {[
+        [60, 760],
+        [280, 860],
+        [120, 960],
+      ].map(([x, y], i) => (
+        <path
+          key={i}
+          d={`M${x - 10} ${y} Q${x} ${y - 14} ${x + 10} ${y} Q${x} ${y + 8} ${x - 10} ${y} Z`}
+          fill={p.feuillage}
+          opacity="0.85"
+        />
       ))}
     </>
   )

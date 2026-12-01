@@ -2,28 +2,21 @@ import { useState } from 'react'
 import { useStore, MATIERES, competencesAuProgramme } from '../state/store.js'
 import { LONGUEURS } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
-import Fiches from '../components/Fiches.jsx'
 import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
-import { Livre, RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
+import { RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
 import { medailleCompetence, pointsCompetence } from '../engine/adaptatif.js'
-import { MELANGE, NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
-
-/** Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ». */
-const FICHES_MELANGE = { id: MELANGE, nom: 'Tous les sujets' }
+import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
 
 export default function Exercice() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const demarrerExercice = useStore((e) => e.demarrerExercice)
-  const ouvrirFiche = useStore((e) => e.ouvrirFiche)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
 
   // On ne travaille que les sujets inscrits dans un devoir ou un test.
   const competences = competencesAuProgramme(donnees, matiere)
 
   const [choisies, setChoisies] = useState([])
-  // Compétence dont les fiches sont ouvertes (null = fiches fermées).
-  const [fichesDe, setFichesDe] = useState(null)
   // Niveau choisi par la joueuse : 1 Facile, 2 Moyen, 3 Difficile.
   const [niveau, setNiveau] = useState(2)
   const toutMelanger = choisies.length === 0
@@ -51,49 +44,24 @@ export default function Exercice() {
 
       <div className="flex flex-col gap-1">
         <Legende>Qu’est-ce qu’on travaille ?</Legende>
-        {/* Les deux gestes de l'écran, expliqués avec l'icône sous les yeux. */}
-        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-extrabold leading-snug text-doux">
-          <span>Touche un sujet pour le choisir, ou le</span>
-          <span
-            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-lilas align-middle"
-            style={{ width: 26, height: 26 }}
-            aria-hidden="true"
-          >
-            <Livre taille={17} />
-          </span>
-          <span>pour imprimer des exercices.</span>
-        </p>
+        <p className="text-[15px] font-extrabold leading-snug text-doux">Touche un sujet pour le choisir.</p>
       </div>
 
-      {/* « Tout mélanger » a son livre comme les sujets : des fiches tous sujets mêlés. */}
-      <div
-        className={`flex items-center gap-2 rounded-3xl pl-3 pr-5 ${
+      {/* « Tout mélanger » */}
+      <button
+        type="button"
+        onClick={() => setChoisies([])}
+        aria-pressed={toutMelanger}
+        className={`flex items-center justify-between gap-3 rounded-3xl px-5 text-left ${
           toutMelanger ? 'bg-encre text-white' : 'bg-white text-encre'
         }`}
         style={{ minHeight: 64, boxShadow: toutMelanger ? 'none' : '0 5px 0 #E3D6C6' }}
       >
-        <button
-          type="button"
-          onClick={() => setFichesDe(FICHES_MELANGE)}
-          aria-label="Fiches d’exercices — tous les sujets mélangés"
-          className="flex shrink-0 items-center justify-center rounded-xl bg-lilas"
-          style={{ width: 36, height: 36, boxShadow: '0 3px 0 #BBA8EA' }}
-        >
-          <Livre taille={20} />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setChoisies([])}
-          aria-pressed={toutMelanger}
-          className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left"
-        >
-          <span className="text-[19px] font-black">Tout mélanger</span>
-          <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
-            {competences.length} sujet{competences.length > 1 ? 's' : ''}
-          </span>
-        </button>
-      </div>
+        <span className="text-[19px] font-black">Tout mélanger</span>
+        <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
+          {competences.length} sujet{competences.length > 1 ? 's' : ''}
+        </span>
+      </button>
 
       <div className="flex flex-col gap-2">
         {competences.map((competence) => {
@@ -102,23 +70,11 @@ export default function Exercice() {
           const medaille = medailleCompetence(fiche)
           const points = pointsCompetence(fiche)
           return (
-            // Deux actions sur une même carte : le livre ouvre les fiches à imprimer,
-            // le reste choisit le sujet. Des boutons frères, pas imbriqués.
             <div
               key={competence.id}
               className={`flex items-center gap-2.5 rounded-2xl px-3 py-2 ${active ? 'bg-menthe' : 'bg-white'}`}
               style={{ boxShadow: '0 4px 0 #E3D6C6' }}
             >
-              <button
-                type="button"
-                onClick={() => setFichesDe(competence)}
-                aria-label={`Fiches d’exercices — ${competence.nom}`}
-                className="flex shrink-0 items-center justify-center rounded-lg bg-lilas"
-                style={{ width: 30, height: 30, boxShadow: '0 2px 0 #BBA8EA' }}
-              >
-                <Livre taille={16} />
-              </button>
-
               <button
                 type="button"
                 onClick={() => basculer(competence.id)}
@@ -191,18 +147,6 @@ export default function Exercice() {
           C’est parti !
         </button>
       </div>
-
-      <Fiches
-        ouverte={Boolean(fichesDe)}
-        onFermer={() => setFichesDe(null)}
-        competence={fichesDe}
-        onChoisir={(niveauChoisi) => {
-          // La fiche s'ouvre en plein écran : on referme la fenêtre de choix.
-          const competence = fichesDe
-          setFichesDe(null)
-          ouvrirFiche(competence, niveauChoisi)
-        }}
-      />
     </Page>
   )
 }

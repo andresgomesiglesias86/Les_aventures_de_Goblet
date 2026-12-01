@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useStore, compterMedaillesOr } from '../state/store.js'
+import { useStore, compterMedaillesParType } from '../state/store.js'
 import { CATEGORIES, objetsDe, disponibilite, NOMS_RARETE } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
-import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
+import { Page, EnTete, CompteurPieces, CompteurMedaillesParType, Legende } from '../components/Ui.jsx'
 import { Piece, Cadenas } from '../components/Icones.jsx'
 
 export default function Boutique() {
@@ -19,7 +19,8 @@ export default function Boutique() {
   const [apercu, setApercu] = useState(null)
   const [message, setMessage] = useState(null)
 
-  const medaillesOr = compterMedaillesOr(donnees)
+  const medailles = compterMedaillesParType(donnees)
+  const medaillesOr = medailles.or
   const liste = objetsDe(categorie)
   const cibleGoblet = CATEGORIES.find((c) => c.id === categorie)?.cible === 'goblet'
 
@@ -46,6 +47,8 @@ export default function Boutique() {
         droite={<CompteurPieces pieces={donnees.pieces} />}
         libelleRetour="Retour à la classe"
       />
+
+      <CompteurMedaillesParType parType={medailles} />
 
       {/* Aperçu : sur Goblet, ou en vignette pour les objets de classe */}
       <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-4xl bg-ciel py-3">

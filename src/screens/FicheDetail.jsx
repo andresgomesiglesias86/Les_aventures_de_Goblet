@@ -24,7 +24,7 @@ export default function FicheDetail() {
   if (!ficheOuverte || !page) {
     return (
       <Page>
-        <EnTete onRetour={() => aller('exercice')} titre="Fiche" libelleRetour="Retour aux exercices" />
+        <EnTete onRetour={() => aller('parents')} titre="Fiche" libelleRetour="Retour aux parents" />
         <p className="text-[17px] font-extrabold text-doux">Cette fiche n’existe pas.</p>
       </Page>
     )
@@ -36,10 +36,10 @@ export default function FicheDetail() {
   return (
     <Page>
       <EnTete
-        onRetour={() => aller('exercice')}
+        onRetour={() => aller('parents')}
         surTitre={competence.nom}
         titre={page.titre}
-        libelleRetour="Retour aux exercices"
+        libelleRetour="Retour aux parents"
       />
 
       {/* Niveau et taille de la fiche, avant de se lancer */}

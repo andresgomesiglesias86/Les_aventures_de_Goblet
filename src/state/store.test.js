@@ -679,6 +679,34 @@ describe('competencesAuProgramme', () => {
     const competences = competencesAuProgramme(sansDevoir, MATIERES.maths)
     expect(competences).toHaveLength(MATIERES.maths.listeCompetences.length)
   })
+
+  it('retire les sujets masqués par le parent', () => {
+    const donnees = {
+      ...useStore.getState().donnees,
+      devoirs: [],
+      reglages: { ...useStore.getState().donnees.reglages, sujetsExerciceMasques: ['addition'] },
+    }
+    const ids = competencesAuProgramme(donnees, MATIERES.maths).map((c) => c.id)
+    expect(ids).not.toContain('addition')
+  })
+})
+
+describe('reglerSujetExercice', () => {
+  it('masque puis réaffiche un sujet', () => {
+    useStore.getState().reglerSujetExercice('addition', false)
+    expect(useStore.getState().donnees.reglages.sujetsExerciceMasques).toContain('addition')
+
+    useStore.getState().reglerSujetExercice('addition', true)
+    expect(useStore.getState().donnees.reglages.sujetsExerciceMasques).not.toContain('addition')
+  })
+
+  it('ne duplique pas un sujet déjà masqué', () => {
+    useStore.getState().reglerSujetExercice('bonds-5', false)
+    useStore.getState().reglerSujetExercice('bonds-5', false)
+    const masques = useStore.getState().donnees.reglages.sujetsExerciceMasques
+    expect(masques.filter((id) => id === 'bonds-5')).toHaveLength(1)
+    useStore.getState().reglerSujetExercice('bonds-5', true)
+  })
 })
 
 describe('sélecteurs', () => {

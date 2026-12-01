@@ -1,6 +1,6 @@
-import { useStore, MATIERES, compterMedailles, devoirsTries } from '../state/store.js'
+import { useStore, MATIERES, compterMedaillesParType, devoirsTries } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
-import { Page, CompteurPieces, CompteurMedailles, Bulle, Tuile, Legende } from '../components/Ui.jsx'
+import { Page, CompteurPieces, CompteurMedaillesParType, Bulle, Tuile, Legende } from '../components/Ui.jsx'
 import { Parent, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
 
 export default function Accueil() {
@@ -9,7 +9,7 @@ export default function Accueil() {
   const aller = useStore((e) => e.aller)
   const choisirMatiere = useStore((e) => e.choisirMatiere)
 
-  const medailles = compterMedailles(donnees)
+  const medailles = compterMedaillesParType(donnees)
   const prochain = devoirsTries(donnees)[0]
   const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
 
@@ -19,7 +19,7 @@ export default function Accueil() {
       <header className="flex items-center justify-between gap-2">
         <div className="flex gap-2">
           <CompteurPieces pieces={donnees.pieces} />
-          <CompteurMedailles medailles={medailles} />
+          <CompteurMedaillesParType parType={medailles} />
         </div>
         <button
           type="button"

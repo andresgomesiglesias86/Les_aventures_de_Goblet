@@ -74,6 +74,7 @@ export function sauvegardeInitiale() {
     // Réglages
     reglages: {
       huitante: true, // true → « huitante », false → « quatre-vingts »
+      sujetsExerciceMasques: [], // ids de compétences retirées du menu Exercice par le parent
     },
 
     // Économie

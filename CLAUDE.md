@@ -21,13 +21,30 @@ depuis, et ces changements priment sur le cahier des charges.
   reste invisible. Le parent voit le niveau réel dans Paramètres.
 - **« Révision » s'appelle maintenant « Exercice »** : écran `src/screens/Exercice.jsx`, clé d'écran
   `exercice`, mode de session `'exercice'`, `LONGUEURS.questionsExercice`, action `demarrerExercice`.
-- **Fiches d'exercices à imprimer** : devant chaque sujet de l'écran Exercice, une icône de petit livre
-  ouvre les fiches de ce sujet (plusieurs pages, feuilletables), avec « Télécharger en PDF » et
-  « Imprimer ». Le contenu vit dans `src/data/fiches.json` (une entrée par compétence, pages figées, pas
-  de tirage aléatoire) ; `src/data/fiches.js` l'expose et `src/utils/impressionFiches.js` fabrique la
-  page A4. PDF et impression passent par la fenêtre d'impression du navigateur, qui propose les deux :
-  aucune bibliothèque PDF embarquée, l'app reste légère et hors ligne.
-- **Paramètres** : bouton « + Ajouter un test ou un devoir ».
+- **Fiches d'exercices à imprimer** : côté Parents (pas l'écran Exercice), une section liste tous les
+  sujets avec une icône de petit livre qui ouvre les fiches de ce sujet (plusieurs pages, feuilletables),
+  avec « Télécharger en PDF » et « Imprimer ». Le contenu vit dans `src/data/fiches.json` (une entrée
+  par compétence, pages figées, pas de tirage aléatoire) ; `src/data/fiches.js` l'expose et
+  `src/utils/impressionFiches.js` fabrique la page A4. PDF et impression passent par la fenêtre
+  d'impression du navigateur, qui propose les deux : aucune bibliothèque PDF embarquée, l'app reste
+  légère et hors ligne.
+- **Écran Parents**, dans l'ordre : `Prénom` (section fixe, non repliable) ; `Tests` (repliable,
+  **ouverte** par défaut) ; `Progression` (repliable, **ouverte** par défaut) ; `Menu Exercice`
+  (repliable, **fermée** par défaut) ; `Fiches d'exercices à imprimer` (repliable, **fermée** par
+  défaut) ; `Transférer ma partie` (section fixe) ; `Réinitialisation` (section fixe). Les sections
+  repliables utilisent le composant générique `SectionRepliable` (`src/components/Ui.jsx`), qui accepte
+  une prop `description` affichant une ligne d'explication sous le titre (visible même repliée) ;
+  `Prénom`, `Transférer ma partie` et `Réinitialisation` restent de simples `<section>` toujours
+  visibles, avec la même ligne d'explication sous leur titre. La section « Écriture de 80 » a été
+  retirée de l'écran (le réglage `huitante` reste dans les données, seul le toggle UI a disparu). La
+  section « Tests » ne montre plus que la liste en lecture (plus d'ajout, modification ni suppression
+  depuis cet écran — `FormulaireDevoir.jsx` a été supprimé) ; cliquer sur un test déplie ses sujets.
+- **Menu Exercice (paramétrage parent)** : section Parents listant tout le catalogue de compétences
+  avec un interrupteur (`Interrupteur`, `src/components/Ui.jsx`, `role="switch"`) par sujet, pour le
+  retirer du menu Exercice vu par l'enfant. Stocké dans `donnees.reglages.sujetsExerciceMasques`
+  (tableau d'ids de compétences), réglé par l'action du store `reglerSujetExercice(id, visible)`.
+  `competencesAuProgramme` (`src/state/store.js`) applique ce filtre après celui des devoirs/tests,
+  donc l'écran `Exercice.jsx` n'a rien à savoir de ce réglage.
 - **Icônes** : SVG plats (dans `src/assets/svg/`) à la place des emojis du cahier des charges.
 
 ## Références visuelles

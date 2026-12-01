@@ -16,6 +16,16 @@ export const PIECES = {
   // Bonus versés une seule fois par niveau, cumulables.
   bonusMedaille: { bronze: 10, argent: 20, or: 40 },
   bonusTestBlanc: 20, // première fois qu'un test blanc est terminé
+  // Gros bonus unique, versé la première fois que les 5 châteaux d'une
+  // aventure sont tous battus : nettement plus que le plus gros bonus de
+  // médaille, pour que la fin de l'aventure se sente comme un événement.
+  bonusAventureTerminee: 150,
+}
+
+/** La question bonus du château : plus difficile, et ses points comptent double. */
+export const BONUS_CHATEAU = {
+  difficulte: 5,
+  multiplicateurPoints: 2,
 }
 
 // Seuils en % du score maximum du niveau.
@@ -87,13 +97,14 @@ export function medaillePour(score, nombreQuestions) {
 }
 
 /** Points de score pour une réponse, selon la manière dont elle a été trouvée. */
-export function pointsReponse(statut, combo) {
+export function pointsReponse(statut, combo, estBonus = false) {
   const base =
     statut === 'premier' ? SCORE.premierEssai
       : statut === 'deuxieme' ? SCORE.deuxiemeEssai
       : statut === 'indice' ? SCORE.avecIndice
       : 0
-  return base * Math.min(Math.max(combo, 1), SCORE.comboMax)
+  const points = base * Math.min(Math.max(combo, 1), SCORE.comboMax)
+  return estBonus ? points * BONUS_CHATEAU.multiplicateurPoints : points
 }
 
 /** Pièces gagnées pour une réponse. */

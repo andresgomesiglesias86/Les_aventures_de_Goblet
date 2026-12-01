@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as storage from '../storage/index.js'
 import { maitriseInitiale } from '../storage/schema.js'
 import maths from '../subjects/maths/index.js'
-import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES } from '../config/economie.js'
+import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES, BONUS_CHATEAU } from '../config/economie.js'
 import { objetParId, disponibilite } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
 import {
@@ -102,15 +102,22 @@ export const useStore = create((set, get) => ({
     const matiere = MATIERES[matiereActive]
     const { competences, difficulteBase } = session.contexte
 
+    // La question bonus du château (11e, au-delà des 10 questions notées) est
+    // toujours à la difficulté maximum, indépendamment de la maîtrise : elle
+    // doit rester un vrai défi.
+    const estBonus = session.index === session.contexte.indexBonus
+
     // On tourne sur les compétences de la session pour les répartir équitablement.
     // La liste a été mélangée au démarrage : l'ordre change d'une partie à l'autre.
     const competence = competences[session.index % competences.length]
     const fiche = lireMaitrise(donnees.maitrise, competence)
-    const difficulte = difficultePour(fiche, {
-      mode: session.mode,
-      difficulteBase,
-      niveauChoisi: session.contexte.niveau,
-    })
+    const difficulte = estBonus
+      ? BONUS_CHATEAU.difficulte
+      : difficultePour(fiche, {
+          mode: session.mode,
+          difficulteBase,
+          niveauChoisi: session.contexte.niveau,
+        })
 
     const deLaBanque = piocherDansBanque(competence, difficulte, questionsPosees, {
       niveau: session.contexte.niveau,
@@ -120,7 +127,7 @@ export const useStore = create((set, get) => ({
       matiere.genererQuestion(competence, difficulte, { huitante: donnees.reglages.huitante })
 
     set({
-      question,
+      question: estBonus ? { ...question, estBonus: true } : question,
       retour: null,
       // On retient ce qui a été posé pour ne pas reposer la même question
       // deux fois dans la même session.
@@ -207,6 +214,8 @@ export const useStore = create((set, get) => ({
     let ancienneMedaille = null
     let meilleurScoreBattu = false
     let bonusTestBlanc = 0
+    let aventureTerminee = false
+    let bonusAventureTerminee = 0
 
     get().modifier((d) => {
       const suivant = { ...d }
@@ -216,6 +225,7 @@ export const useStore = create((set, get) => ({
         // L'instance a pu être supprimée pendant la session : on ignore l'écriture.
         if (indexInstance !== -1) {
           const instance = d.aventures[indexInstance]
+          const matiereInstance = MATIERES[instance.idMatiere]
           const cle = cleNiveau(session.contexte.idMonde, session.contexte.numeroNiveau)
           const precedent = instance.resultats[cle] ?? {
             meilleurScore: 0,
@@ -244,8 +254,29 @@ export const useStore = create((set, get) => ({
               derniereFois: new Date().toISOString(),
             },
           }
+
+          // Le château du dernier monde vient d'être battu pour la première
+          // fois : l'aventure entière est terminée, un gros bonus unique
+          // célèbre les 5 mondes plutôt qu'un simple niveau.
+          const dernierMonde = matiereInstance.mondes.at(-1)
+          const vientDeFinir =
+            session.contexte.estChateau &&
+            session.contexte.idMonde === dernierMonde.id &&
+            Boolean(meilleureMedaille) &&
+            !instance.terminee
+          if (vientDeFinir) {
+            aventureTerminee = true
+            bonusAventureTerminee = PIECES.bonusAventureTerminee
+            piecesGagnees += bonusAventureTerminee
+          }
+
           const aventuresSuivantes = [...d.aventures]
-          aventuresSuivantes[indexInstance] = { ...instance, resultats: resultatsSuivants }
+          aventuresSuivantes[indexInstance] = {
+            ...instance,
+            resultats: resultatsSuivants,
+            terminee: instance.terminee || vientDeFinir,
+            termineeLe: instance.terminee ? instance.termineeLe : vientDeFinir ? new Date().toISOString() : null,
+          }
           suivant.aventures = aventuresSuivantes
         }
       }
@@ -271,6 +302,8 @@ export const useStore = create((set, get) => ({
         ancienneMedaille,
         meilleurScoreBattu,
         bonusTestBlanc,
+        aventureTerminee,
+        bonusAventureTerminee,
         mode: session.mode,
         contexte: session.contexte,
       },
@@ -287,27 +320,30 @@ export const useStore = create((set, get) => ({
   // ───────────────────────── Aventure (instances) ─────────────────────────
 
   /**
-   * Crée une nouvelle instance d'aventure et la sélectionne.
+   * Crée une nouvelle instance d'aventure et la sélectionne. Elle traverse
+   * toujours les 5 mondes de la matière, dans leur ordre fixe : seuls les
+   * sujets travaillés dans chaque monde se choisissent à la création.
    * @param {object} config
    * @param {string} [config.idMatiere] par défaut la matière active
-   * @param {string[]} config.mondesIds ids de mondes choisis, dans l'ordre
+   * @param {string[]} config.competencesChoisies sujets cochés à la création
    * @param {number} [config.reglageDifficulte] -1 | 0 | 1, décalage sur la courbe du monde
-   * @param {string} [config.decor] thème fixé, sinon tiré au hasard
    * @returns {string|null} id de l'instance créée, ou `null` si la limite de 10 est atteinte
    */
-  creerAventure({ idMatiere, mondesIds, reglageDifficulte = 0, decor } = {}) {
+  creerAventure({ idMatiere, competencesChoisies, reglageDifficulte = 0 } = {}) {
     const { donnees, matiereActive } = get()
     if ((donnees.aventures?.length ?? 0) >= 10) return null
+    const matiere = MATIERES[idMatiere ?? matiereActive]
 
     const instance = {
       id: `aventure-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       creeLe: new Date().toISOString(),
       idMatiere: idMatiere ?? matiereActive,
-      mondesIds,
+      competencesChoisies: competencesChoisies ?? matiere.listeCompetences.map((c) => c.id),
       mondeActifIndex: 0,
-      decor: decor ?? decorAleatoire(),
       reglageDifficulte,
       resultats: {},
+      terminee: false,
+      termineeLe: null,
     }
 
     get().modifier((d) => ({ ...d, aventures: [...d.aventures, instance] }))
@@ -345,7 +381,18 @@ export const useStore = create((set, get) => ({
     if (!monde) return
 
     const estChateau = numeroNiveau > LONGUEURS.niveauxParMonde
-    const nombreQuestions = estChateau ? LONGUEURS.questionsChateau : LONGUEURS.questionsParNiveau
+    // Les 10 questions notées, plus une 11e question bonus au château
+    // (indexBonus pointe sur cette 11e question, 0-indexée).
+    const nombreQuestions = estChateau ? LONGUEURS.questionsChateau + 1 : LONGUEURS.questionsParNiveau
+    const indexBonus = estChateau ? LONGUEURS.questionsChateau : null
+
+    // Les compétences choisies à la création de l'aventure, croisées avec
+    // celles du monde. Si l'intersection est vide (le sujet coché ne couvre
+    // pas ce monde), on retombe sur tous les sujets choisis plutôt que de
+    // bloquer le niveau.
+    const choisies = instance.competencesChoisies ?? monde.competences
+    const competencesNiveau = monde.competences.filter((c) => choisies.includes(c))
+    const competences = competencesNiveau.length > 0 ? competencesNiveau : choisies
 
     // La difficulté de base monte régulièrement du niveau 1 au niveau 10, puis
     // le réglage choisi à la création (facile/normal/difficile) la décale.
@@ -357,10 +404,10 @@ export const useStore = create((set, get) => ({
 
     get().demarrerSession({
       mode: 'aventure',
-      competences: monde.competences,
+      competences,
       nombreQuestions,
       difficulteBase,
-      contexte: { idAventure: instance.id, idMonde, numeroNiveau, estChateau, nomMonde: monde.nom },
+      contexte: { idAventure: instance.id, idMonde, numeroNiveau, estChateau, indexBonus, nomMonde: monde.nom },
     })
   },
 
@@ -492,6 +539,19 @@ export const useStore = create((set, get) => ({
     get().modifier((d) => ({ ...d, reglages: { ...d.reglages, huitante } }))
   },
 
+  /** Montre ou masque un sujet du menu Exercice. */
+  reglerSujetExercice(idCompetence, visible) {
+    get().modifier((d) => {
+      const masques = d.reglages.sujetsExerciceMasques ?? []
+      const suivants = visible
+        ? masques.filter((id) => id !== idCompetence)
+        : masques.includes(idCompetence)
+          ? masques
+          : [...masques, idCompetence]
+      return { ...d, reglages: { ...d.reglages, sujetsExerciceMasques: suivants } }
+    })
+  },
+
   reinitialiser() {
     const neuves = storage.effacer()
     set({ donnees: storage.save(neuves), ecran: 'accueil', session: null, question: null })
@@ -525,6 +585,17 @@ export function compterMedaillesOr(donnees) {
   )
 }
 
+/** Nombre de médailles par type (or, argent, bronze), toutes aventures confondues. */
+export function compterMedaillesParType(donnees) {
+  const total = { or: 0, argent: 0, bronze: 0 }
+  for (const a of donnees.aventures ?? []) {
+    for (const r of Object.values(a.resultats)) {
+      if (r.medaille && total[r.medaille] !== undefined) total[r.medaille] += 1
+    }
+  }
+  return total
+}
+
 /** Un niveau est débloqué si le précédent a au moins le bronze. */
 export function niveauDebloque(resultats, idMonde, numeroNiveau) {
   if (numeroNiveau === 1) return true
@@ -542,7 +613,7 @@ export function niveauEnCours(resultats, idMonde) {
 
 /** Progression d'une instance d'aventure : fraction de niveaux (château compris) médaillés. */
 export function progressionAventure(instance, matiere) {
-  const mondes = instance.mondesIds.map((id) => matiere.mondes.find((m) => m.id === id)).filter(Boolean)
+  const mondes = matiere.mondes
   const totalNiveaux = mondes.length * (LONGUEURS.niveauxParMonde + 1)
   const termines = mondes.reduce((somme, monde) => {
     let n = 0
@@ -619,9 +690,12 @@ export function competencesAuProgramme(donnees, matiere) {
       if (matiere.competences[id] && !vues.includes(id)) vues.push(id)
     }
   }
-  if (vues.length === 0) return matiere.listeCompetences
   // On garde l'ordre du catalogue : il va du plus simple au plus avancé.
-  return matiere.listeCompetences.filter((c) => vues.includes(c.id))
+  const auProgramme = vues.length === 0 ? matiere.listeCompetences : matiere.listeCompetences.filter((c) => vues.includes(c.id))
+
+  // Le parent peut ensuite retirer certains sujets du menu Exercice (écran Parents).
+  const masques = donnees.reglages.sujetsExerciceMasques ?? []
+  return auProgramme.filter((c) => !masques.includes(c.id))
 }
 
 /** Étiquette d'erreur pour le tableau du parent. */
@@ -640,13 +714,6 @@ function etiquetteErreur(question, reponseDonnee) {
   }
 
   return 'Réponse inexacte'
-}
-
-/** Thèmes de décor disponibles pour une instance d'aventure. */
-const THEMES_DECOR = ['ile', 'montagne', 'ville', 'foret']
-
-function decorAleatoire() {
-  return THEMES_DECOR[Math.floor(Math.random() * THEMES_DECOR.length)]
 }
 
 function melangerListe(liste) {

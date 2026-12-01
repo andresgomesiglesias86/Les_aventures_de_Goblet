@@ -47,22 +47,25 @@ export function repondre(session, question, reponseDonnee) {
 
   if (correcte) {
     const statut = session.indiceAffiche ? 'indice' : essais === 1 ? 'premier' : 'deuxieme'
-    const points = pointsReponse(statut, session.combo)
+    const points = pointsReponse(statut, session.combo, question.estBonus)
     const pieces = piecesReponse(statut)
     // Le combo ne monte que si la réponse est trouvée du premier coup.
     const nouveauCombo =
       statut === 'premier' ? Math.min(session.combo + 1, SCORE.comboMax) : 1
 
+    // Les points de la question bonus du château ne comptent pas dans le score
+    // qui détermine la médaille : ratée, elle ne doit jamais abaisser le
+    // résultat. Réussie, elle ajoute ses points et ses pièces par-dessus.
     const suivante = {
       ...session,
-      score: session.score + points,
+      score: session.score + (question.estBonus ? 0 : points),
       pieces: session.pieces + pieces,
       combo: nouveauCombo,
       essais: 0,
       indiceAffiche: false,
       historique: [
         ...session.historique,
-        { competence: question.competence, difficulte: question.difficulte, statut, points, pieces },
+        { competence: question.competence, difficulte: question.difficulte, statut, points, pieces, estBonus: Boolean(question.estBonus) },
       ],
     }
 
@@ -92,7 +95,7 @@ export function repondre(session, question, reponseDonnee) {
     indiceAffiche: false,
     historique: [
       ...session.historique,
-      { competence: question.competence, difficulte: question.difficulte, statut: 'ratee', points: 0, pieces: 0 },
+      { competence: question.competence, difficulte: question.difficulte, statut: 'ratee', points: 0, pieces: 0, estBonus: Boolean(question.estBonus) },
     ],
   }
 
@@ -124,8 +127,14 @@ export function verifier(question, reponseDonnee) {
 
 /** Bilan de fin de session. */
 export function bilan(session) {
-  const max = scoreMaximum(session.nombreQuestions)
-  const medaille = session.mode === 'exercice' ? null : medaillePour(session.score, session.nombreQuestions)
+  // La question bonus du château ne compte ni dans le nombre de questions qui
+  // déterminent la médaille, ni dans son score maximum : ratée, elle ne doit
+  // jamais abaisser le résultat ; réussie, ses points s'ajoutent par-dessus
+  // (voir `repondre`, qui ne les ajoute déjà pas à `session.score`).
+  const nombreQuestionsNotees = session.historique.filter((e) => !e.estBonus).length || session.nombreQuestions
+  const max = scoreMaximum(nombreQuestionsNotees)
+  const medaille = session.mode === 'exercice' ? null : medaillePour(session.score, nombreQuestionsNotees)
+  const pointsBonus = session.historique.filter((e) => e.estBonus).reduce((s, e) => s + e.points, 0)
   const parCompetence = {}
 
   for (const entree of session.historique) {
@@ -136,11 +145,12 @@ export function bilan(session) {
   }
 
   return {
-    score: session.score,
+    score: session.score + pointsBonus,
     scoreMax: max,
     ratio: max === 0 ? 0 : session.score / max,
     medaille,
     pieces: session.pieces,
+    pointsBonus,
     bonnesReponses: session.historique.filter((e) => e.statut !== 'ratee').length,
     premierCoup: session.historique.filter((e) => e.statut === 'premier').length,
     total: session.historique.length,

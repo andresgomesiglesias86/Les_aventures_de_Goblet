@@ -149,17 +149,21 @@ export const competences = {
 export const listeCompetences = Object.values(competences)
 
 /**
- * Les 5 mondes de l'aventure. Chaque monde : 10 niveaux + un château.
- * `difficulteBase` donne la difficulté du niveau 1 ; elle monte jusqu'à `difficulteMax` au niveau 10.
+ * Les 5 mondes de l'aventure, fixes et toujours traversés dans cet ordre
+ * (campagne → forêt → ville → plage → montagne). Chaque monde : 10 niveaux + un
+ * château. `difficulteBase` donne la difficulté du niveau 1 ; elle monte jusqu'à
+ * `difficulteMax` au niveau 10. `decor` pilote le thème visuel (voir
+ * `components/DecorAventure.jsx`), découplé de `id` pour rester stable si l'id change.
  */
 export const mondes = [
   {
-    id: 'prairie',
+    id: 'campagne',
     numero: 1,
-    nom: 'Prairie des Nombres',
+    nom: 'Campagne des Nombres',
     sousTitre: 'Suite numérique jusqu’à 100',
     competences: ['suite-numerique'],
     couleur: '#BFE3A8',
+    decor: 'campagne',
     difficulteBase: 1,
     difficulteMax: 4,
     titresNiveaux: [
@@ -182,6 +186,7 @@ export const mondes = [
     sousTitre: 'Paquets de 10, unités et dizaines',
     competences: ['dizaines-unites', 'mot-nombre'],
     couleur: '#A9D893',
+    decor: 'foret',
     difficulteBase: 1,
     difficulteMax: 5,
     titresNiveaux: [
@@ -198,12 +203,13 @@ export const mondes = [
     ],
   },
   {
-    id: 'montagne',
+    id: 'ville',
     numero: 3,
-    nom: 'Montagne des Comparaisons',
+    nom: 'Ville des Comparaisons',
     sousTitre: 'Plus grand, plus petit, ranger',
     competences: ['comparaison'],
     couleur: '#CFE9FA',
+    decor: 'ville',
     difficulteBase: 1,
     difficulteMax: 5,
     titresNiveaux: [
@@ -220,12 +226,13 @@ export const mondes = [
     ],
   },
   {
-    id: 'riviere',
+    id: 'plage',
     numero: 4,
-    nom: 'Rivière des Bonds',
+    nom: 'Plage des Bonds',
     sousTitre: 'De 2 en 2, de 5 en 5, de 10 en 10',
     competences: ['bonds-10', 'bonds-2', 'bonds-5'],
     couleur: '#9FD3E8',
+    decor: 'plage',
     difficulteBase: 1,
     difficulteMax: 5,
     titresNiveaux: [
@@ -238,16 +245,17 @@ export const mondes = [
       'Les trous au milieu',
       'Les grands bonds',
       'Jusqu’à cent',
-      'La rivière rapide',
+      'Les vagues du large',
     ],
   },
   {
-    id: 'chateau-calculs',
+    id: 'montagne',
     numero: 5,
-    nom: 'Château des Calculs',
+    nom: 'Montagne des Calculs',
     sousTitre: 'Additions et soustractions jusqu’à 100',
     competences: ['addition', 'soustraction'],
     couleur: '#DCCFF7',
+    decor: 'montagne',
     difficulteBase: 1,
     difficulteMax: 5,
     titresNiveaux: [

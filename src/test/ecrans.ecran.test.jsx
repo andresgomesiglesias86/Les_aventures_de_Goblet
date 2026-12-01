@@ -132,7 +132,7 @@ describe('navigation', () => {
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Parent' }))
     expect(screen.getByText('Prénom de l’enfant')).toBeTruthy()
-    expect(screen.getByText('Écriture de 80')).toBeTruthy()
+    expect(screen.getByText('Futurs tests')).toBeTruthy()
   })
 })
 
@@ -548,6 +548,41 @@ describe('Classe, Boutique et Mes objets', () => {
 })
 
 describe('Parents', () => {
+  it('ouvre Tests par défaut, replie Progression, Fiches d’exercices et Menu Exercice', async () => {
+    useStore.setState({ ecran: 'parents' })
+    render(<App />)
+    // Prénom, Transférer et Réinitialisation sont des sections fixes, toujours visibles.
+    expect(screen.getByLabelText('Prénom de l’enfant')).toBeTruthy()
+    expect(screen.getByText('Effacer toute la partie')).toBeTruthy()
+    // Tests démarre ouverte.
+    expect(screen.getAllByText(/TS Maths/).length).toBeGreaterThan(0)
+    // Progression, Fiches d'exercices et Menu Exercice démarrent repliées.
+    expect(screen.queryByText('Compétence')).toBe(null)
+    expect(screen.queryByText('Tous les sujets mélangés')).toBe(null)
+    expect(screen.queryByRole('switch')).toBe(null)
+  })
+
+  it('masque un sujet du menu Exercice, qui disparaît de l’écran Exercice', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    render(<App />)
+
+    await u.click(screen.getByRole('button', { name: /^Menu Exercice/ }))
+    const interrupteur = screen.getByRole('switch', { name: /Afficher Additions dans le menu Exercice/ })
+    expect(interrupteur.getAttribute('aria-checked')).toBe('true')
+
+    await u.click(interrupteur)
+    expect(interrupteur.getAttribute('aria-checked')).toBe('false')
+    expect(useStore.getState().donnees.reglages.sujetsExerciceMasques).toContain('addition')
+
+    await u.click(screen.getByRole('button', { name: "Retour à l'accueil" }))
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    expect(screen.queryByText('Additions')).toBe(null)
+
+    // On remet le sujet pour ne pas contaminer les tests suivants.
+    useStore.getState().reglerSujetExercice('addition', true)
+  })
+
   it('change le prénom', async () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
@@ -558,19 +593,8 @@ describe('Parents', () => {
     expect(useStore.getState().donnees.profil.prenom).toBe('Lina')
   })
 
-  it('bascule entre huitante et quatre-vingts', async () => {
+  it('affiche le tableau de progression avec le niveau réel', async () => {
     const u = userEvent.setup()
-    useStore.setState({ ecran: 'parents' })
-    render(<App />)
-
-    expect(screen.getByText('huitante', { selector: 'span' })).toBeTruthy()
-    await u.click(screen.getByRole('button', { name: 'quatre-vingts' }))
-    expect(useStore.getState().donnees.reglages.huitante).toBe(false)
-    expect(screen.getByText('quatre-vingts', { selector: 'span' })).toBeTruthy()
-    expect(screen.getByText('quatre-vingt-un', { selector: 'span' })).toBeTruthy()
-  })
-
-  it('affiche le tableau de progression avec le niveau réel', () => {
     useStore.getState().modifier((d) => ({
       ...d,
       maitrise: {
@@ -588,36 +612,26 @@ describe('Parents', () => {
     useStore.setState({ ecran: 'parents' })
     render(<App />)
 
-    expect(screen.getByText('Progression')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: /^Progression/ }))
     expect(screen.getByText('70 %')).toBeTruthy()
     expect(screen.getByText(/max 4/)).toBeTruthy()
   })
 
-  it('ajoute un devoir par le formulaire', async () => {
+  it('liste les tests, et affiche les sujets d’un test quand on clique dessus', async () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
     render(<App />)
 
-    const avant = useStore.getState().donnees.devoirs.length
-    await u.click(screen.getByRole('button', { name: /Ajouter un test ou un devoir/ }))
+    expect(screen.getAllByText(/TS Maths/).length).toBeGreaterThan(0)
 
-    await u.type(screen.getByLabelText('Titre'), 'Fiche de calcul')
-    await u.type(screen.getByLabelText('Date'), '2027-01-20')
-    await u.click(screen.getByRole('checkbox', { name: /^Additions/ }))
-    await u.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    // Les sujets n'apparaissent qu'après avoir cliqué sur le test.
+    expect(screen.queryByText('Suite numérique')).toBe(null)
+    await u.click(screen.getByRole('button', { name: /TS Maths/ }))
+    expect(screen.getByText('Suite numérique')).toBeTruthy()
 
-    const devoirs = useStore.getState().donnees.devoirs
-    expect(devoirs.length).toBe(avant + 1)
-    expect(devoirs.at(-1).titre).toBe('Fiche de calcul')
-  })
-
-  it('supprime un devoir', async () => {
-    const u = userEvent.setup()
-    useStore.setState({ ecran: 'parents' })
-    render(<App />)
-    const avant = useStore.getState().donnees.devoirs.length
-    await u.click(screen.getByRole('button', { name: /Supprimer TS Maths/ }))
-    expect(useStore.getState().donnees.devoirs.length).toBe(avant - 1)
+    // Un second clic replie à nouveau les sujets.
+    await u.click(screen.getByRole('button', { name: /TS Maths/ }))
+    expect(screen.queryByText('Suite numérique')).toBe(null)
   })
 
   it('demande confirmation avant d’effacer la partie', async () => {
@@ -667,33 +681,12 @@ describe('Parents', () => {
     await u.click(screen.getByRole('button', { name: 'Oui, importer' }))
     expect(useStore.getState().donnees.pieces).toBe(310)
   })
-})
-
-describe('Exercice', () => {
-  it('explique les deux gestes de l’écran', async () => {
-    const u = userEvent.setup()
-    render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Exercice' }))
-    expect(screen.getByText(/Qu’est-ce qu’on travaille/)).toBeTruthy()
-    expect(screen.getByText(/Touche un sujet pour le choisir/)).toBeTruthy()
-    expect(screen.getByText(/pour imprimer des exercices/)).toBeTruthy()
-  })
-
-  it('permet de choisir les compétences et lance 10 questions', async () => {
-    const u = userEvent.setup()
-    render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Exercice' }))
-    expect(screen.getByRole('button', { name: /Tout mélanger/ })).toBeTruthy()
-    // Chaque sujet a deux boutons : le livre des fiches et le sujet lui-même.
-    await u.click(screen.getByRole('button', { name: /^Compter de 5 en 5/ }))
-    await u.click(screen.getByRole('button', { name: /C’est parti/ }))
-    expect(screen.getByText(/Question 1 sur 10/)).toBeTruthy()
-  })
 
   it('ouvre les fiches d’un sujet, avec les boutons PDF et impression', async () => {
     const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    await u.click(screen.getByRole('button', { name: /^Fiches d’exercices à imprimer/ }))
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
 
     // La fenêtre ne montre que la LISTE des fiches, rangée par niveau :
@@ -710,8 +703,9 @@ describe('Exercice', () => {
 
   it('ouvre une fiche en plein écran, avec les boutons PDF et impression', async () => {
     const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    await u.click(screen.getByRole('button', { name: /^Fiches d’exercices à imprimer/ }))
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
 
     // Les fiches portent leur niveau dans leur nom accessible.
@@ -727,9 +721,29 @@ describe('Exercice', () => {
     expect(screen.getByRole('button', { name: /Imprimer cette fiche/ })).toBeTruthy()
     expect(screen.getByText(/exercices/)).toBeTruthy()
 
-    // Et on revient aux exercices.
-    await u.click(screen.getByRole('button', { name: /Retour aux exercices/ }))
-    expect(useStore.getState().ecran).toBe('exercice')
+    // Et on revient aux parents.
+    await u.click(screen.getByRole('button', { name: /Retour aux parents/ }))
+    expect(useStore.getState().ecran).toBe('parents')
+  })
+})
+
+describe('Exercice', () => {
+  it('explique le geste de l’écran', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    expect(screen.getByText(/Qu’est-ce qu’on travaille/)).toBeTruthy()
+    expect(screen.getByText(/Touche un sujet pour le choisir/)).toBeTruthy()
+  })
+
+  it('permet de choisir les compétences et lance 10 questions', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Exercice' }))
+    expect(screen.getByRole('button', { name: /Tout mélanger/ })).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: /^Compter de 5 en 5/ }))
+    await u.click(screen.getByRole('button', { name: /C’est parti/ }))
+    expect(screen.getByText(/Question 1 sur 10/)).toBeTruthy()
   })
 
   it('laisse la joueuse choisir son niveau avant de jouer', async () => {
