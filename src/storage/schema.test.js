@@ -242,3 +242,42 @@ describe('migration v3 → v4 : rafraîchissement des devoirs d’exemple', () =
     expect(perso.titre).toBe('Mon devoir à moi')
   })
 })
+
+describe('migration v4 → v5 : ajout des instances d’aventure', () => {
+  /** Une sauvegarde v4, sans le champ `aventures`. */
+  function sauvegardeV4() {
+    return {
+      version: 4,
+      pieces: 51,
+      profil: { prenom: 'Zoé' },
+      resultats: { 'prairie/1': { meilleurScore: 600, medaille: 'or', bonusVerses: ['or'], parties: 1 } },
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      devoirs: [],
+    }
+  }
+
+  it('amène la sauvegarde à la version courante avec une liste d’aventures vide', () => {
+    const apres = migrer(sauvegardeV4())
+    expect(apres.version).toBe(VERSION)
+    expect(apres.aventures).toEqual([])
+  })
+
+  it('ne touche pas à l’ancien résultat global', () => {
+    const apres = migrer(sauvegardeV4())
+    expect(apres.resultats['prairie/1'].medaille).toBe('or')
+  })
+
+  it('ne remplace pas une liste d’aventures déjà présente', () => {
+    const instance = { id: 'aventure-1', mondesIds: ['prairie'], resultats: {} }
+    const apres = migrer({ ...sauvegardeV4(), version: VERSION, aventures: [instance] })
+    expect(apres.aventures).toEqual([instance])
+  })
+
+  it('complète `aventures` par défaut sur une sauvegarde partielle sans le champ', () => {
+    const apres = migrer({ version: VERSION, profil: { prenom: 'Lou' } })
+    expect(apres.aventures).toEqual([])
+  })
+})

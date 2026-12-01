@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 4
+export const VERSION = 5
 
 /**
  * Devoirs d'exemple retirés de l'app : la migration v2 → v3 les enlève aussi
@@ -79,9 +79,14 @@ export function sauvegardeInitiale() {
     // Économie
     pieces: 0,
 
-    // Modèle Résultat : une entrée par niveau joué, clé `${monde}/${niveau}`
-    // { meilleurScore, medaille, bonusVerses: ['bronze', …], parties, derniereFois }
+    // Modèle Résultat global, hérité d'avant les instances d'aventure : plus
+    // alimenté (voir `aventures` ci-dessous), gardé tel quel pour ne rien casser.
     resultats: {},
+
+    // Modèle AventureInstance : une partie d'aventure indépendante, avec sa
+    // propre progression. Liste bornée à 10 entrées (appliqué côté store).
+    // { id, creeLe, idMatiere, mondesIds, mondeActifIndex, decor, reglageDifficulte, resultats }
+    aventures: [],
 
     // Objets de la boutique
     objets: {
@@ -169,6 +174,16 @@ const MIGRATIONS = {
         : donnees.devoirs,
     }
   },
+
+  // v4 → v5 : ajout des instances d'aventure. L'ancien `resultats` global
+  // reste tel quel (non migré) : la fonctionnalité était désactivée
+  // (« bientôt » sur l'accueil), aucune vraie sauvegarde n'a de progression
+  // d'aventure à préserver.
+  4: (donnees) => ({
+    ...donnees,
+    version: 5,
+    aventures: Array.isArray(donnees.aventures) ? donnees.aventures : [],
+  }),
 }
 
 /**
@@ -226,6 +241,7 @@ export function migrer(donnees) {
       equipes: courant.objets?.equipes ?? {},
     },
     resultats: courant.resultats ?? {},
+    aventures: Array.isArray(courant.aventures) ? courant.aventures : [],
     maitrise: courant.maitrise ?? {},
     erreurs: courant.erreurs ?? {},
     devoirs: Array.isArray(courant.devoirs) ? courant.devoirs : base.devoirs,

@@ -5,6 +5,7 @@ import { LONGUEURS } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces } from '../components/Ui.jsx'
 import { PastilleMedaille, Cadenas, Jouer } from '../components/Icones.jsx'
+import { DecorMap } from '../components/DecorAventure.jsx'
 
 const HAUTEUR_CARTE = 980
 const LARGEUR_CARTE = 350
@@ -26,25 +27,36 @@ const POSITIONS = [
 
 export default function Aventure() {
   const donnees = useStore((e) => e.donnees)
-  const mondeActif = useStore((e) => e.mondeActif)
-  const choisirMonde = useStore((e) => e.choisirMonde)
+  const aventureActive = useStore((e) => e.aventureActive)
+  const choisirMondeAventure = useStore((e) => e.choisirMondeAventure)
   const aller = useStore((e) => e.aller)
   const jouerNiveau = useStore((e) => e.jouerNiveau)
-  const matiere = MATIERES[useStore((e) => e.matiereActive)]
 
-  const monde = matiere.mondes[mondeActif]
-  const enCours = niveauEnCours(donnees, monde.id)
+  const instance = donnees.aventures.find((a) => a.id === aventureActive)
+  const matiere = MATIERES[instance?.idMatiere ?? 'maths']
+
+  // Instance manquante (supprimée, navigation directe) : retour à la liste plutôt que planter.
+  useEffect(() => {
+    if (!instance) aller('aventures')
+  }, [instance, aller])
+
+  const mondeActifIndex = instance?.mondeActifIndex ?? 0
+  const monde = instance ? matiere.mondes.find((m) => m.id === instance.mondesIds[mondeActifIndex]) : null
+  const resultats = instance?.resultats ?? {}
+  const enCours = monde ? niveauEnCours(resultats, monde.id) : 1
   const zone = useRef(null)
 
   // Le niveau mis en avant dans la carte d'info du bas. On part du niveau en cours,
   // et toucher un point de la carte le change sans lancer la partie.
   const [choisi, setChoisi] = useState(enCours)
-  useEffect(() => setChoisi(enCours), [enCours, mondeActif])
+  useEffect(() => setChoisi(enCours), [enCours, mondeActifIndex])
+
+  if (!instance || !monde) return null
 
   const estChateauChoisi = choisi > LONGUEURS.niveauxParMonde
   const titreChoisi = estChateauChoisi ? 'Sauve la princesse !' : monde.titresNiveaux[choisi - 1]
   const questionsChoisi = estChateauChoisi ? LONGUEURS.questionsChateau : LONGUEURS.questionsParNiveau
-  const choisiDebloque = niveauDebloque(donnees, monde.id, choisi)
+  const choisiDebloque = niveauDebloque(resultats, monde.id, choisi)
 
   // La carte s'ouvre sur le niveau en cours.
   useEffect(() => {
@@ -53,16 +65,16 @@ export default function Aventure() {
     const cible = POSITIONS[Math.min(enCours, POSITIONS.length) - 1]
     const haut = cible.y - element.clientHeight / 2
     element.scrollTop = Math.max(0, Math.min(haut, HAUTEUR_CARTE - element.clientHeight))
-  }, [enCours, mondeActif])
+  }, [enCours, mondeActifIndex])
 
   return (
     <Page>
       <EnTete
-        onRetour={() => aller('accueil')}
+        onRetour={() => aller('aventures')}
         surTitre={`Monde ${monde.numero} sur ${matiere.mondes.length} · ${LONGUEURS.niveauxParMonde} niveaux`}
         titre={monde.nom}
         droite={<CompteurPieces pieces={donnees.pieces} />}
-        libelleRetour="Retour à l'accueil"
+        libelleRetour="Retour à mes aventures"
       />
 
       {/* La carte, plus haute que l'écran, qui défile */}
@@ -72,7 +84,7 @@ export default function Aventure() {
         style={{ minHeight: 360 }}
       >
         <div className="relative mx-auto" style={{ width: LARGEUR_CARTE, height: HAUTEUR_CARTE }}>
-          <DecorCarte monde={monde} />
+          <DecorMap theme={instance.decor} largeur={LARGEUR_CARTE} hauteur={HAUTEUR_CARTE} />
 
           {/* Le chemin en pointillés */}
           <svg
@@ -97,8 +109,8 @@ export default function Aventure() {
           {POSITIONS.map((position, i) => {
             const numero = i + 1
             const estChateau = numero > LONGUEURS.niveauxParMonde
-            const resultat = donnees.resultats[cleNiveau(monde.id, numero)]
-            const debloque = niveauDebloque(donnees, monde.id, numero)
+            const resultat = resultats[cleNiveau(monde.id, numero)]
+            const debloque = niveauDebloque(resultats, monde.id, numero)
             const courant = numero === enCours
 
             return (
@@ -149,18 +161,20 @@ export default function Aventure() {
         </button>
       </div>
 
-      {/* Choix du monde */}
+      {/* Choix du monde, parmi ceux choisis à la création de cette aventure */}
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {matiere.mondes.map((m, i) => {
-          const actif = i === mondeActif
+        {instance.mondesIds.map((idMondeInstance, i) => {
+          const m = matiere.mondes.find((mo) => mo.id === idMondeInstance)
+          if (!m) return null
+          const actif = i === mondeActifIndex
           // Un monde s'ouvre quand le château du précédent est battu.
-          const ouvert =
-            i === 0 || Boolean(donnees.resultats[cleNiveau(matiere.mondes[i - 1].id, LONGUEURS.niveauxParMonde + 1)]?.medaille)
+          const precedentId = i > 0 ? instance.mondesIds[i - 1] : null
+          const ouvert = i === 0 || Boolean(resultats[cleNiveau(precedentId, LONGUEURS.niveauxParMonde + 1)]?.medaille)
           return (
             <button
               key={m.id}
               type="button"
-              onClick={() => ouvert && choisirMonde(i)}
+              onClick={() => ouvert && choisirMondeAventure(i)}
               disabled={!ouvert}
               aria-pressed={actif}
               className={`flex shrink-0 items-center gap-2 rounded-full px-4 text-[16px] font-black ${
@@ -277,66 +291,3 @@ function ChateauIcone() {
   )
 }
 
-function DecorCarte({ monde }) {
-  return (
-    <svg
-      className="absolute inset-0"
-      width={LARGEUR_CARTE}
-      height={HAUTEUR_CARTE}
-      viewBox={`0 0 ${LARGEUR_CARTE} ${HAUTEUR_CARTE}`}
-      aria-hidden="true"
-    >
-      {/* Ciel en haut, derrière le château */}
-      <rect x="0" y="0" width={LARGEUR_CARTE} height="230" fill="#CFE9FA" />
-      <path d="M0 230 Q90 202 175 228 T350 220 V260 H0 Z" fill={monde.couleur} />
-      <rect x="0" y="250" width={LARGEUR_CARTE} height={HAUTEUR_CARTE - 250} fill={monde.couleur} />
-
-      {/* Nuages */}
-      <g fill="#FFFFFF">
-        <circle cx="50" cy="60" r="12" />
-        <circle cx="66" cy="54" r="16" />
-        <circle cx="83" cy="62" r="11" />
-      </g>
-      <g fill="#FFFFFF" opacity="0.85">
-        <circle cx="258" cy="46" r="10" />
-        <circle cx="272" cy="40" r="13" />
-        <circle cx="286" cy="47" r="9" />
-      </g>
-
-      {/* Collines douces */}
-      <ellipse cx="40" cy="470" rx="80" ry="40" fill="#A9D893" opacity="0.55" />
-      <ellipse cx="310" cy="660" rx="90" ry="45" fill="#A9D893" opacity="0.55" />
-      <ellipse cx="60" cy="760" rx="70" ry="36" fill="#A9D893" opacity="0.5" />
-
-      {/* Étang */}
-      <ellipse cx="292" cy="610" rx="40" ry="22" fill="#9FD3E8" />
-      <ellipse cx="284" cy="604" rx="14" ry="5" fill="#C8E8F4" />
-
-      {/* Arbres */}
-      {[
-        [34, 540],
-        [314, 430],
-        [44, 240],
-        [300, 840],
-        [120, 940],
-      ].map(([x, y], i) => (
-        <g key={i}>
-          <rect x={x - 4} y={y} width="8" height="26" rx="3" fill="#A8774F" />
-          <circle cx={x} cy={y - 8} r="19" fill="#86C77A" />
-          <circle cx={x - 9} cy={y - 2} r="12" fill="#95D086" />
-        </g>
-      ))}
-
-      {/* Fleurs */}
-      {[
-        [230, 900],
-        [120, 790],
-        [250, 700],
-        [60, 420],
-        [280, 330],
-      ].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="4.5" fill={i % 2 ? '#F7A8A8' : '#FFE49A'} />
-      ))}
-    </svg>
-  )
-}

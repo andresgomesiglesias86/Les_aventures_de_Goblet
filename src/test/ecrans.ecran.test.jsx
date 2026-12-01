@@ -8,6 +8,20 @@ import { scoreMaximum } from '../config/economie.js'
 // Ces tests montent les vrais écrans dans jsdom : ils attrapent les plantages de rendu,
 // que les tests du moteur ne voient pas.
 
+/** Une instance d'aventure d'essai, couvrant tous les mondes de maths. */
+function aventureEssai() {
+  return {
+    id: 'aventure-essai',
+    creeLe: new Date().toISOString(),
+    idMatiere: 'maths',
+    mondesIds: ['prairie', 'foret', 'montagne', 'riviere', 'chateau-calculs'],
+    mondeActifIndex: 0,
+    decor: 'ile',
+    reglageDifficulte: 0,
+    resultats: {},
+  }
+}
+
 function remettreAZero(extra = {}) {
   localStorage.clear()
   useStore.setState({
@@ -21,6 +35,7 @@ function remettreAZero(extra = {}) {
       testsBlancsTermines: [],
       profil: { prenom: 'Zoé', creeLe: new Date().toISOString() },
       reglages: { huitante: true },
+      aventures: [aventureEssai()],
     },
     ecran: 'accueil',
     session: null,
@@ -28,7 +43,7 @@ function remettreAZero(extra = {}) {
     retour: null,
     resultatSession: null,
     devoirActif: null,
-    mondeActif: 0,
+    aventureActive: 'aventure-essai',
     matiereActive: 'maths',
     ...extra,
   })
@@ -69,16 +84,14 @@ describe('Accueil', () => {
     expect(screen.getByLabelText('0 pièces')).toBeTruthy()
   })
 
-  it('l’aventure et la classe sont grisées et ne s’ouvrent pas', async () => {
+  it('la classe est grisée et ne s’ouvre pas', async () => {
     const u = userEvent.setup()
     render(<App />)
-    for (const nom of [/Aventure/, /Classe/]) {
-      const tuile = screen.getByRole('button', { name: nom })
-      expect(tuile.hasAttribute('disabled')).toBe(true)
-      await u.click(tuile)
-      // On reste sur l'accueil.
-      expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
-    }
+    const tuile = screen.getByRole('button', { name: /Classe/ })
+    expect(tuile.hasAttribute('disabled')).toBe(true)
+    await u.click(tuile)
+    // On reste sur l'accueil.
+    expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
   })
 
   it('n’active que la matière Maths', () => {
@@ -99,7 +112,7 @@ describe('Accueil', () => {
 
 describe('navigation', () => {
   it('ouvre chaque écran depuis l’accueil et revient', async () => {
-    // L'aventure et la classe sont grisées : seuls Exercice et Devoir s'ouvrent.
+    // La classe est grisée : parmi les tuiles restantes, Exercice et Devoir s'ouvrent.
     for (const [bouton, attendu] of [
       [/^Exercice/, /Qu’est-ce qu’on travaille/],
       // La tuile Devoir porte son compte à rebours en tête de nom (« J-4 Devoir et test »).
@@ -125,7 +138,7 @@ describe('navigation', () => {
 })
 
 describe('Aventure', () => {
-  // La tuile de l'accueil est grisée : on ouvre l'écran directement par le store.
+  // `remettreAZero` prépare déjà une instance active : on ouvre l'écran de jeu par le store.
   it('affiche 10 niveaux, le château et la princesse', () => {
     useStore.setState({ ecran: 'aventure' })
     render(<App />)

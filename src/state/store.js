@@ -41,9 +41,9 @@ export const useStore = create((set, get) => ({
   },
 
   // ───────────────────────── Navigation ─────────────────────────
-  ecran: 'accueil', // accueil | aventure | question | resultat | devoir | classe | boutique | objets | parametres | exercice
+  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | question | resultat | devoir | classe | boutique | objets | parametres | exercice
   matiereActive: 'maths',
-  mondeActif: 0, // index dans MATIERES[matiere].mondes
+  aventureActive: null, // id de l'instance d'aventure sélectionnée
   devoirActif: null, // id du devoir sélectionné
 
   aller(ecran, options = {}) {
@@ -52,10 +52,6 @@ export const useStore = create((set, get) => ({
 
   choisirMatiere(id) {
     if (MATIERES[id]) set({ matiereActive: id })
-  },
-
-  choisirMonde(index) {
-    set({ mondeActif: index })
   },
 
   choisirDevoir(id) {
@@ -216,33 +212,41 @@ export const useStore = create((set, get) => ({
       const suivant = { ...d }
 
       if (session.mode === 'aventure') {
-        const cle = cleNiveau(session.contexte.idMonde, session.contexte.numeroNiveau)
-        const precedent = d.resultats[cle] ?? {
-          meilleurScore: 0,
-          medaille: null,
-          bonusVerses: [],
-          parties: 0,
-        }
-        ancienneMedaille = precedent.medaille
+        const indexInstance = d.aventures.findIndex((a) => a.id === session.contexte.idAventure)
+        // L'instance a pu être supprimée pendant la session : on ignore l'écriture.
+        if (indexInstance !== -1) {
+          const instance = d.aventures[indexInstance]
+          const cle = cleNiveau(session.contexte.idMonde, session.contexte.numeroNiveau)
+          const precedent = instance.resultats[cle] ?? {
+            meilleurScore: 0,
+            medaille: null,
+            bonusVerses: [],
+            parties: 0,
+          }
+          ancienneMedaille = precedent.medaille
 
-        const { pieces: bonus, nouveaux } = bonusAVerser(b.medaille, precedent.bonusVerses)
-        piecesGagnees += bonus
-        nouvellesMedailles = nouveaux
+          const { pieces: bonus, nouveaux } = bonusAVerser(b.medaille, precedent.bonusVerses)
+          piecesGagnees += bonus
+          nouvellesMedailles = nouveaux
 
-        const meilleurScore = Math.max(precedent.meilleurScore, b.score)
-        meilleurScoreBattu = b.score > precedent.meilleurScore
-        const meilleureMedaille = meilleureDesDeux(precedent.medaille, b.medaille)
-        medailleAmelioree = meilleureMedaille !== precedent.medaille
+          const meilleurScore = Math.max(precedent.meilleurScore, b.score)
+          meilleurScoreBattu = b.score > precedent.meilleurScore
+          const meilleureMedaille = meilleureDesDeux(precedent.medaille, b.medaille)
+          medailleAmelioree = meilleureMedaille !== precedent.medaille
 
-        suivant.resultats = {
-          ...d.resultats,
-          [cle]: {
-            meilleurScore,
-            medaille: meilleureMedaille,
-            bonusVerses: [...precedent.bonusVerses, ...nouveaux],
-            parties: precedent.parties + 1,
-            derniereFois: new Date().toISOString(),
-          },
+          const resultatsSuivants = {
+            ...instance.resultats,
+            [cle]: {
+              meilleurScore,
+              medaille: meilleureMedaille,
+              bonusVerses: [...precedent.bonusVerses, ...nouveaux],
+              parties: precedent.parties + 1,
+              derniereFois: new Date().toISOString(),
+            },
+          }
+          const aventuresSuivantes = [...d.aventures]
+          aventuresSuivantes[indexInstance] = { ...instance, resultats: resultatsSuivants }
+          suivant.aventures = aventuresSuivantes
         }
       }
 
@@ -280,30 +284,83 @@ export const useStore = create((set, get) => ({
     set({ session: null, question: null, retour: null, montee: null, questionsPosees: [] })
   },
 
-  // ───────────────────────── Aventure ─────────────────────────
+  // ───────────────────────── Aventure (instances) ─────────────────────────
 
-  /** Démarre un niveau de l'aventure. */
+  /**
+   * Crée une nouvelle instance d'aventure et la sélectionne.
+   * @param {object} config
+   * @param {string} [config.idMatiere] par défaut la matière active
+   * @param {string[]} config.mondesIds ids de mondes choisis, dans l'ordre
+   * @param {number} [config.reglageDifficulte] -1 | 0 | 1, décalage sur la courbe du monde
+   * @param {string} [config.decor] thème fixé, sinon tiré au hasard
+   * @returns {string|null} id de l'instance créée, ou `null` si la limite de 10 est atteinte
+   */
+  creerAventure({ idMatiere, mondesIds, reglageDifficulte = 0, decor } = {}) {
+    const { donnees, matiereActive } = get()
+    if ((donnees.aventures?.length ?? 0) >= 10) return null
+
+    const instance = {
+      id: `aventure-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      creeLe: new Date().toISOString(),
+      idMatiere: idMatiere ?? matiereActive,
+      mondesIds,
+      mondeActifIndex: 0,
+      decor: decor ?? decorAleatoire(),
+      reglageDifficulte,
+      resultats: {},
+    }
+
+    get().modifier((d) => ({ ...d, aventures: [...d.aventures, instance] }))
+    set({ aventureActive: instance.id, ecran: 'aventure' })
+    return instance.id
+  },
+
+  /** Sélectionne une instance existante et va directement sur sa carte. */
+  choisirAventure(id) {
+    set({ aventureActive: id, ecran: 'aventure' })
+  },
+
+  /** Supprime une instance d'aventure. */
+  supprimerAventure(id) {
+    get().modifier((d) => ({ ...d, aventures: d.aventures.filter((a) => a.id !== id) }))
+    if (get().aventureActive === id) set({ aventureActive: null })
+  },
+
+  /** Change le monde actif à l'intérieur de l'instance d'aventure en cours. */
+  choisirMondeAventure(index) {
+    const { aventureActive } = get()
+    get().modifier((d) => ({
+      ...d,
+      aventures: d.aventures.map((a) => (a.id === aventureActive ? { ...a, mondeActifIndex: index } : a)),
+    }))
+  },
+
+  /** Démarre un niveau de l'aventure en cours. */
   jouerNiveau(idMonde, numeroNiveau) {
-    const { matiereActive } = get()
-    const matiere = MATIERES[matiereActive]
+    const { donnees, aventureActive } = get()
+    const instance = donnees.aventures.find((a) => a.id === aventureActive)
+    if (!instance) return
+    const matiere = MATIERES[instance.idMatiere]
     const monde = matiere.mondes.find((m) => m.id === idMonde)
     if (!monde) return
 
     const estChateau = numeroNiveau > LONGUEURS.niveauxParMonde
     const nombreQuestions = estChateau ? LONGUEURS.questionsChateau : LONGUEURS.questionsParNiveau
 
-    // La difficulté de base monte régulièrement du niveau 1 au niveau 10.
+    // La difficulté de base monte régulièrement du niveau 1 au niveau 10, puis
+    // le réglage choisi à la création (facile/normal/difficile) la décale.
     const progression = (numeroNiveau - 1) / (LONGUEURS.niveauxParMonde - 1)
-    const difficulteBase = estChateau
+    const difficulteBrute = estChateau
       ? monde.difficulteMax
       : Math.round(monde.difficulteBase + progression * (monde.difficulteMax - monde.difficulteBase))
+    const difficulteBase = Math.max(1, Math.min(5, difficulteBrute + instance.reglageDifficulte))
 
     get().demarrerSession({
       mode: 'aventure',
       competences: monde.competences,
       nombreQuestions,
-      difficulteBase: Math.max(1, Math.min(5, difficulteBase)),
-      contexte: { idMonde, numeroNiveau, estChateau, nomMonde: monde.nom },
+      difficulteBase,
+      contexte: { idAventure: instance.id, idMonde, numeroNiveau, estChateau, nomMonde: monde.nom },
     })
   },
 
@@ -446,29 +503,49 @@ export const useStore = create((set, get) => ({
 
 // ───────────────────────── Sélecteurs ─────────────────────────
 
-/** Nombre total de médailles obtenues. */
+/** Nombre total de médailles obtenues, toutes aventures confondues. */
 export function compterMedailles(donnees) {
-  return Object.values(donnees.resultats).filter((r) => r.medaille).length
+  return (donnees.aventures ?? []).reduce(
+    (total, a) => total + Object.values(a.resultats).filter((r) => r.medaille).length,
+    0,
+  )
 }
 
-/** Nombre de médailles d'or, pour débloquer les objets rares. */
+/** Nombre de médailles d'or, toutes aventures confondues, pour débloquer les objets rares. */
 export function compterMedaillesOr(donnees) {
-  return Object.values(donnees.resultats).filter((r) => r.medaille === 'or').length
+  return (donnees.aventures ?? []).reduce(
+    (total, a) => total + Object.values(a.resultats).filter((r) => r.medaille === 'or').length,
+    0,
+  )
 }
 
 /** Un niveau est débloqué si le précédent a au moins le bronze. */
-export function niveauDebloque(donnees, idMonde, numeroNiveau) {
+export function niveauDebloque(resultats, idMonde, numeroNiveau) {
   if (numeroNiveau === 1) return true
-  const precedent = donnees.resultats[cleNiveau(idMonde, numeroNiveau - 1)]
+  const precedent = resultats[cleNiveau(idMonde, numeroNiveau - 1)]
   return Boolean(precedent?.medaille)
 }
 
 /** Premier niveau non terminé d'un monde : celui sur lequel la carte s'ouvre. */
-export function niveauEnCours(donnees, idMonde) {
+export function niveauEnCours(resultats, idMonde) {
   for (let n = 1; n <= LONGUEURS.niveauxParMonde + 1; n += 1) {
-    if (!donnees.resultats[cleNiveau(idMonde, n)]?.medaille) return n
+    if (!resultats[cleNiveau(idMonde, n)]?.medaille) return n
   }
   return LONGUEURS.niveauxParMonde + 1
+}
+
+/** Progression d'une instance d'aventure : fraction de niveaux (château compris) médaillés. */
+export function progressionAventure(instance, matiere) {
+  const mondes = instance.mondesIds.map((id) => matiere.mondes.find((m) => m.id === id)).filter(Boolean)
+  const totalNiveaux = mondes.length * (LONGUEURS.niveauxParMonde + 1)
+  const termines = mondes.reduce((somme, monde) => {
+    let n = 0
+    for (let niveau = 1; niveau <= LONGUEURS.niveauxParMonde + 1; niveau += 1) {
+      if (instance.resultats[cleNiveau(monde.id, niveau)]?.medaille) n += 1
+    }
+    return somme + n
+  }, 0)
+  return totalNiveaux === 0 ? 0 : termines / totalNiveaux
 }
 
 /** La meilleure des deux médailles (null compris). */
@@ -557,6 +634,13 @@ function etiquetteErreur(question, reponseDonnee) {
   }
 
   return 'Réponse inexacte'
+}
+
+/** Thèmes de décor disponibles pour une instance d'aventure. */
+const THEMES_DECOR = ['ile', 'montagne', 'ville', 'foret']
+
+function decorAleatoire() {
+  return THEMES_DECOR[Math.floor(Math.random() * THEMES_DECOR.length)]
 }
 
 function melangerListe(liste) {

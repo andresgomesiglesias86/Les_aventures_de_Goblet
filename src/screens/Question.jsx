@@ -178,8 +178,8 @@ export default function Question() {
           </div>
         </header>
 
-        {/* Jauge de score, sauf en exercice (pas de médaille) */}
-        {session.mode !== 'exercice' && <JaugeScore ratio={session.score / max} seuils={MEDAILLES} />}
+        {/* Jauge de score et médailles */}
+        <JaugeScore ratio={session.score / max} seuils={MEDAILLES} />
 
         {/* L'énoncé */}
         <div

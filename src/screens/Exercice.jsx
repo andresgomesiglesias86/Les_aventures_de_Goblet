@@ -198,11 +198,11 @@ export default function Exercice() {
         ouverte={Boolean(fichesDe)}
         onFermer={() => setFichesDe(null)}
         competence={fichesDe}
-        onChoisir={(index) => {
+        onChoisir={(niveauChoisi) => {
           // La fiche s'ouvre en plein écran : on referme la fenêtre de choix.
           const competence = fichesDe
           setFichesDe(null)
-          ouvrirFiche(competence, index)
+          ouvrirFiche(competence, niveauChoisi)
         }}
       />
     </Page>

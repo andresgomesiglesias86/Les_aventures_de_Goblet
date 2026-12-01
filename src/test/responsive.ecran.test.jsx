@@ -22,11 +22,24 @@ beforeEach(() => {
       resultats: {},
       maitrise: {},
       objets: { possedes: [], equipes: {} },
+      aventures: [
+        {
+          id: 'aventure-essai',
+          creeLe: new Date().toISOString(),
+          idMatiere: 'maths',
+          mondesIds: ['prairie', 'foret', 'montagne', 'riviere', 'chateau-calculs'],
+          mondeActifIndex: 0,
+          decor: 'ile',
+          reglageDifficulte: 0,
+          resultats: {},
+        },
+      ],
     },
     ecran: 'accueil',
     session: null,
     question: null,
     retour: null,
+    aventureActive: 'aventure-essai',
   })
 })
 afterEach(() => cleanup())

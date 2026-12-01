@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useStore, MATIERES, devoirsTries, progressionDevoir } from '../state/store.js'
-import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
+import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
 import { RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
 import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
+import Goblet from '../components/Goblet.jsx'
 import { motion } from 'framer-motion'
 
 export default function Devoir() {
@@ -25,6 +26,11 @@ export default function Devoir() {
         droite={<CompteurPieces pieces={donnees.pieces} />}
         libelleRetour="Retour à l'accueil"
       />
+
+      <div className="flex items-end gap-2">
+        <Goblet taille={96} equipes={donnees.objets.equipes} />
+        <Bulle className="mb-3 flex-1">{messageGoblet(selectionne)}</Bulle>
+      </div>
 
       {liste.length === 0 ? (
         <div className="carte flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
@@ -171,6 +177,17 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
       </div>
     </motion.div>
   )
+}
+
+/** Petit mot de Goblet, selon le compte à rebours du devoir choisi. */
+function messageGoblet(devoir) {
+  if (!devoir) return 'On s’entraîne pour être prête le jour J ?'
+  const mot = devoir.type === 'test' ? 'ce test' : 'ce devoir'
+  if (devoir.jours < 0) return `On continue à s’entraîner sur ${mot} ?`
+  if (devoir.jours === 0) return `C’est aujourd’hui ! Tu es prête pour ${mot} !`
+  if (devoir.jours === 1) return `C’est demain ! On révise ${mot} ensemble ?`
+  if (devoir.jours <= 5) return `Plus que ${devoir.jours} jours avant ${mot} : on s’entraîne ?`
+  return `On a le temps de bien préparer ${mot} !`
 }
 
 function formaterDate(iso) {

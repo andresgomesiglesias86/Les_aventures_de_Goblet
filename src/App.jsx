@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { useStore } from './state/store.js'
 import Accueil from './screens/Accueil.jsx'
+import AventureListe from './screens/AventureListe.jsx'
+import AventureConfig from './screens/AventureConfig.jsx'
 import Aventure from './screens/Aventure.jsx'
 import Question from './screens/Question.jsx'
 import Resultat from './screens/Resultat.jsx'
@@ -14,6 +16,8 @@ import Parametres from './screens/Parametres.jsx'
 
 const ECRANS = {
   accueil: Accueil,
+  aventures: AventureListe,
+  'aventure-config': AventureConfig,
   aventure: Aventure,
   question: Question,
   resultat: Resultat,
