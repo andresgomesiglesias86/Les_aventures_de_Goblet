@@ -31,10 +31,8 @@ export default defineConfig({
     }),
   ],
   test: {
-    environment: 'node',
+    environment: 'happy-dom',
     include: ['src/**/*.test.js', 'src/**/*.test.jsx'],
-    // Les tests de rendu (écrans React) tournent dans jsdom.
-    environmentMatchGlobs: [['src/**/*.ecran.test.jsx', 'happy-dom']],
     setupFiles: ['./src/test/preparation.js'],
   },
 })
