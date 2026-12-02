@@ -281,3 +281,73 @@ describe('migration v4 → v5 : ajout des instances d’aventure', () => {
     expect(apres.aventures).toEqual([])
   })
 })
+
+describe('migration v5 → v6 : refonte du mode Aventure (mondes fixes, sujets choisis)', () => {
+  /** Une sauvegarde v5, avec une instance d'aventure à l'ancien format (mondes choisis). */
+  function sauvegardeV5() {
+    return {
+      version: 5,
+      pieces: 80,
+      profil: { prenom: 'Zoé' },
+      resultats: {},
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      devoirs: [],
+      aventures: [
+        {
+          id: 'aventure-1',
+          idMatiere: 'maths',
+          mondesIds: ['prairie', 'riviere'],
+          mondeActifIndex: 0,
+          decor: 'ile',
+          reglageDifficulte: 0,
+          resultats: {
+            'prairie/1': { meilleurScore: 600, medaille: 'or', bonusVerses: ['or'], parties: 1 },
+            'riviere/11': { meilleurScore: 900, medaille: 'argent', bonusVerses: ['bronze', 'argent'], parties: 1 },
+          },
+        },
+      ],
+    }
+  }
+
+  it('amène la sauvegarde à la version courante', () => {
+    expect(migrer(sauvegardeV5()).version).toBe(VERSION)
+  })
+
+  it('renomme les anciens ids de monde dans les clés de `resultats`, sans perdre les médailles', () => {
+    const [instance] = migrer(sauvegardeV5()).aventures
+    expect(instance.resultats['campagne/1'].medaille).toBe('or')
+    expect(instance.resultats['plage/11'].medaille).toBe('argent')
+    expect(instance.resultats.prairie).toBeUndefined()
+  })
+
+  it('déduit `competencesChoisies` de l’ancien `mondesIds`', () => {
+    const [instance] = migrer(sauvegardeV5()).aventures
+    expect(instance.competencesChoisies).toEqual(
+      expect.arrayContaining(['suite-numerique', 'bonds-10', 'bonds-2', 'bonds-5']),
+    )
+  })
+
+  it('ajoute `terminee` et `termineeLe` par défaut', () => {
+    const [instance] = migrer(sauvegardeV5()).aventures
+    expect(instance.terminee).toBe(false)
+    expect(instance.termineeLe).toBe(null)
+  })
+
+  it('ne touche pas une instance déjà au nouveau format', () => {
+    const instance = {
+      id: 'aventure-2',
+      idMatiere: 'maths',
+      competencesChoisies: ['suite-numerique'],
+      mondeActifIndex: 0,
+      reglageDifficulte: 0,
+      resultats: { 'campagne/1': { medaille: 'bronze' } },
+      terminee: true,
+      termineeLe: '2026-11-20T10:00:00.000Z',
+    }
+    const apres = migrer({ ...sauvegardeV5(), aventures: [instance] })
+    expect(apres.aventures[0]).toEqual(instance)
+  })
+})

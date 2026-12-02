@@ -74,17 +74,18 @@ const DEVOIR_BONDS = {
   difficulteTest: 3,
 }
 
-/** Une instance d'aventure d'essai, couvrant tous les mondes de maths. */
+/** Une instance d'aventure d'essai, couvrant tous les sujets de maths. */
 function aventureEssai() {
   return {
     id: 'aventure-essai',
     creeLe: '2026-11-01T10:00:00.000Z',
     idMatiere: 'maths',
-    mondesIds: MATIERES.maths.mondes.map((m) => m.id),
+    competencesChoisies: MATIERES.maths.listeCompetences.map((c) => c.id),
     mondeActifIndex: 0,
-    decor: 'ile',
     reglageDifficulte: 0,
     resultats: {},
+    terminee: false,
+    termineeLe: null,
   }
 }
 
@@ -153,10 +154,11 @@ describe('boucle de jeu — aventure', () => {
     expect(useStore.getState().donnees.pieces).toBe(130)
   })
 
-  it('le château a 10 questions', () => {
+  it('le château a 10 questions, plus une question bonus', () => {
     useStore.getState().jouerNiveau('campagne', 11)
-    expect(useStore.getState().session.nombreQuestions).toBe(10)
+    expect(useStore.getState().session.nombreQuestions).toBe(11)
     expect(useStore.getState().session.contexte.estChateau).toBe(true)
+    expect(useStore.getState().session.contexte.indexBonus).toBe(10)
   })
 
   it('la difficulté de base monte du niveau 1 au niveau 10', () => {
@@ -764,14 +766,15 @@ describe('sélecteurs', () => {
 describe('instances d’aventure', () => {
   it('creerAventure crée une instance, la sélectionne et lance la carte', () => {
     useStore.getState().modifier((d) => ({ ...d, aventures: [] }))
-    const id = useStore.getState().creerAventure({ mondesIds: ['campagne', 'foret'], reglageDifficulte: -1 })
+    const id = useStore.getState().creerAventure({ competencesChoisies: ['suite-numerique', 'dizaines-unites'], reglageDifficulte: -1 })
     expect(id).toBeTruthy()
     expect(useStore.getState().aventureActive).toBe(id)
     expect(useStore.getState().ecran).toBe('aventure')
     const instance = useStore.getState().donnees.aventures.find((a) => a.id === id)
-    expect(instance.mondesIds).toEqual(['campagne', 'foret'])
+    expect(instance.competencesChoisies).toEqual(['suite-numerique', 'dizaines-unites'])
     expect(instance.reglageDifficulte).toBe(-1)
     expect(instance.resultats).toEqual({})
+    expect(instance.terminee).toBe(false)
   })
 
   it('refuse une 11e instance', () => {
@@ -779,14 +782,13 @@ describe('instances d’aventure', () => {
       ...d,
       aventures: Array.from({ length: 10 }, (_, i) => ({
         id: `aventure-${i}`,
-        mondesIds: ['campagne'],
+        competencesChoisies: ['suite-numerique'],
         resultats: {},
         reglageDifficulte: 0,
-        decor: 'ile',
         mondeActifIndex: 0,
       })),
     }))
-    const id = useStore.getState().creerAventure({ mondesIds: ['campagne'] })
+    const id = useStore.getState().creerAventure({ competencesChoisies: ['suite-numerique'] })
     expect(id).toBe(null)
     expect(useStore.getState().donnees.aventures).toHaveLength(10)
   })
@@ -807,7 +809,7 @@ describe('instances d’aventure', () => {
   it('supprimerAventure ne touche pas à la sélection si une autre instance est visée', () => {
     useStore.getState().modifier((d) => ({
       ...d,
-      aventures: [...d.aventures, { id: 'autre', mondesIds: ['campagne'], resultats: {}, reglageDifficulte: 0, decor: 'ville', mondeActifIndex: 0 }],
+      aventures: [...d.aventures, { id: 'autre', competencesChoisies: ['suite-numerique'], resultats: {}, reglageDifficulte: 0, mondeActifIndex: 0 }],
     }))
     useStore.getState().supprimerAventure('autre')
     expect(useStore.getState().aventureActive).toBe('aventure-essai')
@@ -818,7 +820,7 @@ describe('instances d’aventure', () => {
       ...d,
       aventures: [
         ...d.aventures,
-        { id: 'aventure-b', mondesIds: ['campagne'], resultats: {}, reglageDifficulte: 0, decor: 'ville', mondeActifIndex: 0 },
+        { id: 'aventure-b', competencesChoisies: ['suite-numerique'], resultats: {}, reglageDifficulte: 0, mondeActifIndex: 0 },
       ],
     }))
 
@@ -837,22 +839,22 @@ describe('instances d’aventure', () => {
     useStore.getState().modifier((d) => ({
       ...d,
       aventures: [
-        { id: 'a1', mondesIds: ['campagne'], reglageDifficulte: 0, decor: 'ile', mondeActifIndex: 0, resultats: { [cleNiveau('campagne', 1)]: { medaille: 'or' } } },
-        { id: 'a2', mondesIds: ['foret'], reglageDifficulte: 0, decor: 'foret', mondeActifIndex: 0, resultats: { [cleNiveau('foret', 1)]: { medaille: 'bronze' } } },
+        { id: 'a1', competencesChoisies: ['suite-numerique'], reglageDifficulte: 0, mondeActifIndex: 0, resultats: { [cleNiveau('campagne', 1)]: { medaille: 'or' } } },
+        { id: 'a2', competencesChoisies: ['dizaines-unites'], reglageDifficulte: 0, mondeActifIndex: 0, resultats: { [cleNiveau('foret', 1)]: { medaille: 'bronze' } } },
       ],
     }))
     expect(compterMedailles(useStore.getState().donnees)).toBe(2)
     expect(compterMedaillesOr(useStore.getState().donnees)).toBe(1)
   })
 
-  it('progressionAventure donne la fraction de niveaux médaillés', () => {
+  it('progressionAventure donne la fraction de niveaux médaillés sur les 5 mondes fixes', () => {
     const instance = {
       id: 'p1',
-      mondesIds: ['campagne'],
+      competencesChoisies: ['suite-numerique'],
       resultats: { [cleNiveau('campagne', 1)]: { medaille: 'or' }, [cleNiveau('campagne', 2)]: { medaille: 'bronze' } },
     }
-    // 2 niveaux médaillés sur 11 (10 niveaux + château) pour un seul monde.
-    expect(progressionAventure(instance, MATIERES.maths)).toBeCloseTo(2 / 11)
+    // 2 niveaux médaillés sur 55 (5 mondes × 11 niveaux, château compris).
+    expect(progressionAventure(instance, MATIERES.maths)).toBeCloseTo(2 / 55)
   })
 })
 
