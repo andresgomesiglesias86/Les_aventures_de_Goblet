@@ -1,6 +1,6 @@
 import { useStore, MATIERES, compterMedaillesParType, devoirsTries } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
-import { Page, CompteurPieces, CompteurMedaillesParType, Bulle, Tuile, Legende } from '../components/Ui.jsx'
+import { Page, CompteurPieces, CompteurMedaillesParType, CompteurCoeurs, Bulle, Tuile, Legende } from '../components/Ui.jsx'
 import { Parent, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
 
 export default function Accueil() {
@@ -20,6 +20,7 @@ export default function Accueil() {
         <div className="flex gap-2">
           <CompteurPieces pieces={donnees.pieces} />
           <CompteurMedaillesParType parType={medailles} />
+          <CompteurCoeurs coeurs={donnees.coeursRecus} />
         </div>
         <button
           type="button"

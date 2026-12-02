@@ -16,7 +16,9 @@ import {
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
 import { difficultePourNiveau } from '../data/fiches.js'
-import { synchroniserPersonnage } from '../services/classe.js'
+import { synchroniserPersonnage, envoyerCadeau, chargerCadeauxNonVus, marquerCadeauxVus } from '../services/classe.js'
+export const PRIX_COEUR = 5
+export const PRIX_DON_PIECES = 5
 
 // Registre des matières. Ajouter une matière = ajouter une entrée ici.
 export const MATIERES = { maths }
@@ -599,6 +601,72 @@ export const useStore = create((set, get) => ({
   appliquerImport(donneesImportees) {
     const enregistrees = storage.importer(donneesImportees)
     set({ donnees: enregistrees, ecran: 'accueil' })
+  },
+
+  // ───────────────────────── Classe en ligne : cadeaux ─────────────────────────
+
+  /**
+   * Envoie un cœur à un camarade pour 5 pièces. Débite tout de suite (retour
+   * optimiste) ; si le service refuse (déjà envoyé aujourd'hui, ou hors
+   * ligne), les pièces sont recréditées.
+   * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'pas-assez-de-pieces' | 'erreur' }>}
+   */
+  async envoyerCoeur(deviceIdCamarade) {
+    const { donnees } = get()
+    if (donnees.pieces < PRIX_COEUR) return { ok: false, raison: 'pas-assez-de-pieces' }
+
+    get().modifier((d) => ({ ...d, pieces: d.pieces - PRIX_COEUR }))
+
+    const resultat = await envoyerCadeau('coeur', donnees.deviceId, deviceIdCamarade)
+    if (!resultat.ok) {
+      get().modifier((d) => ({ ...d, pieces: d.pieces + PRIX_COEUR }))
+    }
+    return resultat
+  },
+
+  /**
+   * Envoie 5 pièces en don direct à un camarade (débitées de son propre
+   * solde, créditées sur celui du camarade côté serveur). Même logique de
+   * retour optimiste que `envoyerCoeur`.
+   * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'pas-assez-de-pieces' | 'erreur' }>}
+   */
+  async envoyerPieces(deviceIdCamarade) {
+    const { donnees } = get()
+    if (donnees.pieces < PRIX_DON_PIECES) return { ok: false, raison: 'pas-assez-de-pieces' }
+
+    get().modifier((d) => ({ ...d, pieces: d.pieces - PRIX_DON_PIECES }))
+
+    const resultat = await envoyerCadeau('pieces', donnees.deviceId, deviceIdCamarade, PRIX_DON_PIECES)
+    if (!resultat.ok) {
+      get().modifier((d) => ({ ...d, pieces: d.pieces + PRIX_DON_PIECES }))
+    }
+    return resultat
+  },
+
+  // File des cadeaux reçus pas encore montrés à l'enfant (un à la fois, voir
+  // `AnimationCoeurRecu.jsx`) ; chargée une fois au démarrage de l'app.
+  fileCadeauxRecus: [],
+
+  async chargerCadeauxRecus() {
+    const { donnees } = get()
+    const resultat = await chargerCadeauxNonVus(donnees.deviceId)
+    if (resultat.ok && resultat.cadeaux.length > 0) {
+      set({ fileCadeauxRecus: resultat.cadeaux })
+    }
+  },
+
+  /** Recopie localement le total de cœurs reçus lu depuis Supabase (source de vérité). */
+  reglerCoeursRecus(total) {
+    if (!Number.isFinite(total)) return
+    get().modifier((d) => (d.coeursRecus === total ? d : { ...d, coeursRecus: total }))
+  },
+
+  /** Retire le cadeau en tête de file une fois son animation terminée. */
+  cadeauRecuAnime() {
+    const { fileCadeauxRecus } = get()
+    const [vu, ...reste] = fileCadeauxRecus
+    set({ fileCadeauxRecus: reste })
+    if (vu) marquerCadeauxVus([vu.id])
   },
 }))
 

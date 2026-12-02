@@ -5,8 +5,20 @@
 export default function ObjetClasse({ objet, taille = 72 }) {
   const { principale: p, secondaire: s } = objet.couleurs ?? {}
 
+  // Les rideaux habillent un cadre de fenêtre rectangulaire (pas carré comme
+  // le reste du mobilier) : on étire leur dessin pour qu'il remplisse tout le
+  // cadre fourni par l'appelant, au lieu de garder ses proportions d'origine.
+  const estRideaux = objet.forme === 'rideaux' || objet.forme === 'rideaux-paillettes'
+
   return (
-    <svg width={taille} height={taille} viewBox="0 0 100 100" role="img" aria-label={objet.nom}>
+    <svg
+      width={taille}
+      height={estRideaux ? '100%' : taille}
+      viewBox="0 0 100 100"
+      preserveAspectRatio={estRideaux ? 'none' : 'xMidYMid meet'}
+      role="img"
+      aria-label={objet.nom}
+    >
       {dessin(objet.forme, p, s)}
     </svg>
   )

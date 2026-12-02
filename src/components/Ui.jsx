@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Piece, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille, PastilleMedaille } from './Icones.jsx'
+import { Piece, Coeur, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille, PastilleMedaille } from './Icones.jsx'
 
 // À mettre à jour à chaque changement notable livré à l'enfant.
 const DERNIERE_MISE_A_JOUR = '02.12.2026'
@@ -73,6 +73,16 @@ export function CompteurMedaillesParType({ parType }) {
           <span>{parType[type]}</span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Compteur de cœurs reçus des camarades. */
+export function CompteurCoeurs({ coeurs }) {
+  return (
+    <div className="pastille" aria-label={`${coeurs} cœurs reçus`}>
+      <Coeur taille={20} />
+      <span>{coeurs}</span>
     </div>
   )
 }

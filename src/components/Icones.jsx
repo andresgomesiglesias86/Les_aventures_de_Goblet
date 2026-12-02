@@ -10,6 +10,20 @@ export function Piece({ taille = 26 }) {
   )
 }
 
+export function Coeur({ taille = 24 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 21s-7.3-4.6-10-9.3C0.3 8.6 1.6 5 5.2 4.2 7.6 3.6 9.8 4.8 12 7.4 14.2 4.8 16.4 3.6 18.8 4.2 22.4 5 23.7 8.6 22 11.7 19.3 16.4 12 21 12 21Z"
+        fill="#F2655F"
+        stroke="#C2413B"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function MedaillePetite({ taille = 24 }) {
   return (
     <svg width={taille} height={(taille * 28) / 24} viewBox="0 0 24 28" aria-hidden="true">

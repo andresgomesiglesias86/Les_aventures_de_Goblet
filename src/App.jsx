@@ -15,6 +15,7 @@ import Classe from './screens/Classe.jsx'
 import Boutique from './screens/Boutique.jsx'
 import MesObjets from './screens/MesObjets.jsx'
 import Parents from './screens/Parents.jsx'
+import AnimationCoeurRecu from './components/AnimationCoeurRecu.jsx'
 
 const ECRANS = {
   accueil: Accueil,
@@ -36,11 +37,18 @@ const ECRANS = {
 export default function App() {
   const ecran = useStore((e) => e.ecran)
   const Composant = ECRANS[ecran] ?? Accueil
+  const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
 
   // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
   // revienne à l'écran précédent de l'app au lieu de quitter la page.
   const pile = useRef(['accueil'])
   const enPopstate = useRef(false)
+
+  // Une seule fois au démarrage : les cadeaux reçus depuis la dernière visite
+  // s'animent par-dessus l'écran, quel qu'il soit (voir AnimationCoeurRecu).
+  useEffect(() => {
+    chargerCadeauxRecus()
+  }, [chargerCadeauxRecus])
 
   useEffect(() => {
     if (enPopstate.current) {
@@ -71,6 +79,7 @@ export default function App() {
   return (
     <motion.div key={ecran} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
       <Composant />
+      <AnimationCoeurRecu />
     </motion.div>
   )
 }

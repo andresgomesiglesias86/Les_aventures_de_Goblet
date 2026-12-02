@@ -8,6 +8,16 @@ import { Boutique as IconeBoutique, Panier, Plus, Parent } from '../components/I
 import ObjetClasse from '../components/ObjetClasse.jsx'
 import GalerieCamarades from '../components/GalerieCamarades.jsx'
 
+// Point le plus bas dessiné (sur 100) de chaque forme posée sur le bureau ou
+// l'étagère : sert à caler précisément sa base sur le meuble (voir decalageY).
+const MARGE_BASSE = {
+  lampe: 92,
+  aquarium: 78,
+  'vase-fleurs': 86,
+  'petit-cactus': 90,
+  'bocal-coquillages': 84,
+}
+
 export default function Classe() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
@@ -104,8 +114,8 @@ export default function Classe() {
           <circle cx="292" cy="66" r="9" fill="#FFE49A" />
           <path d="M272 110 q16 -12 31 0 t31 0 v10 h-62 Z" fill="#BFE3A8" />
 
-          {/* Étagère sous la fenêtre */}
-          <rect x="268" y="168" width="70" height="8" rx="3" fill="#A8774F" />
+          {/* Étagère sous la fenêtre, plus épaisse pour que les objets posés dessus s'y ancrent bien */}
+          <rect x="268" y="168" width="70" height="14" rx="3" fill="#A8774F" />
 
           {/* Bureau, plus petit */}
           <rect x="24" y="214" width="78" height="11" rx="5" fill="#C98F5A" />
@@ -140,7 +150,7 @@ export default function Classe() {
               <div
                 key={emplacement.id}
                 className="absolute"
-                style={{ left: '72%', top: '10.5%', width: '23.5%', height: '21%' }}
+                style={{ left: '77.7%', top: '11.5%', width: '17.7%', height: '18.5%' }}
               >
                 {objet ? (
                   <button
@@ -166,6 +176,10 @@ export default function Classe() {
           }
           // Le bureau et l'étagère portent leur objet : posé dessus, pas dedans.
           const surMeuble = emplacement.id === 'bureau' || emplacement.id === 'etagere'
+          // Chaque dessin garde une marge basse différente dans son viewBox 100×100
+          // (ombre, pieds…) : un seul réglage par meuble ne collait pas tous les objets,
+          // d'où une marge par forme (= 100 − plus bas point dessiné).
+          const decalageY = surMeuble ? `-${100 - (MARGE_BASSE[objet?.forme] ?? 0)}%` : '-50%'
           return (
             <div
               key={emplacement.id}
@@ -173,9 +187,7 @@ export default function Classe() {
               style={{
                 left: `${emplacement.x * 100}%`,
                 top: `${emplacement.y * 100}%`,
-                // Les dessins d'objets posés gardent une marge basse dans leur viewBox
-                // (ombre, pieds) : on les décale d'autant pour qu'ils touchent vraiment le meuble.
-                transform: surMeuble ? 'translate(-50%, -94%)' : 'translate(-50%, -50%)',
+                transform: `translate(-50%, ${decalageY})`,
               }}
             >
               {objet ? (
@@ -183,7 +195,9 @@ export default function Classe() {
                   type="button"
                   onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
                   aria-label={`${objet.nom}, touche pour changer`}
-                  className="transition-transform active:translate-y-0.5"
+                  // `block` : un <svg> inline garde un espace de baseline sous lui,
+                  // ce qui décollait les objets posés (bureau/étagère) du meuble.
+                  className="block transition-transform active:translate-y-0.5"
                 >
                   <ObjetClasse objet={objet} taille={surMeuble ? 52 : 72} />
                 </button>

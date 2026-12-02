@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 7
+export const VERSION = 8
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -94,6 +94,12 @@ export function sauvegardeInitiale() {
 
     // Économie
     pieces: 0,
+
+    // Cœurs reçus des camarades (copie locale du compteur Supabase, pour
+    // l'afficher même hors ligne) et identifiants déjà animés, pour ne pas
+    // rejouer l'animation de réception deux fois.
+    coeursRecus: 0,
+    coeursVusIds: [],
 
     // Modèle Résultat global, hérité d'avant les instances d'aventure : plus
     // alimenté (voir `aventures` ci-dessous), gardé tel quel pour ne rien casser.
@@ -233,6 +239,14 @@ const MIGRATIONS = {
         }))
       : donnees.aventures,
   }),
+
+  // v7 → v8 : ajout des cœurs envoyés entre camarades.
+  7: (donnees) => ({
+    ...donnees,
+    version: 8,
+    coeursRecus: Number.isFinite(donnees.coeursRecus) ? donnees.coeursRecus : 0,
+    coeursVusIds: Array.isArray(donnees.coeursVusIds) ? donnees.coeursVusIds : [],
+  }),
 }
 
 /**
@@ -351,6 +365,8 @@ export function migrer(donnees) {
     devoirs: Array.isArray(courant.devoirs) ? courant.devoirs : base.devoirs,
     testsBlancsTermines: courant.testsBlancsTermines ?? [],
     pieces: Number.isFinite(courant.pieces) ? courant.pieces : 0,
+    coeursRecus: Number.isFinite(courant.coeursRecus) ? courant.coeursRecus : 0,
+    coeursVusIds: Array.isArray(courant.coeursVusIds) ? courant.coeursVusIds : [],
     deviceId: courant.deviceId || base.deviceId,
   }
 }
