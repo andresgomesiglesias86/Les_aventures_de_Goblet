@@ -19,17 +19,23 @@ function palette(theme) {
 /** Décor plein écran, derrière la carte de l'aventure. */
 export function DecorMap({ theme, largeur, hauteur }) {
   const p = palette(theme)
+  // L'horizon est une fraction fixe de la hauteur disponible : ainsi le décor
+  // reste cohérent qu'il serve à la grande carte qui défile (jusqu'à 980 px)
+  // ou à la courte scène d'intro (420 px), sans jamais laisser un vide entre
+  // le ciel et le sol ni faire flotter Goblet au-dessus de l'horizon.
+  const horizon = hauteur * 0.55
   return (
     <svg
-      className="absolute inset-0"
-      width={largeur}
-      height={hauteur}
+      className="absolute inset-0 h-full w-full"
       viewBox={`0 0 ${largeur} ${hauteur}`}
+      preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <rect x="0" y="0" width={largeur} height="230" fill={p.ciel} />
-      <path d={`M0 230 Q${largeur / 2} 202 ${largeur - 175} 228 T${largeur} 220 V260 H0 Z`} fill={p.sol} />
-      <rect x="0" y="250" width={largeur} height={hauteur - 250} fill={p.sol} />
+      <rect x="0" y="0" width={largeur} height={horizon} fill={p.ciel} />
+      <path
+        d={`M0 ${horizon} Q${largeur / 2} ${horizon - 28} ${largeur - 175} ${horizon - 2} T${largeur} ${horizon - 10} V${hauteur} H0 Z`}
+        fill={p.sol}
+      />
 
       {/* Nuages, communs à tous les thèmes */}
       <g fill="#FFFFFF">
@@ -52,22 +58,31 @@ export function DecorMap({ theme, largeur, hauteur }) {
   )
 }
 
+// Les éléments de décor sont positionnés en fraction de `hauteur` (0 = horizon,
+// 1 = bas du décor) plutôt qu'en coordonnées fixes, pour rester cohérents que
+// `DecorMap` serve à la grande carte qui défile (jusqu'à 980 px) ou à la
+// courte scène d'intro (420 px) : sans ça, les éléments calés pour la grande
+// carte tombaient hors-champ dans la scène d'intro, qui restait presque vide.
 function ElementsCampagne({ largeur, hauteur, p }) {
+  const horizon = hauteur * 0.55
+  const sol = (f) => horizon + (hauteur - horizon) * f
   return (
     <>
       {/* Champs en vagues douces */}
-      <ellipse cx={largeur * 0.78} cy={hauteur * 0.62} rx="90" ry="40" fill={p.accent} opacity="0.55" />
-      <ellipse cx={largeur * 0.18} cy={hauteur * 0.78} rx="70" ry="32" fill={p.accent} opacity="0.45" />
+      <ellipse cx={largeur * 0.78} cy={sol(0.16)} rx="90" ry="40" fill={p.accent} opacity="0.55" />
+      <ellipse cx={largeur * 0.18} cy={sol(0.42)} rx="70" ry="32" fill={p.accent} opacity="0.45" />
       {/* Petite grange */}
       <g>
-        <rect x={largeur * 0.52} y={520} width="50" height="40" fill="#E8DCCB" stroke="#B9A98F" strokeWidth="2" />
-        <path d={`M${largeur * 0.52 - 4} 520 L${largeur * 0.52 + 25} 498 L${largeur * 0.52 + 54} 520 Z`} fill="#F2655F" />
+        <rect x={largeur * 0.52} y={sol(0.08)} width="50" height="40" fill="#E8DCCB" stroke="#B9A98F" strokeWidth="2" />
+        <path
+          d={`M${largeur * 0.52 - 4} ${sol(0.08)} L${largeur * 0.52 + 25} ${sol(0.08) - 22} L${largeur * 0.52 + 54} ${sol(0.08)} Z`}
+          fill="#F2655F"
+        />
       </g>
       {/* Quelques arbres épars */}
       {[
-        [40, 700],
-        [300, 820],
-        [80, 920],
+        [40, sol(0.34)],
+        [80, sol(0.82)],
       ].map(([x, y], i) => (
         <g key={i}>
           <rect x={x - 3} y={y} width="6" height="40" rx="3" fill="#A8774F" />
@@ -79,20 +94,29 @@ function ElementsCampagne({ largeur, hauteur, p }) {
 }
 
 function ElementsPlage({ largeur, hauteur, p }) {
+  const horizon = hauteur * 0.55
+  const sol = (f) => horizon + (hauteur - horizon) * f
   return (
     <>
-      {/* La mer, en bande au loin */}
-      <rect x="0" y="330" width={largeur} height="60" fill={p.accent} opacity="0.75" />
-      <path d={`M0 390 Q${largeur / 2} 376 ${largeur} 388 V420 H0 Z`} fill={p.accent} opacity="0.5" />
+      {/* La mer, en bande juste sous l'horizon */}
+      <rect x="0" y={horizon - 10} width={largeur} height={28} fill={p.accent} opacity="0.75" />
+      <path
+        d={`M0 ${horizon + 18} Q${largeur / 2} ${horizon + 4} ${largeur} ${horizon + 16} V${horizon + 40} H0 Z`}
+        fill={p.accent}
+        opacity="0.5"
+      />
       {/* Parasol et coquillages */}
       <g>
-        <rect x={largeur * 0.62 - 2} y="560" width="4" height="46" fill="#A8774F" />
-        <path d={`M${largeur * 0.62 - 36} 560 Q${largeur * 0.62} 520 ${largeur * 0.62 + 36} 560 Z`} fill="#F2655F" />
+        <rect x={largeur * 0.62 - 2} y={sol(0.2)} width="4" height="46" fill="#A8774F" />
+        <path
+          d={`M${largeur * 0.62 - 36} ${sol(0.2)} Q${largeur * 0.62} ${sol(0.2) - 40} ${largeur * 0.62 + 36} ${sol(0.2)} Z`}
+          fill="#F2655F"
+        />
       </g>
       {[
-        [60, 760],
-        [280, 860],
-        [120, 960],
+        [60, sol(0.44)],
+        [280, sol(0.64)],
+        [120, sol(0.86)],
       ].map(([x, y], i) => (
         <path
           key={i}
@@ -106,11 +130,13 @@ function ElementsPlage({ largeur, hauteur, p }) {
 }
 
 function ElementsMontagne({ largeur, hauteur, p }) {
+  const horizon = hauteur * 0.55
+  const sol = (f) => horizon + (hauteur - horizon) * f
   const pics = [
-    [60, 480],
-    [220, 420],
-    [310, 700],
-    [100, 860],
+    [60, sol(0.1)],
+    [220, horizon],
+    [310, sol(0.42)],
+    [100, sol(0.72)],
   ]
   return (
     <>
@@ -125,11 +151,13 @@ function ElementsMontagne({ largeur, hauteur, p }) {
 }
 
 function ElementsVille({ largeur, hauteur, p }) {
+  const horizon = hauteur * 0.55
+  const sol = (f) => horizon + (hauteur - horizon) * f
   const immeubles = [
-    [50, 520, 70, 90],
-    [260, 440, 60, 110],
-    [60, 760, 80, 100],
-    [280, 880, 65, 95],
+    [50, sol(0.08), 70, 90],
+    [260, horizon - 8, 60, 110],
+    [60, sol(0.34), 80, 100],
+    [280, sol(0.5), 65, 95],
   ]
   return (
     <>
@@ -144,12 +172,14 @@ function ElementsVille({ largeur, hauteur, p }) {
 }
 
 function ElementsForet({ largeur, hauteur, p }) {
+  const horizon = hauteur * 0.55
+  const sol = (f) => horizon + (hauteur - horizon) * f
   const sapins = [
-    [34, 540],
-    [314, 430],
-    [44, 740],
-    [300, 840],
-    [120, 940],
+    [34, sol(0.1)],
+    [314, horizon - 10],
+    [44, sol(0.38)],
+    [300, sol(0.6)],
+    [120, sol(0.84)],
   ]
   return (
     <>

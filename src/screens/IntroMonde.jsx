@@ -6,7 +6,7 @@ import { Jouer } from '../components/Icones.jsx'
 import { DecorMap } from '../components/DecorAventure.jsx'
 
 const LARGEUR_DECOR = 390
-const HAUTEUR_DECOR = 420
+const HAUTEUR_DECOR = 560
 
 /**
  * Courte scène d'intro jouée une seule fois, à la première arrivée sur un
@@ -37,10 +37,7 @@ export default function IntroMonde() {
   return (
     <Page>
       <div className="flex flex-1 flex-col gap-4">
-        <div
-          className="relative overflow-hidden rounded-4xl"
-          style={{ aspectRatio: `${LARGEUR_DECOR} / ${HAUTEUR_DECOR}` }}
-        >
+        <div className="relative flex-1 overflow-hidden rounded-4xl">
           <DecorMap theme={monde.decor} largeur={LARGEUR_DECOR} hauteur={HAUTEUR_DECOR} />
 
           {/* Goblet traverse le décor de gauche à droite, puis s'arrête au centre. */}
@@ -52,6 +49,31 @@ export default function IntroMonde() {
             style={{ marginLeft: -64 }}
           >
             <Goblet taille={128} humeur="marche" equipes={donnees.objets.equipes} />
+
+            {/* Bulle de BD : Goblet raconte le monde une fois arrivé au centre. */}
+            <motion.div
+              className="absolute left-full top-16"
+              initial={{ opacity: 0, scale: 0.6, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ delay: 1.9, type: 'spring', stiffness: 260, damping: 16 }}
+              style={{ width: 190, marginLeft: 10 }}
+            >
+              <svg
+                className="absolute top-3 -left-3"
+                width="12"
+                height="24"
+                viewBox="0 0 12 24"
+                aria-hidden="true"
+              >
+                <path d="M12 2 V22 L0 12 Z" fill="#FFFFFF" />
+              </svg>
+              <div
+                className="rounded-3xl bg-white px-4 py-3 text-center text-[14px] font-extrabold leading-snug text-encre"
+                style={{ boxShadow: '0 5px 0 rgba(58,46,57,0.12)' }}
+              >
+                On va sauver les princesses de ces méchants devoirs !
+              </div>
+            </motion.div>
           </motion.div>
 
           {/* Bandeau numéro de monde, qui arrive par le haut. */}
@@ -72,7 +94,7 @@ export default function IntroMonde() {
           className="carte p-4 text-center"
         >
           <h1 className="text-[26px] font-black leading-tight text-encre">{monde.nom}</h1>
-          <p className="mt-1.5 text-[16px] font-extrabold leading-snug text-doux">{monde.sousTitre}</p>
+          <p className="mt-1 text-[13px] font-extrabold leading-snug text-doux">{monde.sousTitre}</p>
         </motion.div>
 
         <motion.button

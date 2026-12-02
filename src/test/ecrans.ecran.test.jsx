@@ -163,11 +163,11 @@ describe('Aventure', () => {
 
     // Toucher le point ne lance rien : il met le niveau en avant dans la carte d'info.
     await u.click(screen.getByRole('button', { name: /^Niveau 1 :/ }))
-    expect(screen.queryByText(/Question 1 sur 3/)).toBeNull()
-    expect(screen.getByText(/Niveau 1 · 3 questions/)).toBeTruthy()
+    expect(screen.queryByText(/Question 1 sur 4/)).toBeNull()
+    expect(screen.getByText(/Niveau 1 · 4 questions/)).toBeTruthy()
 
     await u.click(screen.getByRole('button', { name: /Jouer/ }))
-    expect(screen.getByText(/Question 1 sur 3/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 4/)).toBeTruthy()
   })
 
   it('ne propose pas de jouer un niveau encore verrouillé', async () => {
@@ -176,7 +176,7 @@ describe('Aventure', () => {
     render(<App />)
     // Le niveau 5 est fermé tant que le 4 n'est pas réussi : il reste insensible.
     await u.click(screen.getByRole('button', { name: /^Niveau 5 :/ }))
-    expect(screen.getByText(/Niveau 1 · 3 questions/)).toBeTruthy()
+    expect(screen.getByText(/Niveau 1 · 4 questions/)).toBeTruthy()
   })
 })
 
@@ -193,7 +193,7 @@ describe('Question', () => {
     expect(useStore.getState().question.saisie).toBe('pave')
     render(<App />)
 
-    expect(screen.getByText(/Question 1 sur 3/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 4/)).toBeTruthy()
     expect(screen.getByLabelText('Multiplicateur 1')).toBeTruthy()
     expect(screen.getByLabelText(/Score/)).toBeTruthy()
     // Les 10 touches du pavé + Effacer + Valider
@@ -233,13 +233,13 @@ describe('Question', () => {
     // Le « Bravo » s'affiche, sans bouton à presser.
     expect(screen.getByText(/Bravo !/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull()
-    expect(screen.getByText(/Question 1 sur 3/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 4/)).toBeTruthy()
 
     // Après le délai, la question suivante arrive sans intervention.
     await act(async () => {
       vi.advanceTimersByTime(1500)
     })
-    expect(screen.getByText(/Question 2 sur 3/)).toBeTruthy()
+    expect(screen.getByText(/Question 2 sur 4/)).toBeTruthy()
     expect(screen.queryByText(/Bravo !/)).toBeNull()
   })
 
@@ -381,7 +381,7 @@ describe('Résultat', () => {
     render(<App />)
     expect(screen.getByText('Parfait !')).toBeTruthy()
     expect(screen.getByText('Or')).toBeTruthy()
-    expect(screen.getByText('+85')).toBeTruthy()
+    expect(screen.getByText('+90')).toBeTruthy()
     // Le détail des gains est ligne par ligne, avec le total en bas.
     expect(screen.getByText('Bonnes réponses')).toBeTruthy()
     expect(screen.getByText('Première médaille or')).toBeTruthy()

@@ -124,17 +124,17 @@ describe('boucle de jeu — aventure', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     expect(useStore.getState().ecran).toBe('question')
     expect(useStore.getState().question).toBeTruthy()
-    expect(useStore.getState().session.nombreQuestions).toBe(3)
+    expect(useStore.getState().session.nombreQuestions).toBe(4)
 
     jouerToutJuste()
 
     const { resultatSession, donnees } = useStore.getState()
     expect(useStore.getState().ecran).toBe('resultat')
     expect(resultatSession.medaille).toBe('or')
-    expect(resultatSession.score).toBe(600)
-    // 3 questions × 5 pièces + bonus cumulés 10+20+40 = 85
-    expect(resultatSession.piecesTotales).toBe(85)
-    expect(donnees.pieces).toBe(85)
+    expect(resultatSession.score).toBe(900)
+    // 4 questions × 5 pièces + bonus cumulés 10+20+40 = 90
+    expect(resultatSession.piecesTotales).toBe(90)
+    expect(donnees.pieces).toBe(90)
     const resultats = instanceEssai().resultats
     expect(resultats[cleNiveau('campagne', 1)].medaille).toBe('or')
     expect(niveauDebloque(resultats, 'campagne', 2)).toBe(true)
@@ -145,14 +145,14 @@ describe('boucle de jeu — aventure', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const apresPremiere = useStore.getState().donnees.pieces
-    expect(apresPremiere).toBe(85)
+    expect(apresPremiere).toBe(90)
 
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const r = useStore.getState().resultatSession
-    expect(r.piecesTotales).toBe(15) // seulement les pièces de réponses
+    expect(r.piecesTotales).toBe(20) // seulement les pièces de réponses
     expect(r.nouvellesMedailles).toEqual([])
-    expect(useStore.getState().donnees.pieces).toBe(100)
+    expect(useStore.getState().donnees.pieces).toBe(110)
   })
 
   it('le château a 10 questions, plus une question bonus', () => {
@@ -206,7 +206,7 @@ describe('boucle de jeu — aventure', () => {
     jouerToutFaux()
     const resultat = instanceEssai().resultats[cleNiveau('campagne', 1)]
     expect(resultat.medaille).toBe('or') // conservée
-    expect(resultat.meilleurScore).toBe(600) // conservé
+    expect(resultat.meilleurScore).toBe(900) // conservé
   })
 })
 
@@ -253,7 +253,7 @@ describe('difficulté adaptative', () => {
     jouerToutJuste()
     const fiche = useStore.getState().donnees.maitrise['suite-numerique']
     expect(fiche.niveau).toBeGreaterThan(1)
-    expect(fiche.reussiesPremierCoup).toBe(3)
+    expect(fiche.reussiesPremierCoup).toBe(4)
   })
 
   it('les étoiles montrées ne baissent jamais', () => {

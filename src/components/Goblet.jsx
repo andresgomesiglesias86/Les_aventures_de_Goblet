@@ -319,8 +319,9 @@ function AccessoireMain({ objet }) {
   if (objet.forme === 'loupe') {
     return (
       <g>
-        <circle cx="168" cy="196" r="15" fill={principale} opacity="0.5" stroke="#9AA3AD" strokeWidth="5" />
-        <rect x="172" y="208" width="8" height="26" rx="4" fill={secondaire} transform="rotate(-20 176 208)" />
+        {/* Manche tenu dans la main, qui remonte vers la loupe tenue en l'air. */}
+        <rect x="148" y="150" width="8" height="26" rx="4" fill={secondaire} transform="rotate(-20 152 176)" />
+        <circle cx="148" cy="142" r="15" fill={principale} opacity="0.5" stroke="#9AA3AD" strokeWidth="5" />
       </g>
     )
   }
@@ -328,9 +329,21 @@ function AccessoireMain({ objet }) {
   if (objet.forme === 'baguette') {
     return (
       <g>
-        <rect x="166" y="178" width="7" height="48" rx="3.5" fill="#FFFFFF" transform="rotate(-14 169 178)" />
-        <Etoile cx={163} cy={172} r={15} fill={principale} />
-        <Etoile cx={163} cy={172} r={7} fill={secondaire} />
+        {/* Manche tenu dans la main, qui remonte vers l'étoile tenue en l'air, loin du visage. */}
+        <rect x="148" y="110.5" width="7" height="66" rx="3.5" fill="#FFFFFF" transform="rotate(28 151.5 176)" />
+        <Etoile cx={182} cy={118} r={15} fill={principale} />
+        <Etoile cx={182} cy={118} r={7} fill={secondaire} />
+      </g>
+    )
+  }
+
+  if (objet.forme === 'montre') {
+    return (
+      <g>
+        {/* Portée au poignet, juste au-dessus de la main. */}
+        <rect x="140" y="160" width="16" height="12" rx="4" fill={secondaire} transform="rotate(-16 148 166)" />
+        <circle cx="148" cy="163" r="10" fill="#FFFFFF" stroke={secondaire} strokeWidth="3" />
+        <circle cx="148" cy="163" r="4" fill={principale} />
       </g>
     )
   }
