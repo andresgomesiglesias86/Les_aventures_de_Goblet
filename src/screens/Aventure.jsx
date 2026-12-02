@@ -145,7 +145,7 @@ export default function Aventure() {
             transition={{ type: 'spring', stiffness: 120, damping: 18 }}
             style={{ pointerEvents: 'none' }}
           >
-            <Goblet taille={68} equipes={donnees.objets.equipes} />
+            <Goblet taille={68} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
           </motion.div>
         </div>
       </div>

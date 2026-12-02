@@ -45,7 +45,8 @@ export const useStore = create((set, get) => ({
     // qu'il change ; le reste de la partie (scores, pièces...) reste local.
     const prenomChange = enregistrees.profil.prenom !== actuelles.profil.prenom
     const equipesChangees = enregistrees.objets.equipes !== actuelles.objets.equipes
-    if (prenomChange || equipesChangees) synchroniserPersonnage(enregistrees)
+    const sexeChange = enregistrees.reglages.sexe !== actuelles.reglages.sexe
+    if (prenomChange || equipesChangees || sexeChange) synchroniserPersonnage(enregistrees)
 
     return enregistrees
   },
@@ -587,6 +588,11 @@ export const useStore = create((set, get) => ({
   /** Choisit ce qui est écrit au tableau noir de la classe (null = calcul du jour). */
   reglerTexteTableau(idProposition) {
     get().modifier((d) => ({ ...d, reglages: { ...d.reglages, texteTableauId: idProposition } }))
+  },
+
+  /** Choisit l'apparence de Goblet : 'fille' ou 'garcon'. */
+  reglerSexe(sexe) {
+    get().modifier((d) => ({ ...d, reglages: { ...d.reglages, sexe } }))
   },
 
   reinitialiser() {

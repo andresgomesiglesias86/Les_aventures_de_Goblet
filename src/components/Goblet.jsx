@@ -35,6 +35,7 @@ const DANSE = {
  * @param {number} [props.taille] largeur en px (la hauteur suit le ratio 200/250)
  * @param {'idle'|'saut'|'gratte'|'marche'|'danse'|'fixe'} [props.humeur]
  * @param {object} [props.equipes] { emplacement: idObjet }
+ * @param {'fille'|'garcon'} [props.sexe] apparence des cheveux sous le casque/chapeau
  * @param {boolean} [props.ombre] affiche l'ombre au sol
  * @param {boolean} [props.retourne] vu de dos (pour montrer un objet porté au dos)
  */
@@ -42,6 +43,7 @@ export default function Goblet({
   taille = 160,
   humeur = 'idle',
   equipes = {},
+  sexe = 'fille',
   ombre = true,
   className = '',
   retourne = false,
@@ -105,6 +107,7 @@ export default function Goblet({
           <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
         </g>
         <g>
+          <CheveuxDos sexe={sexe} />
           <circle cx="100" cy="98" r="57" fill="#FFDDBF" />
           {!chapeau && (
             <g>
@@ -246,6 +249,10 @@ export default function Goblet({
 
         {chapeau && <Chapeau objet={chapeau} />}
 
+        {/* Cheveux, par-dessus le casque/chapeau : dépassent sous son bord
+            pour rester visibles quel que soit le couvre-tête équipé. */}
+        <Cheveux sexe={sexe} />
+
         {/* Yeux */}
         <ellipse cx="80" cy="116" rx="9.5" ry="12" fill="#3A2E39" />
         <ellipse cx="120" cy="116" rx="9.5" ry="12" fill="#3A2E39" />
@@ -328,6 +335,52 @@ function Echarpe({ couleurs }) {
       />
       <rect x="112" y="152" width="16" height="34" rx="6" fill={principale} transform="rotate(-10 120 152)" />
       <path d="M114 166 L128 164 M115 176 L129 174" stroke={secondaire} strokeWidth="4" strokeLinecap="round" />
+    </g>
+  )
+}
+
+const COULEUR_CHEVEUX = '#6E4630'
+
+/**
+ * Cheveux vus de face, dessinés sous l'oreille (y ≈ 100-128) : le casque-cloche
+ * et les chapeaux couvrent le haut de la tête jusqu'à y ≈ 100, donc une mèche
+ * dessinée au-dessus de cette ligne resterait invisible. Couettes pour une
+ * fille, petite mèche courte devant l'oreille pour un garçon.
+ */
+function Cheveux({ sexe }) {
+  if (sexe === 'garcon') {
+    return (
+      <g fill={COULEUR_CHEVEUX}>
+        <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
+        <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
+      </g>
+    )
+  }
+
+  // Fille : deux couettes qui pendent le long des joues.
+  return (
+    <g fill={COULEUR_CHEVEUX}>
+      <ellipse cx="34" cy="118" rx="10" ry="18" transform="rotate(-12 34 118)" />
+      <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
+    </g>
+  )
+}
+
+/** Cheveux vus de dos, sous le bord du casque/chapeau (même logique que `Cheveux`). */
+function CheveuxDos({ sexe }) {
+  if (sexe === 'garcon') {
+    return (
+      <g fill={COULEUR_CHEVEUX}>
+        <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
+        <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
+      </g>
+    )
+  }
+
+  return (
+    <g fill={COULEUR_CHEVEUX}>
+      <ellipse cx="34" cy="118" rx="10" ry="18" transform="rotate(-12 34 118)" />
+      <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
     </g>
   )
 }

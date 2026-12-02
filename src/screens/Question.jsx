@@ -48,6 +48,7 @@ export default function Question() {
   const aller = useStore((e) => e.aller)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
   const equipes = useStore((e) => e.donnees.objets.equipes)
+  const sexe = useStore((e) => e.donnees.reglages.sexe)
 
   const [saisie, setSaisie] = useState('')
   const [selection, setSelection] = useState(null)
@@ -215,7 +216,7 @@ export default function Question() {
           </AnimatePresence>
 
           <div className="absolute -top-5 right-3">
-            <Goblet taille={76} humeur={humeur} equipes={equipes} ombre={false} />
+            <Goblet taille={76} humeur={humeur} equipes={equipes} ombre={false} sexe={sexe} />
           </div>
         </div>
 

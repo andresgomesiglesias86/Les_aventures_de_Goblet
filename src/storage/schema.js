@@ -81,7 +81,7 @@ export function sauvegardeInitiale() {
 
     // Modèle Profil
     profil: {
-      prenom: 'Zoé',
+      prenom: 'Invité',
       creeLe: new Date().toISOString(),
     },
 
@@ -90,6 +90,7 @@ export function sauvegardeInitiale() {
       huitante: true, // true → « huitante », false → « quatre-vingts »
       sujetsExerciceMasques: [], // ids de compétences retirées du menu Exercice par le parent
       texteTableauId: null, // id choisi dans PROPOSITIONS_TABLEAU ; null = première icône par défaut
+      sexe: 'fille', // 'fille' | 'garcon' — apparence de Goblet
     },
 
     // Économie

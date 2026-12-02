@@ -8,6 +8,7 @@ create table if not exists personnages (
   device_id text primary key,
   classe_id text not null default 'classe-unique',
   prenom text not null,
+  sexe text not null default 'fille' check (sexe in ('fille', 'garcon')),
   equipes jsonb not null default '{}'::jsonb,
   pieces integer not null default 0,
   nombre_medailles integer not null default 0,
@@ -35,6 +36,9 @@ begin
 end $$;
 
 alter table personnages add column if not exists pieces_recues integer not null default 0;
+alter table personnages add column if not exists sexe text not null default 'fille';
+alter table personnages drop constraint if exists personnages_sexe_check;
+alter table personnages add constraint personnages_sexe_check check (sexe in ('fille', 'garcon'));
 drop function if exists incrementer_coeurs_recus(text);
 
 create index if not exists personnages_classe_id_idx on personnages (classe_id);

@@ -82,7 +82,7 @@ export default function Resultat() {
               </div>
             )
           )}
-          <Goblet taille={128} humeur={reussi ? 'saut' : 'gratte'} equipes={donnees.objets.equipes} />
+          <Goblet taille={128} humeur={reussi ? 'saut' : 'gratte'} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
         </div>
 
         {/* La jauge se remplit */}

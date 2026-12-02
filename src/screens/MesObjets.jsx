@@ -23,7 +23,7 @@ export default function MesObjets() {
       />
 
       <div className="flex items-center justify-center rounded-4xl bg-ciel py-3">
-        <Goblet taille={150} equipes={equipes} />
+        <Goblet taille={150} equipes={equipes} sexe={donnees.reglages.sexe} />
       </div>
 
       {possedes.length === 0 ? (

@@ -12,11 +12,15 @@ const CLASSE_ID = 'classe-unique'
 /** Envoie le personnage courant vers Supabase. Silencieux en cas d'échec. */
 export async function synchroniserPersonnage(donnees) {
   if (!supabase) return
+  // Tant que l'enfant n'a pas choisi son prénom, le personnage reste local :
+  // inutile de montrer un « Invité » dans la galerie de classe.
+  if (donnees.profil.prenom === 'Invité') return
   try {
     await supabase.from('personnages').upsert({
       device_id: donnees.deviceId,
       classe_id: CLASSE_ID,
       prenom: donnees.profil.prenom,
+      sexe: donnees.reglages.sexe ?? 'fille',
       equipes: donnees.objets.equipes,
       pieces: donnees.pieces,
       nombre_medailles: compterMedailles(donnees),
@@ -36,7 +40,7 @@ export async function chargerCamarades() {
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, equipes, pieces, nombre_medailles, coeurs_recus')
+      .select('device_id, prenom, sexe, equipes, pieces, nombre_medailles, coeurs_recus')
       .eq('classe_id', CLASSE_ID)
       .order('prenom', { ascending: true })
 
@@ -47,6 +51,7 @@ export async function chargerCamarades() {
       personnages: data.map((ligne) => ({
         deviceId: ligne.device_id,
         prenom: ligne.prenom,
+        sexe: ligne.sexe ?? 'fille',
         equipes: ligne.equipes ?? {},
         pieces: ligne.pieces ?? 0,
         medailles: ligne.nombre_medailles ?? 0,

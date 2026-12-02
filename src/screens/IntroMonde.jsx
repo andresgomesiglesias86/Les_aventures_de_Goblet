@@ -58,7 +58,7 @@ export default function IntroMonde() {
             transition={{ duration: 1.8, ease: 'easeInOut' }}
             style={{ marginLeft: -64 }}
           >
-            <Goblet taille={128} humeur="marche" equipes={donnees.objets.equipes} />
+            <Goblet taille={128} humeur="marche" equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
 
             {/* Bulle de BD : Goblet raconte le monde une fois arrivé au centre. */}
             <motion.div

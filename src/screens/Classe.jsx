@@ -81,6 +81,7 @@ export default function Classe() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const reglerTexteTableau = useStore((e) => e.reglerTexteTableau)
+  const reglerSexe = useStore((e) => e.reglerSexe)
 
   const [choixTableauOuvert, setChoixTableauOuvert] = useState(false)
   const [onglet, setOnglet] = useState('chambre') // 'chambre' | 'camarades'
@@ -252,11 +253,35 @@ export default function Classe() {
 
         {/* Goblet au centre */}
         <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2">
-          <Goblet taille={132} equipes={equipes} />
+          <Goblet taille={132} equipes={equipes} sexe={donnees.reglages.sexe} />
         </div>
       </div>
 
       <p className="text-center text-[16px] font-extrabold text-doux">Touche un + pour placer un objet.</p>
+
+      {/* Choix du sexe de Goblet, juste au-dessus de la Boutique / Mes objets */}
+      <div className="grid grid-cols-2 gap-2 rounded-3xl bg-white/60 p-1.5">
+        <button
+          type="button"
+          onClick={() => reglerSexe('fille')}
+          aria-pressed={donnees.reglages.sexe === 'fille'}
+          className={`rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
+            donnees.reglages.sexe === 'fille' ? 'bg-corail text-white' : 'text-doux'
+          }`}
+        >
+          Fille
+        </button>
+        <button
+          type="button"
+          onClick={() => reglerSexe('garcon')}
+          aria-pressed={donnees.reglages.sexe === 'garcon'}
+          className={`rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
+            donnees.reglages.sexe === 'garcon' ? 'bg-corail text-white' : 'text-doux'
+          }`}
+        >
+          Garçon
+        </button>
+      </div>
 
       {/* Les deux gros boutons */}
       <div className="mt-auto grid grid-cols-2 gap-3 pt-2">

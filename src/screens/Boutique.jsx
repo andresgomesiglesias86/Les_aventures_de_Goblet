@@ -77,6 +77,7 @@ export default function Boutique() {
             equipes={equipesApercu}
             humeur={apercu?.forme === 'danse' ? 'danse' : apercu ? 'saut' : 'idle'}
             retourne={apercu?.emplacement === 'dos'}
+            sexe={donnees.reglages.sexe}
           />
         ) : (
           <div className="flex h-[170px] items-center justify-center">

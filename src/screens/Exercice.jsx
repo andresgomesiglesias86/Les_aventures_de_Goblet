@@ -38,7 +38,7 @@ export default function Exercice() {
       />
 
       <div className="flex items-end gap-2">
-        <Goblet taille={96} equipes={donnees.objets.equipes} />
+        <Goblet taille={96} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
         <Bulle className="mb-3 flex-1">On s’entraîne&nbsp;? {LONGUEURS.questionsExercice} questions&nbsp;!</Bulle>
       </div>
 

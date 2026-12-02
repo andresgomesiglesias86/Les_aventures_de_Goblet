@@ -320,7 +320,7 @@ export default function GalerieCamarades() {
                 </div>
 
                 <div className="relative">
-                  <Goblet taille={92} equipes={camarade.equipes} humeur="marche" ombre={false} />
+                  <Goblet taille={92} equipes={camarade.equipes} sexe={camarade.sexe} humeur="marche" ombre={false} />
 
                   {/* Cœur ou pièce qui s'envole quand on touche ce camarade */}
                   <AnimatePresence>
