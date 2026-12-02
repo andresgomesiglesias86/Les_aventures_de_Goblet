@@ -43,6 +43,11 @@ export default function Aventure() {
   // actif n'est plus un choix libre, il avance tout seul quand un château est battu.
   const mondeActifIndex = instance?.mondeActifIndex ?? 0
   const monde = instance ? matiere.mondes[mondeActifIndex] : null
+
+  // Première arrivée sur ce monde : la cinématique d'intro passe avant la carte.
+  useEffect(() => {
+    if (instance && monde && !(instance.cinematiquesVues ?? []).includes(monde.id)) aller('intro-monde')
+  }, [instance, monde, aller])
   const resultats = instance?.resultats ?? {}
   const enCours = monde ? niveauEnCours(resultats, monde.id) : 1
   const zone = useRef(null)

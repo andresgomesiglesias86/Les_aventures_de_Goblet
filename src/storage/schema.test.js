@@ -348,6 +348,53 @@ describe('migration v5 → v6 : refonte du mode Aventure (mondes fixes, sujets c
       termineeLe: '2026-11-20T10:00:00.000Z',
     }
     const apres = migrer({ ...sauvegardeV5(), aventures: [instance] })
-    expect(apres.aventures[0]).toEqual(instance)
+    // La migration v6 → v7 (ajout de la cinématique d'intro) s'applique quand
+    // même ensuite : elle déduit `cinematiquesVues` depuis `resultats`.
+    expect(apres.aventures[0]).toEqual({ ...instance, cinematiquesVues: ['campagne'] })
+  })
+})
+
+describe('migration v6 → v7 : cinématique d’intro par monde', () => {
+  /** Une sauvegarde v6, avec une instance d'aventure sans `cinematiquesVues`. */
+  function sauvegardeV6(resultats = {}) {
+    return {
+      version: 6,
+      pieces: 0,
+      profil: { prenom: 'Zoé' },
+      resultats: {},
+      maitrise: {},
+      erreurs: {},
+      objets: { possedes: [], equipes: {} },
+      testsBlancsTermines: [],
+      devoirs: [],
+      aventures: [
+        {
+          id: 'aventure-1',
+          idMatiere: 'maths',
+          competencesChoisies: ['suite-numerique'],
+          mondeActifIndex: 1,
+          reglageDifficulte: 0,
+          resultats,
+          terminee: false,
+          termineeLe: null,
+        },
+      ],
+    }
+  }
+
+  it('amène la sauvegarde à la version courante', () => {
+    expect(migrer(sauvegardeV6()).version).toBe(VERSION)
+  })
+
+  it('déduit les mondes déjà vus depuis les clés de `resultats`, sans cinématique à rejouer', () => {
+    const [instance] = migrer(
+      sauvegardeV6({ 'campagne/1': { medaille: 'or' }, 'foret/1': { medaille: 'bronze' } }),
+    ).aventures
+    expect(instance.cinematiquesVues).toEqual(expect.arrayContaining(['campagne', 'foret']))
+  })
+
+  it('une aventure jamais jouée n’a aucune cinématique vue', () => {
+    const [instance] = migrer(sauvegardeV6()).aventures
+    expect(instance.cinematiquesVues).toEqual([])
   })
 })

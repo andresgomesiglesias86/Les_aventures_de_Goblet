@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from './state/store.js'
 import Accueil from './screens/Accueil.jsx'
 import AventureListe from './screens/AventureListe.jsx'
 import AventureConfig from './screens/AventureConfig.jsx'
 import Aventure from './screens/Aventure.jsx'
+import IntroMonde from './screens/IntroMonde.jsx'
 import Question from './screens/Question.jsx'
 import Resultat from './screens/Resultat.jsx'
 import Exercice from './screens/Exercice.jsx'
@@ -19,6 +21,7 @@ const ECRANS = {
   aventures: AventureListe,
   'aventure-config': AventureConfig,
   aventure: Aventure,
+  'intro-monde': IntroMonde,
   question: Question,
   resultat: Resultat,
   exercice: Exercice,
@@ -33,6 +36,34 @@ const ECRANS = {
 export default function App() {
   const ecran = useStore((e) => e.ecran)
   const Composant = ECRANS[ecran] ?? Accueil
+
+  // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
+  // revienne à l'écran précédent de l'app au lieu de quitter la page.
+  const pile = useRef(['accueil'])
+  const enPopstate = useRef(false)
+
+  useEffect(() => {
+    if (enPopstate.current) {
+      enPopstate.current = false
+      return
+    }
+    const sommet = pile.current[pile.current.length - 1]
+    if (sommet === ecran) return
+    pile.current.push(ecran)
+    window.history.pushState({ profondeur: pile.current.length - 1 }, '')
+  }, [ecran])
+
+  useEffect(() => {
+    window.history.replaceState({ profondeur: 0 }, '')
+    const surPopstate = () => {
+      if (pile.current.length > 1) pile.current.pop()
+      const precedent = pile.current[pile.current.length - 1]
+      enPopstate.current = true
+      useStore.setState({ ecran: precedent })
+    }
+    window.addEventListener('popstate', surPopstate)
+    return () => window.removeEventListener('popstate', surPopstate)
+  }, [])
 
   // Pas de `AnimatePresence mode="wait"` ici : il retient l'écran sortant jusqu'à la fin
   // de son animation, ce qui retarde visiblement chaque changement d'écran. On anime

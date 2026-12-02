@@ -32,6 +32,7 @@ beforeEach(() => {
           decor: 'ile',
           reglageDifficulte: 0,
           resultats: {},
+          cinematiquesVues: ['campagne'],
         },
       ],
     },

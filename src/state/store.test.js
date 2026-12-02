@@ -86,6 +86,7 @@ function aventureEssai() {
     resultats: {},
     terminee: false,
     termineeLe: null,
+    cinematiquesVues: [],
   }
 }
 
@@ -159,6 +160,30 @@ describe('boucle de jeu — aventure', () => {
     expect(useStore.getState().session.nombreQuestions).toBe(11)
     expect(useStore.getState().session.contexte.estChateau).toBe(true)
     expect(useStore.getState().session.contexte.indexBonus).toBe(10)
+  })
+
+  it('battre le château pour la première fois ouvre le monde suivant', () => {
+    useStore.getState().jouerNiveau('campagne', 11)
+    jouerToutJuste()
+    expect(instanceEssai().mondeActifIndex).toBe(1)
+  })
+
+  it('rejouer le château déjà battu ne fait pas avancer le monde une 2e fois', () => {
+    useStore.getState().jouerNiveau('campagne', 11)
+    jouerToutJuste()
+    useStore.getState().choisirMondeAventure(0)
+
+    useStore.getState().jouerNiveau('campagne', 11)
+    jouerToutJuste()
+    expect(instanceEssai().mondeActifIndex).toBe(0)
+  })
+
+  it('battre le château du dernier monde termine l’aventure sans « monde suivant »', () => {
+    useStore.getState().choisirMondeAventure(4)
+    useStore.getState().jouerNiveau('montagne', 11)
+    jouerToutJuste()
+    expect(instanceEssai().mondeActifIndex).toBe(4)
+    expect(instanceEssai().terminee).toBe(true)
   })
 
   it('la difficulté de base monte du niveau 1 au niveau 10', () => {
@@ -803,6 +828,12 @@ describe('instances d’aventure', () => {
     const id = useStore.getState().creerAventure({ competencesChoisies: ['suite-numerique'] })
     expect(id).toBe(null)
     expect(useStore.getState().donnees.aventures).toHaveLength(10)
+  })
+
+  it('marquerCinematiqueVue retient le monde, sans doublon si rappelée', () => {
+    useStore.getState().marquerCinematiqueVue('campagne')
+    useStore.getState().marquerCinematiqueVue('campagne')
+    expect(instanceEssai().cinematiquesVues).toEqual(['campagne'])
   })
 
   it('choisirAventure sélectionne une instance existante et va sur la carte', () => {

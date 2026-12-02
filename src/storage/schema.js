@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 6
+export const VERSION = 7
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -102,7 +102,7 @@ export function sauvegardeInitiale() {
     // propre progression. Liste bornée à 10 entrées (appliqué côté store).
     // Traverse toujours les 5 mondes fixes de la matière, dans l'ordre ; seuls
     // les sujets travaillés (`competencesChoisies`) se choisissent.
-    // { id, creeLe, idMatiere, competencesChoisies, mondeActifIndex, reglageDifficulte, resultats, terminee, termineeLe }
+    // { id, creeLe, idMatiere, competencesChoisies, mondeActifIndex, reglageDifficulte, resultats, terminee, termineeLe, cinematiquesVues }
     aventures: [],
 
     // Objets de la boutique
@@ -217,6 +217,21 @@ const MIGRATIONS = {
       ? donnees.aventures.map((instance) => renommerMondesInstance(instance))
       : donnees.aventures,
   }),
+
+  // v6 → v7 : ajout de la cinématique d'intro par monde. Les aventures déjà en
+  // cours ont forcément déjà « vu » tous les mondes jusqu'à leur `mondeActifIndex`
+  // (ils y ont joué sans cinématique) : on les marque vues pour ne pas la
+  // déclencher après coup sur une partie en cours.
+  6: (donnees) => ({
+    ...donnees,
+    version: 7,
+    aventures: Array.isArray(donnees.aventures)
+      ? donnees.aventures.map((instance) => ({
+          ...instance,
+          cinematiquesVues: deduireCinematiquesVues(instance),
+        }))
+      : donnees.aventures,
+  }),
 }
 
 /**
@@ -260,6 +275,20 @@ const COMPETENCES_ANCIENS_MONDES = {
   montagne: ['comparaison'],
   riviere: ['bonds-10', 'bonds-2', 'bonds-5'],
   'chateau-calculs': ['addition', 'soustraction'],
+}
+
+/**
+ * Mondes déjà atteints par une instance avant l'ajout de la cinématique
+ * d'intro : tout id de monde présent dans `resultats` (on y a donc déjà
+ * joué un niveau), déduit sans dépendre du catalogue d'une matière.
+ */
+function deduireCinematiquesVues(instance) {
+  if (Array.isArray(instance?.cinematiquesVues)) return instance.cinematiquesVues
+  const ids = new Set()
+  for (const cle of Object.keys(instance?.resultats ?? {})) {
+    ids.add(cle.split('/')[0])
+  }
+  return [...ids]
 }
 
 /** Migre une instance d'aventure v5 (mondes choisis) vers v6 (sujets choisis, mondes fixes). */

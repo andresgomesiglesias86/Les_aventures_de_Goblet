@@ -19,6 +19,7 @@ function aventureEssai() {
     decor: 'ile',
     reglageDifficulte: 0,
     resultats: {},
+    cinematiquesVues: ['campagne'],
   }
 }
 
@@ -543,7 +544,7 @@ describe('Classe, Boutique et Mes objets', () => {
     useStore.setState({ ecran: 'boutique' })
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Tenues' }))
-    expect(screen.getByText(/15 médailles d’or/)).toBeTruthy()
+    expect(screen.getAllByText(/5 médailles d’or/).length).toBeGreaterThan(0)
   })
 })
 

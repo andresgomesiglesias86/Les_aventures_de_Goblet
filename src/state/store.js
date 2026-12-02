@@ -41,7 +41,7 @@ export const useStore = create((set, get) => ({
   },
 
   // ───────────────────────── Navigation ─────────────────────────
-  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | question | resultat | devoir | classe | boutique | objets | parents | exercice
+  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | intro-monde | question | resultat | devoir | classe | boutique | objets | parents | exercice
   matiereActive: 'maths',
   aventureActive: null, // id de l'instance d'aventure sélectionnée
   devoirActif: null, // id du devoir sélectionné
@@ -270,10 +270,20 @@ export const useStore = create((set, get) => ({
             piecesGagnees += bonusAventureTerminee
           }
 
+          // Un château battu pour la première fois ouvre le monde suivant (sauf
+          // s'il s'agit déjà du dernier monde) : la carte d'Aventure doit
+          // afficher ce monde suivant dès le retour, pas rester bloquée sur
+          // celui qu'on vient de terminer.
+          const indexMondeSuivant = matiereInstance.mondes.findIndex((m) => m.id === session.contexte.idMonde) + 1
+          const monteDeMonde =
+            session.contexte.estChateau && Boolean(meilleureMedaille) && !ancienneMedaille && !vientDeFinir &&
+            indexMondeSuivant < matiereInstance.mondes.length
+
           const aventuresSuivantes = [...d.aventures]
           aventuresSuivantes[indexInstance] = {
             ...instance,
             resultats: resultatsSuivants,
+            mondeActifIndex: monteDeMonde ? indexMondeSuivant : instance.mondeActifIndex,
             terminee: instance.terminee || vientDeFinir,
             termineeLe: instance.terminee ? instance.termineeLe : vientDeFinir ? new Date().toISOString() : null,
           }
@@ -344,6 +354,7 @@ export const useStore = create((set, get) => ({
       resultats: {},
       terminee: false,
       termineeLe: null,
+      cinematiquesVues: [],
     }
 
     get().modifier((d) => ({ ...d, aventures: [...d.aventures, instance] }))
@@ -368,6 +379,19 @@ export const useStore = create((set, get) => ({
     get().modifier((d) => ({
       ...d,
       aventures: d.aventures.map((a) => (a.id === aventureActive ? { ...a, mondeActifIndex: index } : a)),
+    }))
+  },
+
+  /** Marque la cinématique d'intro d'un monde comme vue : elle ne se rejouera plus pour cette aventure. */
+  marquerCinematiqueVue(idMonde) {
+    const { aventureActive } = get()
+    get().modifier((d) => ({
+      ...d,
+      aventures: d.aventures.map((a) =>
+        a.id === aventureActive && !a.cinematiquesVues.includes(idMonde)
+          ? { ...a, cinematiquesVues: [...a.cinematiquesVues, idMonde] }
+          : a,
+      ),
     }))
   },
 
