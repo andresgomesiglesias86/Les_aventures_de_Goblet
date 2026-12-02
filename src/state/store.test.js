@@ -605,17 +605,17 @@ describe('devoir', () => {
 describe('boutique', () => {
   it('achète si assez de pièces, débite, et refuse deux fois', () => {
     useStore.getState().modifier((d) => ({ ...d, pieces: 1000 }))
-    const r = useStore.getState().acheter('echarpe-rayee')
+    const r = useStore.getState().acheter('echarpe-menthe')
     expect(r.ok).toBe(true)
-    expect(useStore.getState().donnees.objets.possedes).toContain('echarpe-rayee')
+    expect(useStore.getState().donnees.objets.possedes).toContain('echarpe-menthe')
     expect(useStore.getState().donnees.pieces).toBeLessThan(1000)
 
-    expect(useStore.getState().acheter('echarpe-rayee').ok).toBe(false)
+    expect(useStore.getState().acheter('echarpe-menthe').ok).toBe(false)
   })
 
   it('refuse si les pièces manquent', () => {
     useStore.getState().modifier((d) => ({ ...d, pieces: 5 }))
-    const r = useStore.getState().acheter('echarpe-rayee')
+    const r = useStore.getState().acheter('echarpe-menthe')
     expect(r.ok).toBe(false)
     expect(r.raison).toContain('manque')
     expect(useStore.getState().donnees.pieces).toBe(5)

@@ -574,6 +574,11 @@ export const useStore = create((set, get) => ({
     })
   },
 
+  /** Choisit ce qui est écrit au tableau noir de la classe (null = calcul du jour). */
+  reglerTexteTableau(idProposition) {
+    get().modifier((d) => ({ ...d, reglages: { ...d.reglages, texteTableauId: idProposition } }))
+  },
+
   reinitialiser() {
     const neuves = storage.effacer()
     set({ donnees: storage.save(neuves), ecran: 'accueil', session: null, question: null })

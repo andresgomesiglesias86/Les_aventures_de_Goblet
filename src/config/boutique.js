@@ -5,7 +5,9 @@
 // de quoi personnaliser Goblet et sa classe même sans pièces.
 //
 // `emplacement` pour Goblet : tete | cou | visage | dos | main | compagnon | effet
-// `emplacement` pour la classe : mur | bureau | sol | fenetre
+// `emplacement` pour la classe : bureau | sol | etagere | rideaux
+// Chaque emplacement de la scène n'accepte que les objets qui lui correspondent
+// (ex. un tapis ne peut pas se poser sur l'étagère sous la fenêtre).
 // Les objets `conditionOr` ne se débloquent qu'avec assez de médailles d'or :
 // tous les objets `rare` en demandent (5), pour que les plus beaux objets se
 // méritent par les bonnes parties plutôt que par la seule épargne.
@@ -21,9 +23,9 @@ export const CATEGORIES = [
 ]
 
 export const EMPLACEMENTS_CLASSE = [
-  { id: 'mur', nom: 'Le mur', x: 0.5, y: 0.26 },
-  { id: 'fenetre', nom: 'La fenêtre', x: 0.82, y: 0.3 },
-  { id: 'bureau', nom: 'Le bureau', x: 0.24, y: 0.62 },
+  { id: 'rideaux', nom: 'La fenêtre', x: 0.82, y: 0.22 },
+  { id: 'etagere', nom: 'L’étagère sous la fenêtre', x: 0.82, y: 0.42 },
+  { id: 'bureau', nom: 'Le bureau', x: 0.24, y: 0.56 },
   { id: 'sol', nom: 'Le sol', x: 0.78, y: 0.74 },
 ]
 
@@ -128,7 +130,7 @@ export const objets = [
     nom: 'Écharpe rayée',
     categorie: 'tenues',
     emplacement: 'cou',
-    prix: 40,
+    prix: 0,
     rarete: 'commun',
     forme: 'echarpe',
     svg: 'calque-echarpe',
@@ -358,31 +360,18 @@ export const objets = [
     nom: 'Petit dragon',
     categorie: 'animaux',
     emplacement: 'compagnon',
-    prix: 280,
-    rarete: 'rare',
-    conditionOr: 5,
+    prix: 140,
+    rarete: 'peu-commun',
     forme: 'dragon',
     couleurs: { principale: '#7CC67F', secondaire: '#F2655F' },
-  },
-  {
-    id: 'dragon-or',
-    nom: 'Dragon doré',
-    categorie: 'animaux',
-    emplacement: 'compagnon',
-    prix: 300,
-    rarete: 'rare',
-    conditionOr: 5,
-    forme: 'dragon',
-    couleurs: { principale: '#F2B632', secondaire: '#C2413B' },
   },
   {
     id: 'lapin-nuage',
     nom: 'Lapin des nuages',
     categorie: 'animaux',
     emplacement: 'compagnon',
-    prix: 240,
-    rarete: 'rare',
-    conditionOr: 5,
+    prix: 130,
+    rarete: 'peu-commun',
     forme: 'lapin',
     couleurs: { principale: '#FFFFFF', secondaire: '#DCCFF7' },
   },
@@ -391,11 +380,32 @@ export const objets = [
     nom: 'Lapin tout rose',
     categorie: 'animaux',
     emplacement: 'compagnon',
-    prix: 220,
-    rarete: 'rare',
-    conditionOr: 5,
+    prix: 120,
+    rarete: 'peu-commun',
     forme: 'lapin',
     couleurs: { principale: '#FFD8BF', secondaire: '#F2655F' },
+  },
+  {
+    id: 'grand-dragon-or',
+    nom: 'Grand dragon doré',
+    categorie: 'animaux',
+    emplacement: 'compagnon',
+    prix: 300,
+    rarete: 'rare',
+    conditionOr: 5,
+    forme: 'grand-dragon',
+    couleurs: { principale: '#F2B632', secondaire: '#C2413B' },
+  },
+  {
+    id: 'grand-dragon-nuit',
+    nom: 'Grand dragon de la nuit',
+    categorie: 'animaux',
+    emplacement: 'compagnon',
+    prix: 300,
+    rarete: 'rare',
+    conditionOr: 5,
+    forme: 'grand-dragon',
+    couleurs: { principale: '#3A2E39', secondaire: '#DCCFF7' },
   },
 
   // ───── Effets spéciaux pour Goblet ─────
@@ -473,16 +483,6 @@ export const objets = [
     couleurs: { principale: '#BDEBD6', secondaire: '#FFF8EC' },
   },
   {
-    id: 'etagere-livres',
-    nom: 'Étagère à livres',
-    categorie: 'mobilier',
-    emplacement: 'mur',
-    prix: 0,
-    rarete: 'commun',
-    forme: 'etagere',
-    couleurs: { principale: '#A8774F', secondaire: '#F2655F' },
-  },
-  {
     id: 'lampe-bureau',
     nom: 'Lampe de bureau',
     categorie: 'mobilier',
@@ -536,7 +536,7 @@ export const objets = [
     id: 'rideaux-etoiles',
     nom: 'Rideaux à étoiles',
     categorie: 'mobilier',
-    emplacement: 'fenetre',
+    emplacement: 'rideaux',
     prix: 95,
     rarete: 'peu-commun',
     forme: 'rideaux',
@@ -546,11 +546,51 @@ export const objets = [
     id: 'rideaux-lilas',
     nom: 'Rideaux lilas',
     categorie: 'mobilier',
-    emplacement: 'fenetre',
+    emplacement: 'rideaux',
     prix: 100,
     rarete: 'peu-commun',
     forme: 'rideaux',
     couleurs: { principale: '#DCCFF7', secondaire: '#FFF8EC' },
+  },
+  {
+    id: 'vase-fleurs-roses',
+    nom: 'Vase de fleurs roses',
+    categorie: 'mobilier',
+    emplacement: 'etagere',
+    prix: 0,
+    rarete: 'commun',
+    forme: 'vase-fleurs',
+    couleurs: { principale: '#F2655F', secondaire: '#7CC67F' },
+  },
+  {
+    id: 'vase-fleurs-jaunes',
+    nom: 'Vase de fleurs jaunes',
+    categorie: 'mobilier',
+    emplacement: 'etagere',
+    prix: 40,
+    rarete: 'commun',
+    forme: 'vase-fleurs',
+    couleurs: { principale: '#FFE49A', secondaire: '#7CC67F' },
+  },
+  {
+    id: 'petit-cactus',
+    nom: 'Petit cactus',
+    categorie: 'mobilier',
+    emplacement: 'etagere',
+    prix: 0,
+    rarete: 'commun',
+    forme: 'petit-cactus',
+    couleurs: { principale: '#7CC67F', secondaire: '#D68A4F' },
+  },
+  {
+    id: 'bocal-coquillages',
+    nom: 'Bocal de coquillages',
+    categorie: 'mobilier',
+    emplacement: 'etagere',
+    prix: 60,
+    rarete: 'commun',
+    forme: 'bocal-coquillages',
+    couleurs: { principale: '#CFE9FA', secondaire: '#FFD8BF' },
   },
   {
     id: 'coffre-tresors',
@@ -576,97 +616,6 @@ export const objets = [
     svg: 'plante-en-pot',
     couleurs: { principale: '#7CC67F', secondaire: '#D68A4F' },
   },
-  {
-    id: 'guirlande-fanions',
-    nom: 'Guirlande de fanions',
-    categorie: 'decorations',
-    emplacement: 'mur',
-    prix: 0,
-    rarete: 'commun',
-    forme: 'guirlande',
-    couleurs: { principale: '#F2655F', secondaire: '#BDEBD6' },
-  },
-  {
-    id: 'guirlande-pastel',
-    nom: 'Guirlande pastel',
-    categorie: 'decorations',
-    emplacement: 'mur',
-    prix: 40,
-    rarete: 'commun',
-    forme: 'guirlande',
-    couleurs: { principale: '#DCCFF7', secondaire: '#FFD8BF' },
-  },
-  {
-    id: 'horloge-hibou',
-    nom: 'Horloge hibou',
-    categorie: 'decorations',
-    emplacement: 'mur',
-    prix: 55,
-    rarete: 'commun',
-    forme: 'horloge',
-    couleurs: { principale: '#D68A4F', secondaire: '#FFF8EC' },
-  },
-  {
-    id: 'affiche-nombres',
-    nom: 'Affiche des nombres',
-    categorie: 'decorations',
-    emplacement: 'mur',
-    prix: 100,
-    rarete: 'peu-commun',
-    forme: 'affiche',
-    couleurs: { principale: '#FFF8EC', secondaire: '#2B7A45' },
-  },
-  {
-    id: 'mobile-planetes',
-    nom: 'Mobile des planètes',
-    categorie: 'decorations',
-    emplacement: 'fenetre',
-    prix: 130,
-    rarete: 'peu-commun',
-    forme: 'mobile',
-    couleurs: { principale: '#DCCFF7', secondaire: '#F2B632' },
-  },
-  {
-    id: 'mobile-ocean',
-    nom: 'Mobile de l’océan',
-    categorie: 'decorations',
-    emplacement: 'fenetre',
-    prix: 135,
-    rarete: 'peu-commun',
-    forme: 'mobile',
-    couleurs: { principale: '#6FA8DC', secondaire: '#BDEBD6' },
-  },
-  {
-    id: 'vitrine-trophees',
-    nom: 'Vitrine à trophées',
-    categorie: 'decorations',
-    emplacement: 'mur',
-    prix: 250,
-    rarete: 'rare',
-    conditionOr: 5,
-    forme: 'vitrine',
-    couleurs: { principale: '#F2B632', secondaire: '#A8774F' },
-  },
-  {
-    id: 'ballons-fete',
-    nom: 'Ballons de fête',
-    categorie: 'decorations',
-    emplacement: 'fenetre',
-    prix: 0,
-    rarete: 'commun',
-    forme: 'ballons',
-    couleurs: { principale: '#F2655F', secondaire: '#FFE49A' },
-  },
-  {
-    id: 'ballons-pastel',
-    nom: 'Ballons pastel',
-    categorie: 'decorations',
-    emplacement: 'fenetre',
-    prix: 45,
-    rarete: 'commun',
-    forme: 'ballons',
-    couleurs: { principale: '#DCCFF7', secondaire: '#BDEBD6' },
-  },
 ]
 
 export const NOMS_RARETE = {
@@ -683,6 +632,11 @@ export function objetParId(id) {
 /** Objets d'une catégorie. */
 export function objetsDe(categorie) {
   return objets.filter((o) => o.categorie === categorie)
+}
+
+/** Objets d'un emplacement précis (ex. seulement ceux qui se posent sur l'étagère). */
+export function objetsDeEmplacement(emplacement) {
+  return objets.filter((o) => o.emplacement === emplacement)
 }
 
 /**

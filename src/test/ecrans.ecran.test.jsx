@@ -513,7 +513,10 @@ describe('Classe, Boutique et Mes objets', () => {
     expect(screen.getByRole('button', { name: /Choisis un objet/ })).toBeTruthy()
 
     // On choisit un objet dans la grille, puis on achète depuis le bouton du bas.
-    const carte = screen.getAllByRole('button').find((b) => /pièces$/.test(b.getAttribute('aria-label') ?? ''))
+    const carte = screen.getAllByRole('button').find((b) => {
+      const m = /(\d+) pièces$/.exec(b.getAttribute('aria-label') ?? '')
+      return m && Number(m[1]) > 0
+    })
     await u.click(carte)
     await u.click(screen.getByRole('button', { name: /Acheter pour/ }))
 

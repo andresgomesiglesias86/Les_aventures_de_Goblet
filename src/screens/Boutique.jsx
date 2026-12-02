@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore, compterMedaillesParType } from '../state/store.js'
-import { CATEGORIES, objetsDe, disponibilite, NOMS_RARETE } from '../config/boutique.js'
+import { CATEGORIES, objetsDe, objetsDeEmplacement, disponibilite, NOMS_RARETE } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
@@ -14,8 +14,23 @@ export default function Boutique() {
   const acheter = useStore((e) => e.acheter)
   const equiper = useStore((e) => e.equiper)
   const deposer = useStore((e) => e.deposer)
+  // La classe peut demander à ouvrir directement un emplacement précis
+  // (ex. toucher le « + » du bureau n'y propose que ce qui va sur un bureau,
+  // le reste du mobilier reste visible mais grisé).
+  const emplacementBoutique = useStore((e) => e.emplacementBoutique)
+  const categorieInitiale = CATEGORIES.find((c) =>
+    objetsDeEmplacement(emplacementBoutique).some((o) => o.categorie === c.id),
+  )?.id
 
-  const [categorie, setCategorie] = useState(CATEGORIES[0].id)
+  const [categorie, setCategorie] = useState(categorieInitiale ?? CATEGORIES[0].id)
+
+  // Une fois lue, cette préférence ne doit plus influencer les prochaines
+  // ouvertures de la boutique (ex. depuis la tuile Accueil, qui n'en passe pas).
+  useEffect(() => {
+    if (emplacementBoutique) aller('boutique', { emplacementBoutique: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const [apercu, setApercu] = useState(null)
   const [message, setMessage] = useState(null)
 
@@ -54,7 +69,12 @@ export default function Boutique() {
       <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-4xl bg-ciel py-3">
         <span className="absolute left-4 top-3 text-[13px] font-black tracking-wide text-encre/55">APERÇU</span>
         {cibleGoblet ? (
-          <Goblet taille={136} equipes={equipesApercu} humeur={apercu ? 'saut' : 'idle'} />
+          <Goblet
+            taille={136}
+            equipes={equipesApercu}
+            humeur={apercu?.forme === 'danse' ? 'danse' : apercu ? 'saut' : 'idle'}
+            retourne={apercu?.emplacement === 'dos'}
+          />
         ) : (
           <div className="flex h-[170px] items-center justify-center">
             {apercu ? (
@@ -89,7 +109,7 @@ export default function Boutique() {
       </AnimatePresence>
 
       {/* Onglets de catégorie */}
-      <div className="defile-discret flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2 pb-1">
         {CATEGORIES.map((c) => {
           const active = c.id === categorie
           return (
@@ -101,7 +121,7 @@ export default function Boutique() {
                 setCategorie(c.id)
                 setApercu(null)
               }}
-              className={`shrink-0 rounded-full px-4 text-[16px] font-black ${
+              className={`rounded-full px-4 text-[16px] font-black ${
                 active ? 'bg-encre text-white' : 'bg-white text-encre'
               }`}
               style={{ minHeight: 48, boxShadow: active ? 'none' : '0 4px 0 rgba(58,46,57,0.08)' }}
@@ -112,6 +132,12 @@ export default function Boutique() {
         })}
       </div>
 
+      {emplacementBoutique && (
+        <p className="text-center text-[14px] font-extrabold text-doux">
+          Seuls les objets qui vont à cet endroit peuvent y être posés.
+        </p>
+      )}
+
       {/* Les objets */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {liste.map((objet) => {
@@ -120,6 +146,9 @@ export default function Boutique() {
           const { disponible, raison } = disponibilite(objet, medaillesOr)
           const prix = prixAffiche(objet)
           const assezDePieces = donnees.pieces >= prix
+          // Si on vient d'un « + » précis de la classe, les objets d'un autre
+          // emplacement restent visibles mais grisés et non sélectionnables.
+          const horsEmplacement = Boolean(emplacementBoutique) && objet.emplacement !== emplacementBoutique
 
           const choisi = apercu?.id === objet.id
 
@@ -127,17 +156,32 @@ export default function Boutique() {
             <button
               key={objet.id}
               type="button"
-              onClick={() => setApercu(objet)}
+              onClick={() => !horsEmplacement && setApercu(objet)}
+              disabled={horsEmplacement}
               aria-pressed={choisi}
-              aria-label={`${objet.nom}, ${possede ? (porte ? 'déjà à toi, portée' : 'déjà à toi') : !disponible ? raison : `${prix} pièces`}`}
-              className="flex flex-col items-center gap-1.5 rounded-4xl bg-white p-3 text-left transition-transform active:translate-y-0.5"
+              aria-label={`${objet.nom}, ${
+                horsEmplacement
+                  ? 'ne va pas à cet endroit'
+                  : possede
+                    ? porte
+                      ? 'déjà à toi, portée'
+                      : 'déjà à toi'
+                    : !disponible
+                      ? raison
+                      : `${prix} pièces`
+              }`}
+              className={`flex flex-col items-center gap-1.5 rounded-4xl bg-white p-3 text-left transition-transform active:translate-y-0.5 ${
+                horsEmplacement ? 'opacity-35' : ''
+              }`}
               style={{ boxShadow: choisi ? '0 0 0 3px #3A2E39, 0 5px 0 #E3D6C6' : '0 5px 0 #E3D6C6' }}
             >
               <ObjetClasse objet={objet} taille={56} />
 
               <div className="w-full text-center text-[15px] font-black leading-tight">{objet.nom}</div>
 
-              {possede ? (
+              {horsEmplacement ? (
+                <span className="text-[13px] font-extrabold text-doux">Pas à cet endroit</span>
+              ) : possede ? (
                 <span className="text-[14px] font-black text-vert">{porte ? 'Portée' : 'Déjà à toi'}</span>
               ) : !disponible ? (
                 <span className="flex items-center justify-center gap-1 text-center text-[13px] font-extrabold leading-tight text-lilas-ombre">

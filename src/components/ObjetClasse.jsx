@@ -93,6 +93,53 @@ function dessin(forme, p, s) {
         </g>
       )
 
+    case 'vase-fleurs':
+      return (
+        <g>
+          <path d="M42 66 Q42 50 50 50 Q58 50 58 66 L55 86 H45 Z" fill={s} />
+          <ellipse cx="50" cy="66" rx="9" ry="3" fill="#3A2E39" opacity="0.08" />
+          {[
+            [38, 46],
+            [50, 36],
+            [62, 46],
+          ].map(([cx, cy], i) => (
+            <g key={cx}>
+              <path d={`M50 52 L${cx} ${cy + 10}`} stroke="#7CC67F" strokeWidth="2.5" fill="none" />
+              {[0, 1, 2, 3, 4].map((k) => {
+                const a = (Math.PI * 2 * k) / 5
+                return (
+                  <circle key={k} cx={cx + 6 * Math.cos(a)} cy={cy + 6 * Math.sin(a)} r="5" fill={i % 2 ? '#FFFFFF' : p} />
+                )
+              })}
+              <circle cx={cx} cy={cy} r="3.5" fill="#F2B632" />
+            </g>
+          ))}
+        </g>
+      )
+
+    case 'petit-cactus':
+      return (
+        <g>
+          <ellipse cx="50" cy="84" rx="22" ry="6" fill={s} />
+          <rect x="40" y="62" width="20" height="24" rx="8" fill={p} />
+          <path d="M40 72 Q26 72 26 58 Q34 60 40 66 Z" fill={p} />
+          <path d="M60 68 Q74 68 74 56 Q66 58 60 64 Z" fill={p} />
+          {[46, 50, 54].map((x) => (
+            <circle key={x} cx={x} cy={70} r="1.3" fill="#FFF8EC" />
+          ))}
+        </g>
+      )
+
+    case 'bocal-coquillages':
+      return (
+        <g>
+          <path d="M32 50 H68 L64 84 Q50 90 36 84 Z" fill={p} opacity="0.4" stroke="#9AC6DE" strokeWidth="3" />
+          <rect x="30" y="44" width="40" height="9" rx="4" fill="#9AC6DE" />
+          <path d="M40 74 L46 66 L52 74 L58 68 L62 76 H40 Z" fill={s} />
+          <circle cx="44" cy="62" r="3" fill="#F2B632" />
+        </g>
+      )
+
     case 'guirlande':
       return (
         <g>
@@ -323,6 +370,24 @@ function dessin(forme, p, s) {
           <circle cx="65" cy="36" r="3.2" fill="#3A2E39" />
           <path d="M24 62 Q8 48 16 34" stroke={p} strokeWidth="10" fill="none" strokeLinecap="round" />
           <path d="M34 58 Q22 30 54 38 Q46 52 34 58 Z" fill={s} opacity="0.85" />
+        </g>
+      )
+
+    case 'grand-dragon':
+      return (
+        <g>
+          <ellipse cx="50" cy="88" rx="34" ry="7" fill="#3A2E39" opacity="0.1" />
+          {/* Ailes posées sur le dos, dessinées avant le corps pour rester dessous */}
+          <path d="M66 50 Q98 38 94 68 Q70 66 66 50 Z" fill={s} opacity="0.9" />
+          <path d="M38 50 Q6 38 10 68 Q34 66 38 50 Z" fill={s} opacity="0.9" />
+          <ellipse cx="52" cy="66" rx="32" ry="23" fill={p} />
+          <circle cx="60" cy="36" r="20" fill={p} />
+          <path d="M46 20 L49 4 L60 17 Z M70 17 L83 4 L84 21 Z" fill={s} />
+          <circle cx="53" cy="34" r="5.4" fill="#FFF8EC" />
+          <circle cx="68" cy="34" r="5.4" fill="#FFF8EC" />
+          <circle cx="54" cy="35" r="2.8" fill="#3A2E39" />
+          <circle cx="69" cy="35" r="2.8" fill="#3A2E39" />
+          <path d="M20 62 Q2 46 11 28" stroke={p} strokeWidth="12" fill="none" strokeLinecap="round" />
         </g>
       )
 

@@ -1,32 +1,24 @@
+import { useState } from 'react'
 import { useStore } from '../state/store.js'
 import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
+import { PROPOSITIONS_TABLEAU, calculDuJour, propositionParId } from '../config/tableauClasse.js'
 import Goblet from '../components/Goblet.jsx'
-import { Page, EnTete, CompteurPieces } from '../components/Ui.jsx'
+import { Page, EnTete, CompteurPieces, Modale } from '../components/Ui.jsx'
 import { Boutique as IconeBoutique, Panier, Plus } from '../components/Icones.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
-
-/**
- * Ce qui est écrit au tableau : une décomposition en dizaines et unités.
- * Le nombre change chaque jour pour que la classe ne soit pas figée.
- */
-function calculDuJour() {
-  const jour = Math.floor(Date.now() / 86400000)
-  const n = 21 + (jour % 78) // de 21 à 98, jamais une dizaine ronde
-  const d = Math.floor(n / 10)
-  const u = n % 10
-  if (u === 0) return { calcul: `${n} = ${n - 5} + 5`, legende: `${d} dizaines` }
-  return {
-    calcul: `${n} = ${d * 10} + ${u}`,
-    legende: `${d} dizaine${d > 1 ? 's' : ''} et ${u} unité${u > 1 ? 's' : ''}`,
-  }
-}
 
 export default function Classe() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
+  const reglerTexteTableau = useStore((e) => e.reglerTexteTableau)
+
+  const [choixTableauOuvert, setChoixTableauOuvert] = useState(false)
 
   const equipes = donnees.objets.equipes
-  const tableau = calculDuJour()
+  const propositionChoisie = propositionParId(donnees.reglages.texteTableauId)
+  const tableau = propositionChoisie
+    ? { ligne1: propositionChoisie.ligne1, ligne2: propositionChoisie.ligne2 }
+    : calculDuJour()
 
   return (
     <Page>
@@ -48,70 +40,100 @@ export default function Classe() {
           {/* Plinthe */}
           <rect x="0" y="276" width="350" height="12" fill="#EFE0C6" />
 
-          {/* Tableau noir : la décomposition du jour, écrite à la craie */}
-          <rect x="96" y="56" width="162" height="98" rx="6" fill="#3F6B4F" stroke="#A8774F" strokeWidth="8" />
+          {/* Tableau noir : calcul du jour ou texte choisi */}
+          <rect x="96" y="40" width="162" height="98" rx="6" fill="#3F6B4F" stroke="#A8774F" strokeWidth="8" />
           <text
             x="177"
-            y="100"
+            y="84"
             textAnchor="middle"
             fill="#FFF8EC"
-            fontSize="27"
+            fontSize="24"
             fontWeight="900"
             fontFamily="Nunito, system-ui, sans-serif"
           >
-            {tableau.calcul}
+            {tableau.ligne1}
           </text>
-          <text
-            x="177"
-            y="126"
-            textAnchor="middle"
-            fill="#FFF8EC"
-            fontSize="14"
-            fontWeight="700"
-            fontFamily="Nunito, system-ui, sans-serif"
-            opacity="0.8"
-          >
-            {tableau.legende}
-          </text>
-          <rect x="104" y="156" width="146" height="7" rx="3.5" fill="#A8774F" />
+          {tableau.ligne2 && (
+            <text
+              x="177"
+              y="110"
+              textAnchor="middle"
+              fill="#FFF8EC"
+              fontSize="14"
+              fontWeight="700"
+              fontFamily="Nunito, system-ui, sans-serif"
+              opacity="0.8"
+            >
+              {tableau.ligne2}
+            </text>
+          )}
+          <rect x="104" y="140" width="146" height="7" rx="3.5" fill="#A8774F" />
 
           {/* Fenêtre */}
-          <rect x="272" y="62" width="62" height="74" rx="6" fill="#CFE9FA" stroke="#FFFFFF" strokeWidth="6" />
-          <path d="M303 62 V136 M272 99 H334" stroke="#FFFFFF" strokeWidth="5" />
-          <circle cx="292" cy="82" r="9" fill="#FFE49A" />
-          <path d="M272 126 q16 -12 31 0 t31 0 v10 h-62 Z" fill="#BFE3A8" />
+          <rect x="272" y="46" width="62" height="74" rx="6" fill="#CFE9FA" stroke="#FFFFFF" strokeWidth="6" />
+          <path d="M303 46 V120 M272 83 H334" stroke="#FFFFFF" strokeWidth="5" />
+          <circle cx="292" cy="66" r="9" fill="#FFE49A" />
+          <path d="M272 110 q16 -12 31 0 t31 0 v10 h-62 Z" fill="#BFE3A8" />
 
-          {/* Bureau */}
-          <rect x="22" y="196" width="104" height="14" rx="6" fill="#C98F5A" />
-          <rect x="30" y="210" width="12" height="76" fill="#A8774F" />
-          <rect x="106" y="210" width="12" height="76" fill="#A8774F" />
-          <rect x="30" y="224" width="88" height="10" fill="#B87F4C" />
+          {/* Étagère sous la fenêtre */}
+          <rect x="268" y="168" width="70" height="8" rx="3" fill="#A8774F" />
+
+          {/* Bureau, plus petit */}
+          <rect x="24" y="214" width="78" height="11" rx="5" fill="#C98F5A" />
+          <rect x="30" y="225" width="9" height="56" fill="#A8774F" />
+          <rect x="87" y="225" width="9" height="56" fill="#A8774F" />
+          <rect x="30" y="236" width="66" height="8" fill="#B87F4C" />
 
           {/* Tapis sous Goblet */}
           <ellipse cx="175" cy="352" rx="88" ry="26" fill="#F7D9C4" />
           <ellipse cx="175" cy="352" rx="60" ry="17" fill="#FFE9D9" />
         </svg>
 
-        {/* Objets de classe ; un emplacement vide montre un « + » à remplir */}
+        {/* « + » directement sur le tableau : choisir ce qui y est écrit */}
+        <button
+          type="button"
+          onClick={() => setChoixTableauOuvert(true)}
+          aria-label="Changer le texte du tableau"
+          className="absolute flex items-center justify-center rounded-full border-[3px] border-dashed border-craie bg-white/35 text-encre/60 transition-transform active:translate-y-0.5"
+          style={{ width: 44, height: 44, left: '50.6%', top: '22.25%', transform: 'translate(-50%, -50%)' }}
+        >
+          <Plus taille={20} />
+        </button>
+
+        {/* Objets de classe ; touche l'objet (ou le « + » si vide) pour aller
+            à la boutique, filtrée sur ce qui va à cet endroit précis. */}
         {EMPLACEMENTS_CLASSE.map((emplacement) => {
           const objet = objetParId(equipes[emplacement.id])
+          // Le bureau et l'étagère portent leur objet : posé dessus, pas dedans.
+          const surMeuble = emplacement.id === 'bureau' || emplacement.id === 'etagere'
           return (
             <div
               key={emplacement.id}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${emplacement.x * 100}%`, top: `${emplacement.y * 100}%` }}
+              className="absolute -translate-x-1/2"
+              style={{
+                left: `${emplacement.x * 100}%`,
+                top: `${emplacement.y * 100}%`,
+                transform: surMeuble ? 'translate(-50%, -100%)' : 'translate(-50%, -50%)',
+              }}
             >
               {objet ? (
-                <ObjetClasse objet={objet} taille={72} />
+                <button
+                  type="button"
+                  onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                  aria-label={`${objet.nom}, touche pour changer`}
+                  className="transition-transform active:translate-y-0.5"
+                >
+                  <ObjetClasse objet={objet} taille={surMeuble ? 52 : 72} />
+                </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => aller('objets')}
+                  onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
                   aria-label={`Placer un objet : ${emplacement.nom ?? emplacement.id}`}
                   className="flex items-center justify-center rounded-full border-[3px] border-dashed border-craie bg-white/35 text-encre/60 transition-transform active:translate-y-0.5"
-                  style={{ width: 62, height: 62 }}
+                  style={{ width: surMeuble ? 48 : 62, height: surMeuble ? 48 : 62 }}
                 >
-                  <Plus taille={26} />
+                  <Plus taille={surMeuble ? 20 : 26} />
                 </button>
               )}
             </div>
@@ -147,6 +169,44 @@ export default function Classe() {
           <span className="text-[20px] font-black">Mes objets</span>
         </button>
       </div>
+
+      <Modale
+        ouverte={choixTableauOuvert}
+        onFermer={() => setChoixTableauOuvert(false)}
+        titre="Écrire au tableau"
+      >
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              reglerTexteTableau(null)
+              setChoixTableauOuvert(false)
+            }}
+            className={`rounded-3xl p-3 text-left transition-transform active:translate-y-0.5 ${
+              !donnees.reglages.texteTableauId ? 'bg-menthe' : 'bg-creme'
+            }`}
+          >
+            <div className="text-[16px] font-black">Calcul du jour</div>
+            <div className="text-[13px] font-extrabold text-doux">Change tout seul chaque jour</div>
+          </button>
+          {PROPOSITIONS_TABLEAU.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                reglerTexteTableau(p.id)
+                setChoixTableauOuvert(false)
+              }}
+              className={`rounded-3xl p-3 text-left transition-transform active:translate-y-0.5 ${
+                donnees.reglages.texteTableauId === p.id ? 'bg-menthe' : 'bg-creme'
+              }`}
+            >
+              <div className="text-[16px] font-black">{p.ligne1}</div>
+              {p.ligne2 && <div className="text-[13px] font-extrabold text-doux">{p.ligne2}</div>}
+            </button>
+          ))}
+        </div>
+      </Modale>
     </Page>
   )
 }
