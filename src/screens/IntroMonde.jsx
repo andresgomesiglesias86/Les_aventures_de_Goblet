@@ -71,7 +71,7 @@ export default function IntroMonde() {
                 className="rounded-3xl bg-white px-4 py-3 text-center text-[14px] font-extrabold leading-snug text-encre"
                 style={{ boxShadow: '0 5px 0 rgba(58,46,57,0.12)' }}
               >
-                On va sauver les princesses de ces méchants devoirs !
+                Le château est envahi de méchants devoirs, il faut aller le libérer !
               </div>
             </motion.div>
           </motion.div>

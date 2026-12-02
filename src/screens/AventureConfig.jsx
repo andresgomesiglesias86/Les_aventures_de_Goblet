@@ -2,16 +2,11 @@ import { useState } from 'react'
 import { useStore, MATIERES, devoirsTries } from '../state/store.js'
 import { Page, EnTete, Legende } from '../components/Ui.jsx'
 
-const NIVEAUX_DIFFICULTE = [
-  { valeur: -1, nom: 'Facile' },
-  { valeur: 0, nom: 'Normal' },
-  { valeur: 1, nom: 'Difficile' },
-]
-
 /**
  * Configuration d'une nouvelle aventure : quels sujets travailler (pré-cochés
- * avec ceux du test ou devoir le plus proche), et quelle difficulté. Les 5
- * mondes, eux, sont fixes : l'aventure les traverse toujours tous, dans l'ordre.
+ * avec ceux du test ou devoir le plus proche). Les 5 mondes, eux, sont fixes :
+ * l'aventure les traverse toujours tous, dans l'ordre, et la difficulté monte
+ * déjà toute seule de niveau en niveau (pas besoin de la choisir au départ).
  */
 export default function AventureConfig() {
   const aller = useStore((e) => e.aller)
@@ -27,7 +22,6 @@ export default function AventureConfig() {
     : matiere.listeCompetences.map((c) => c.id)
 
   const [competencesChoisies, setCompetencesChoisies] = useState(preselection)
-  const [reglageDifficulte, setReglageDifficulte] = useState(0)
 
   const basculer = (id) =>
     setCompetencesChoisies((liste) => (liste.includes(id) ? liste.filter((c) => c !== id) : [...liste, id]))
@@ -36,7 +30,7 @@ export default function AventureConfig() {
 
   const demarrer = () => {
     if (!valide) return
-    creerAventure({ idMatiere: matiere.id, competencesChoisies, reglageDifficulte })
+    creerAventure({ idMatiere: matiere.id, competencesChoisies })
   }
 
   return (
@@ -77,29 +71,6 @@ export default function AventureConfig() {
                     {competence.description}
                   </span>
                 </span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Legende>Difficulté</Legende>
-        <div className="flex gap-2">
-          {NIVEAUX_DIFFICULTE.map((option) => {
-            const actif = reglageDifficulte === option.valeur
-            return (
-              <button
-                key={option.valeur}
-                type="button"
-                aria-pressed={actif}
-                onClick={() => setReglageDifficulte(option.valeur)}
-                className={`flex-1 rounded-full text-[17px] font-black ${
-                  actif ? 'bg-encre text-white' : 'bg-white text-encre'
-                }`}
-                style={{ minHeight: 56, boxShadow: actif ? 'none' : '0 4px 0 rgba(58,46,57,0.08)' }}
-              >
-                {option.nom}
               </button>
             )
           })}
