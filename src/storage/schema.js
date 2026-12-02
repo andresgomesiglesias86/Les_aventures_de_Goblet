@@ -89,7 +89,7 @@ export function sauvegardeInitiale() {
     reglages: {
       huitante: true, // true → « huitante », false → « quatre-vingts »
       sujetsExerciceMasques: [], // ids de compétences retirées du menu Exercice par le parent
-      texteTableauId: null, // id choisi dans PROPOSITIONS_TABLEAU ; null = calcul du jour
+      texteTableauId: null, // id choisi dans PROPOSITIONS_TABLEAU ; null = première icône par défaut
     },
 
     // Économie

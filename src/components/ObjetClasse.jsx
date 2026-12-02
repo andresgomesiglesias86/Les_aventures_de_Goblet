@@ -87,23 +87,23 @@ function dessin(forme, p, s) {
     case 'rideaux':
       return (
         <g>
-          <rect x="12" y="18" width="76" height="7" rx="3.5" fill="#A8774F" />
-          <path d="M16 24 Q26 50 20 80 L36 80 Q40 50 34 24 Z" fill={p} />
-          <path d="M84 24 Q74 50 80 80 L64 80 Q60 50 66 24 Z" fill={p} />
-          <path d="M22 34 Q28 54 24 72 M78 34 Q72 54 76 72" stroke={s} strokeWidth="3" fill="none" />
+          <rect x="4" y="4" width="92" height="7" rx="3.5" fill="#A8774F" />
+          <path d="M8 11 Q20 50 12 100 L34 100 Q40 50 32 11 Z" fill={p} />
+          <path d="M92 11 Q80 50 88 100 L66 100 Q60 50 68 11 Z" fill={p} />
+          <path d="M16 24 Q24 54 18 94 M84 24 Q76 54 82 94" stroke={s} strokeWidth="3" fill="none" />
         </g>
       )
 
     case 'rideaux-paillettes':
       return (
         <g>
-          <rect x="12" y="18" width="76" height="7" rx="3.5" fill="#A8774F" />
-          <path d="M16 24 Q26 50 20 80 L36 80 Q40 50 34 24 Z" fill={p} />
-          <path d="M84 24 Q74 50 80 80 L64 80 Q60 50 66 24 Z" fill={p} />
-          <path d="M22 34 Q28 54 24 72 M78 34 Q72 54 76 72" stroke={s} strokeWidth="3" fill="none" />
+          <rect x="4" y="4" width="92" height="7" rx="3.5" fill="#A8774F" />
+          <path d="M8 11 Q20 50 12 100 L34 100 Q40 50 32 11 Z" fill={p} />
+          <path d="M92 11 Q80 50 88 100 L66 100 Q60 50 68 11 Z" fill={p} />
+          <path d="M16 24 Q24 54 18 94 M84 24 Q76 54 82 94" stroke={s} strokeWidth="3" fill="none" />
           {[
-            [20, 32], [27, 46], [21, 60], [30, 70],
-            [80, 32], [73, 46], [79, 60], [70, 70],
+            [18, 36], [26, 54], [19, 72], [28, 88],
+            [82, 36], [74, 54], [81, 72], [72, 88],
           ].map(([cx, cy], i) => (
             <Etoile key={`${cx}-${cy}`} cx={cx} cy={cy} r={i % 2 ? 3.5 : 2.5} fill={s} />
           ))}

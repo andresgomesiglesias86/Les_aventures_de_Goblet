@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useStore } from '../state/store.js'
 import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
-import { PROPOSITIONS_TABLEAU, calculDuJour, propositionParId } from '../config/tableauClasse.js'
+import { PROPOSITIONS_TABLEAU, propositionParId } from '../config/tableauClasse.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces, Modale } from '../components/Ui.jsx'
-import { Boutique as IconeBoutique, Panier, Plus, Parent } from '../components/Icones.jsx'
+import { Boutique as IconeBoutique, Panier, Plus, Parent, Etoile, Coeur } from '../components/Icones.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
 import GalerieCamarades from '../components/GalerieCamarades.jsx'
 
@@ -18,6 +18,65 @@ const MARGE_BASSE = {
   'bocal-coquillages': 84,
 }
 
+/** Petite icône devant une ligne « icône pure » dans la liste de choix du tableau. */
+function VignetteIcone({ icone }) {
+  if (icone === 'coeur') return <Coeur taille={26} />
+  if (icone === 'soleil') {
+    return (
+      <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="6" fill="#FFE49A" stroke="#F2B632" strokeWidth="2" />
+        {Array.from({ length: 8 }).map((_, i) => {
+          const a = (Math.PI / 4) * i
+          const x1 = 12 + Math.cos(a) * 8
+          const y1 = 12 + Math.sin(a) * 8
+          const x2 = 12 + Math.cos(a) * 11
+          const y2 = 12 + Math.sin(a) * 11
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#F2B632" strokeWidth="2" strokeLinecap="round" />
+        })}
+      </svg>
+    )
+  }
+  return <Etoile taille={26} />
+}
+
+/** Dessine une icône décorative au centre du cadre du tableau (177, 89). */
+function IconeTableau({ nom }) {
+  if (nom === 'coeur') {
+    return (
+      <path
+        d="M177 112s-30-19-41-38C129 61 134 41 149 38c10-2 19 2 28 13 9-11 18-15 28-13 15 3 20 23 13 36-11 19-41 38-41 38Z"
+        fill="#F2655F"
+        stroke="#C2413B"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+    )
+  }
+  if (nom === 'soleil') {
+    return (
+      <g>
+        {Array.from({ length: 8 }).map((_, i) => {
+          const a = (Math.PI / 4) * i
+          const x1 = 177 + Math.cos(a) * 26
+          const y1 = 89 + Math.sin(a) * 26
+          const x2 = 177 + Math.cos(a) * 38
+          const y2 = 89 + Math.sin(a) * 38
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#F2B632" strokeWidth="6" strokeLinecap="round" />
+        })}
+        <circle cx="177" cy="89" r="22" fill="#FFE49A" stroke="#F2B632" strokeWidth="3" />
+      </g>
+    )
+  }
+  // Étoile
+  const points = []
+  for (let i = 0; i < 10; i += 1) {
+    const rayon = i % 2 === 0 ? 36 : 15
+    const a = (Math.PI / 5) * i - Math.PI / 2
+    points.push(`${(177 + rayon * Math.cos(a)).toFixed(1)},${(89 + rayon * Math.sin(a)).toFixed(1)}`)
+  }
+  return <polygon points={points.join(' ')} fill="#F2B632" stroke="#D68A4F" strokeWidth="2" strokeLinejoin="round" />
+}
+
 export default function Classe() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
@@ -27,10 +86,7 @@ export default function Classe() {
   const [onglet, setOnglet] = useState('chambre') // 'chambre' | 'camarades'
 
   const equipes = donnees.objets.equipes
-  const propositionChoisie = propositionParId(donnees.reglages.texteTableauId)
-  const tableau = propositionChoisie
-    ? { ligne1: propositionChoisie.ligne1, ligne2: propositionChoisie.ligne2 }
-    : calculDuJour()
+  const tableau = propositionParId(donnees.reglages.texteTableauId)
 
   return (
     <Page>
@@ -79,33 +135,10 @@ export default function Classe() {
           {/* Plinthe */}
           <rect x="0" y="276" width="350" height="12" fill="#EFE0C6" />
 
-          {/* Tableau noir : calcul du jour ou texte choisi */}
-          <rect x="96" y="40" width="162" height="98" rx="6" fill="#3F6B4F" stroke="#A8774F" strokeWidth="8" />
-          <text
-            x="177"
-            y="84"
-            textAnchor="middle"
-            fill="#FFF8EC"
-            fontSize="24"
-            fontWeight="900"
-            fontFamily="Nunito, system-ui, sans-serif"
-          >
-            {tableau.ligne1}
-          </text>
-          {tableau.ligne2 && (
-            <text
-              x="177"
-              y="110"
-              textAnchor="middle"
-              fill="#FFF8EC"
-              fontSize="14"
-              fontWeight="700"
-              fontFamily="Nunito, system-ui, sans-serif"
-              opacity="0.8"
-            >
-              {tableau.ligne2}
-            </text>
-          )}
+          {/* Cadre affiche déco : icône choisie */}
+          <rect x="96" y="40" width="162" height="98" rx="18" fill="#DCCFF7" stroke="#C9B6EE" strokeWidth="6" />
+          <rect x="106" y="50" width="142" height="78" rx="12" fill="#FFF8EC" />
+          <IconeTableau nom={tableau.icone} />
           <rect x="104" y="140" width="146" height="7" rx="3.5" fill="#A8774F" />
 
           {/* Fenêtre */}
@@ -176,10 +209,11 @@ export default function Classe() {
           }
           // Le bureau et l'étagère portent leur objet : posé dessus, pas dedans.
           const surMeuble = emplacement.id === 'bureau' || emplacement.id === 'etagere'
-          // Chaque dessin garde une marge basse différente dans son viewBox 100×100
+          // Chaque dessin garde un point le plus bas différent dans son viewBox 100×100
           // (ombre, pieds…) : un seul réglage par meuble ne collait pas tous les objets,
-          // d'où une marge par forme (= 100 − plus bas point dessiné).
-          const decalageY = surMeuble ? `-${100 - (MARGE_BASSE[objet?.forme] ?? 0)}%` : '-50%'
+          // d'où une marge par forme. On remonte l'élément de ce pourcentage de sa
+          // propre hauteur pour que ce point touche exactement la surface du meuble.
+          const decalageY = surMeuble ? `-${MARGE_BASSE[objet?.forme] ?? 100}%` : '-50%'
           return (
             <div
               key={emplacement.id}
@@ -252,19 +286,6 @@ export default function Classe() {
         titre="Écrire au tableau"
       >
         <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              reglerTexteTableau(null)
-              setChoixTableauOuvert(false)
-            }}
-            className={`rounded-3xl p-3 text-left transition-transform active:translate-y-0.5 ${
-              !donnees.reglages.texteTableauId ? 'bg-menthe' : 'bg-creme'
-            }`}
-          >
-            <div className="text-[16px] font-black">Calcul du jour</div>
-            <div className="text-[13px] font-extrabold text-doux">Change tout seul chaque jour</div>
-          </button>
           {PROPOSITIONS_TABLEAU.map((p) => (
             <button
               key={p.id}
@@ -273,12 +294,12 @@ export default function Classe() {
                 reglerTexteTableau(p.id)
                 setChoixTableauOuvert(false)
               }}
-              className={`rounded-3xl p-3 text-left transition-transform active:translate-y-0.5 ${
-                donnees.reglages.texteTableauId === p.id ? 'bg-menthe' : 'bg-creme'
+              className={`flex items-center gap-3 rounded-3xl p-3 text-left transition-transform active:translate-y-0.5 ${
+                tableau.id === p.id ? 'bg-menthe' : 'bg-creme'
               }`}
             >
-              <div className="text-[16px] font-black">{p.ligne1}</div>
-              {p.ligne2 && <div className="text-[13px] font-extrabold text-doux">{p.ligne2}</div>}
+              <VignetteIcone icone={p.icone} />
+              <span className="text-[16px] font-black">{p.libelle}</span>
             </button>
           ))}
         </div>
