@@ -16,6 +16,7 @@ import {
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
 import { difficultePourNiveau } from '../data/fiches.js'
+import { synchroniserPersonnage } from '../services/classe.js'
 
 // Registre des matières. Ajouter une matière = ajouter une entrée ici.
 export const MATIERES = { maths }
@@ -37,6 +38,13 @@ export const useStore = create((set, get) => ({
     const suivantes = typeof transformation === 'function' ? transformation(actuelles) : transformation
     const enregistrees = storage.save(suivantes)
     set({ donnees: enregistrees })
+
+    // Le personnage (prénom, apparence) part vers la galerie de classe dès
+    // qu'il change ; le reste de la partie (scores, pièces...) reste local.
+    const prenomChange = enregistrees.profil.prenom !== actuelles.profil.prenom
+    const equipesChangees = enregistrees.objets.equipes !== actuelles.objets.equipes
+    if (prenomChange || equipesChangees) synchroniserPersonnage(enregistrees)
+
     return enregistrees
   },
 

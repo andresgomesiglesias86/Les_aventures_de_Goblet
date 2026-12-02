@@ -11,6 +11,7 @@
     "fiches": "node scripts/construire-fiches.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^11.15.0",
     "react": "^18.3.1",
     "zustand": "^5.0.2"

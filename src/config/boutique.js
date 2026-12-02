@@ -533,6 +533,16 @@ export const objets = [
     couleurs: { principale: '#CFE9FA', secondaire: '#F2655F' },
   },
   {
+    id: 'rideaux-paillettes',
+    nom: 'Rideaux pailletés',
+    categorie: 'mobilier',
+    emplacement: 'rideaux',
+    prix: 0,
+    rarete: 'commun',
+    forme: 'rideaux-paillettes',
+    couleurs: { principale: '#F2B632', secondaire: '#FFF8EC' },
+  },
+  {
     id: 'rideaux-etoiles',
     nom: 'Rideaux à étoiles',
     categorie: 'mobilier',

@@ -82,6 +82,22 @@ function dessin(forme, p, s) {
         </g>
       )
 
+    case 'rideaux-paillettes':
+      return (
+        <g>
+          <rect x="12" y="18" width="76" height="7" rx="3.5" fill="#A8774F" />
+          <path d="M16 24 Q26 50 20 80 L36 80 Q40 50 34 24 Z" fill={p} />
+          <path d="M84 24 Q74 50 80 80 L64 80 Q60 50 66 24 Z" fill={p} />
+          <path d="M22 34 Q28 54 24 72 M78 34 Q72 54 76 72" stroke={s} strokeWidth="3" fill="none" />
+          {[
+            [20, 32], [27, 46], [21, 60], [30, 70],
+            [80, 32], [73, 46], [79, 60], [70, 70],
+          ].map(([cx, cy], i) => (
+            <Etoile key={`${cx}-${cy}`} cx={cx} cy={cy} r={i % 2 ? 3.5 : 2.5} fill={s} />
+          ))}
+        </g>
+      )
+
     case 'plante':
       return (
         <g>

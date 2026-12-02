@@ -36,7 +36,9 @@ export default function Boutique() {
 
   const medailles = compterMedaillesParType(donnees)
   const medaillesOr = medailles.or
-  const liste = objetsDe(categorie)
+  // Une fois achetés, les objets vivent dans « Mes objets » : la boutique ne
+  // montre plus que ce qui reste à acheter.
+  const liste = objetsDe(categorie).filter((o) => !donnees.objets.possedes.includes(o.id))
   const cibleGoblet = CATEGORIES.find((c) => c.id === categorie)?.cible === 'goblet'
 
   // L'aperçu : les objets équipés, plus celui qu'on regarde.
@@ -50,6 +52,7 @@ export default function Boutique() {
 
   const tenterAchat = (objet) => {
     const r = acheter(objet.id)
+    if (r.ok) setApercu(null)
     setMessage(r.ok ? { ok: true, texte: `${objet.nom} est à toi, et déjà porté !` } : { ok: false, texte: r.raison })
     setTimeout(() => setMessage(null), 2600)
   }
@@ -141,8 +144,6 @@ export default function Boutique() {
       {/* Les objets */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {liste.map((objet) => {
-          const possede = donnees.objets.possedes.includes(objet.id)
-          const porte = donnees.objets.equipes[objet.emplacement] === objet.id
           const { disponible, raison } = disponibilite(objet, medaillesOr)
           const prix = prixAffiche(objet)
           const assezDePieces = donnees.pieces >= prix
@@ -160,15 +161,7 @@ export default function Boutique() {
               disabled={horsEmplacement}
               aria-pressed={choisi}
               aria-label={`${objet.nom}, ${
-                horsEmplacement
-                  ? 'ne va pas à cet endroit'
-                  : possede
-                    ? porte
-                      ? 'déjà à toi, portée'
-                      : 'déjà à toi'
-                    : !disponible
-                      ? raison
-                      : `${prix} pièces`
+                horsEmplacement ? 'ne va pas à cet endroit' : !disponible ? raison : `${prix} pièces`
               }`}
               className={`flex flex-col items-center gap-1.5 rounded-4xl bg-white p-3 text-left transition-transform active:translate-y-0.5 ${
                 horsEmplacement ? 'opacity-35' : ''
@@ -181,8 +174,6 @@ export default function Boutique() {
 
               {horsEmplacement ? (
                 <span className="text-[13px] font-extrabold text-doux">Pas à cet endroit</span>
-              ) : possede ? (
-                <span className="text-[14px] font-black text-vert">{porte ? 'Portée' : 'Déjà à toi'}</span>
               ) : !disponible ? (
                 <span className="flex items-center justify-center gap-1 text-center text-[13px] font-extrabold leading-tight text-lilas-ombre">
                   <Cadenas taille={16} />

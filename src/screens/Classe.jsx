@@ -4,8 +4,9 @@ import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
 import { PROPOSITIONS_TABLEAU, calculDuJour, propositionParId } from '../config/tableauClasse.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces, Modale } from '../components/Ui.jsx'
-import { Boutique as IconeBoutique, Panier, Plus } from '../components/Icones.jsx'
+import { Boutique as IconeBoutique, Panier, Plus, Parent } from '../components/Icones.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
+import GalerieCamarades from '../components/GalerieCamarades.jsx'
 
 export default function Classe() {
   const donnees = useStore((e) => e.donnees)
@@ -13,6 +14,7 @@ export default function Classe() {
   const reglerTexteTableau = useStore((e) => e.reglerTexteTableau)
 
   const [choixTableauOuvert, setChoixTableauOuvert] = useState(false)
+  const [onglet, setOnglet] = useState('chambre') // 'chambre' | 'camarades'
 
   const equipes = donnees.objets.equipes
   const propositionChoisie = propositionParId(donnees.reglages.texteTableauId)
@@ -29,8 +31,35 @@ export default function Classe() {
         libelleRetour="Retour à l'accueil"
       />
 
+      {/* Deux onglets : la chambre de Goblet à décorer, ou la galerie des camarades */}
+      <div className="grid grid-cols-2 gap-2 rounded-3xl bg-white/60 p-1.5">
+        <button
+          type="button"
+          onClick={() => setOnglet('chambre')}
+          className={`rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
+            onglet === 'chambre' ? 'bg-corail text-white' : 'text-doux'
+          }`}
+        >
+          Ma chambre
+        </button>
+        <button
+          type="button"
+          onClick={() => setOnglet('camarades')}
+          className={`flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
+            onglet === 'camarades' ? 'bg-corail text-white' : 'text-doux'
+          }`}
+        >
+          <Parent taille={18} />
+          Mes camarades
+        </button>
+      </div>
+
+      {onglet === 'camarades' && <GalerieCamarades />}
+
       {/* La scène garde ses proportions sur tous les écrans */}
-      <div className="relative w-full overflow-hidden rounded-4xl" style={{ aspectRatio: '350 / 400' }}>
+      {onglet === 'chambre' && (
+        <>
+      <div className="relative w-full overflow-hidden rounded-4xl shrink-0" style={{ aspectRatio: '350 / 400' }}>
         <svg viewBox="0 0 350 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
           {/* Mur et sol */}
           <rect x="0" y="0" width="350" height="290" fill="#FBEFD9" />
@@ -104,6 +133,37 @@ export default function Classe() {
             à la boutique, filtrée sur ce qui va à cet endroit précis. */}
         {EMPLACEMENTS_CLASSE.map((emplacement) => {
           const objet = objetParId(equipes[emplacement.id])
+          // Les rideaux habillent toute la fenêtre : on les cale sur son cadre
+          // exact (en % du viewBox 350×400) plutôt que sur un simple point.
+          if (emplacement.id === 'rideaux') {
+            return (
+              <div
+                key={emplacement.id}
+                className="absolute"
+                style={{ left: '72%', top: '10.5%', width: '23.5%', height: '21%' }}
+              >
+                {objet ? (
+                  <button
+                    type="button"
+                    onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                    aria-label={`${objet.nom}, touche pour changer`}
+                    className="block h-full w-full transition-transform active:translate-y-0.5"
+                  >
+                    <ObjetClasse objet={objet} taille="100%" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                    aria-label={`Placer un objet : ${emplacement.nom ?? emplacement.id}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-dashed border-craie bg-white/35 text-encre/60 transition-transform active:translate-y-0.5"
+                  >
+                    <Plus taille={18} />
+                  </button>
+                )}
+              </div>
+            )
+          }
           // Le bureau et l'étagère portent leur objet : posé dessus, pas dedans.
           const surMeuble = emplacement.id === 'bureau' || emplacement.id === 'etagere'
           return (
@@ -113,7 +173,9 @@ export default function Classe() {
               style={{
                 left: `${emplacement.x * 100}%`,
                 top: `${emplacement.y * 100}%`,
-                transform: surMeuble ? 'translate(-50%, -100%)' : 'translate(-50%, -50%)',
+                // Les dessins d'objets posés gardent une marge basse dans leur viewBox
+                // (ombre, pieds) : on les décale d'autant pour qu'ils touchent vraiment le meuble.
+                transform: surMeuble ? 'translate(-50%, -94%)' : 'translate(-50%, -50%)',
               }}
             >
               {objet ? (
@@ -207,6 +269,8 @@ export default function Classe() {
           ))}
         </div>
       </Modale>
+        </>
+      )}
     </Page>
   )
 }
