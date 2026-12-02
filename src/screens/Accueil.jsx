@@ -71,7 +71,7 @@ export default function Accueil() {
           <Goblet taille={118} equipes={donnees.objets.equipes} />
         </div>
 
-        <Bulle className="absolute left-[40%] top-6 max-w-[55%]">
+        <Bulle className="absolute left-[42%] top-1/2 max-w-[48%] -translate-y-1/2 px-2.5 py-1.5 text-[10px] leading-snug sm:top-6 sm:translate-y-0 sm:px-4 sm:py-3.5 sm:text-[16px]">
           Salut {donnees.profil.prenom}, je m’appelle Goblet&nbsp;! On joue ensemble&nbsp;?
         </Bulle>
       </div>

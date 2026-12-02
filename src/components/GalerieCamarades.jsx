@@ -263,8 +263,9 @@ export default function GalerieCamarades() {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-center text-[14px] font-extrabold text-doux">
-        Touche un camarade pour lui envoyer un cœur ou des pièces.
+        Touche un copain de classe pour lui envoyer des pièces ou un cœur. Ça coûte {PRIX_COEUR} pièces.
       </p>
+      <p className="text-center text-[11px] font-bold text-doux/60">Mode en ligne</p>
 
       <div className="relative w-full overflow-hidden rounded-4xl shrink-0" style={{ aspectRatio: '350 / 420' }}>
         {/* Décor de la salle de classe, derrière les camarades */}

@@ -16,6 +16,7 @@ import Boutique from './screens/Boutique.jsx'
 import MesObjets from './screens/MesObjets.jsx'
 import Parents from './screens/Parents.jsx'
 import AnimationCoeurRecu from './components/AnimationCoeurRecu.jsx'
+import InstallationPWA from './components/InstallationPWA.jsx'
 
 const ECRANS = {
   accueil: Accueil,
@@ -77,9 +78,12 @@ export default function App() {
   // de son animation, ce qui retarde visiblement chaque changement d'écran. On anime
   // seulement l'entrée du nouvel écran, qui apparaît tout de suite.
   return (
-    <motion.div key={ecran} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
-      <Composant />
-      <AnimationCoeurRecu />
-    </motion.div>
+    <>
+      <motion.div key={ecran} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
+        <Composant />
+        <AnimationCoeurRecu />
+      </motion.div>
+      <InstallationPWA />
+    </>
   )
 }

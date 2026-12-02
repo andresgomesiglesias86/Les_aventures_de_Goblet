@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useStore, MATIERES } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page } from '../components/Ui.jsx'
-import { Jouer } from '../components/Icones.jsx'
+import { Jouer, Fermer } from '../components/Icones.jsx'
 import { DecorMap } from '../components/DecorAventure.jsx'
 
 const LARGEUR_DECOR = 390
@@ -40,6 +40,16 @@ export default function IntroMonde() {
         <div className="relative flex-1 overflow-hidden rounded-4xl">
           <DecorMap theme={monde.decor} largeur={LARGEUR_DECOR} hauteur={HAUTEUR_DECOR} />
 
+          {/* Croix pour revenir directement à l'accueil, sans jouer l'intro. */}
+          <button
+            type="button"
+            onClick={() => aller('accueil')}
+            aria-label="Retour à l'accueil"
+            className="rond absolute left-3 top-3 z-10 bg-white/90"
+          >
+            <Fermer />
+          </button>
+
           {/* Goblet traverse le décor de gauche à droite, puis s'arrête au centre. */}
           <motion.div
             className="absolute bottom-10"
@@ -52,23 +62,23 @@ export default function IntroMonde() {
 
             {/* Bulle de BD : Goblet raconte le monde une fois arrivé au centre. */}
             <motion.div
-              className="absolute left-full top-16"
+              className="absolute bottom-full left-1/2 -translate-x-1/2"
               initial={{ opacity: 0, scale: 0.6, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ delay: 1.9, type: 'spring', stiffness: 260, damping: 16 }}
-              style={{ width: 190, marginLeft: 10 }}
+              style={{ width: 170, marginBottom: 10 }}
             >
               <svg
-                className="absolute top-3 -left-3"
-                width="12"
-                height="24"
-                viewBox="0 0 12 24"
+                className="absolute -bottom-3 left-1/2 -translate-x-1/2"
+                width="24"
+                height="12"
+                viewBox="0 0 24 12"
                 aria-hidden="true"
               >
-                <path d="M12 2 V22 L0 12 Z" fill="#FFFFFF" />
+                <path d="M2 0 H22 L12 12 Z" fill="#FFFFFF" />
               </svg>
               <div
-                className="rounded-3xl bg-white px-4 py-3 text-center text-[14px] font-extrabold leading-snug text-encre"
+                className="rounded-3xl bg-white px-4 py-3 text-center text-[12px] font-extrabold leading-snug text-encre"
                 style={{ boxShadow: '0 5px 0 rgba(58,46,57,0.12)' }}
               >
                 Le château est envahi de méchants devoirs, il faut aller le libérer !
