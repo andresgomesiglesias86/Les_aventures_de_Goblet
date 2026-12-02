@@ -150,19 +150,6 @@ export default function Accueil() {
           onClick={() => aller('classe')}
         />
       </div>
-
-      {donnees.dernierExport && (
-        <div className="mt-auto text-center text-[13px] font-bold text-doux">
-          Dernière sauvegarde exportée : {formaterDate(donnees.dernierExport)}
-        </div>
-      )}
     </Page>
   )
-}
-
-function formaterDate(iso) {
-  const d = new Date(iso)
-  const jj = String(d.getDate()).padStart(2, '0')
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  return `${jj}.${mm}.${d.getFullYear()}`
 }

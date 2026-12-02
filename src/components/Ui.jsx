@@ -1,6 +1,9 @@
 import { motion } from 'framer-motion'
 import { Piece, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille, PastilleMedaille } from './Icones.jsx'
 
+// À mettre à jour à chaque changement notable livré à l'enfant.
+const DERNIERE_MISE_A_JOUR = '02.12.2026'
+
 /**
  * Cadre de page. Mobile-first : une colonne centrée qui s'élargit sur tablette et PC
  * sans jamais dépasser une largeur lisible.
@@ -14,6 +17,9 @@ export function Page({ children, fond = 'bg-creme', large = false }) {
         }`}
       >
         {children}
+        <p className="pt-2 text-center text-[11px] font-extrabold text-doux/70">
+          © {new Date().getFullYear()} Andres Gomes Iglesias · Dernière mise à jour : {DERNIERE_MISE_A_JOUR}
+        </p>
       </div>
     </div>
   )
@@ -57,11 +63,11 @@ export function CompteurMedailles({ medailles }) {
   )
 }
 
-/** Compteur détaillé : une pastille par type de médaille (or, argent, bronze). */
+/** Compteur détaillé : une pastille pour la médaille d'or (seule affichée). */
 export function CompteurMedaillesParType({ parType }) {
   return (
     <div className="flex gap-2">
-      {['or', 'argent', 'bronze'].map((type) => (
+      {['or'].map((type) => (
         <div key={type} className="pastille" aria-label={`${parType[type]} médailles ${type}`}>
           <PastilleMedaille type={type} taille={20} />
           <span>{parType[type]}</span>

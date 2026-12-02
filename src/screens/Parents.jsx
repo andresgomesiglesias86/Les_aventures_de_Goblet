@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useStore, MATIERES, devoirsTries } from '../state/store.js'
-import * as storage from '../storage/index.js'
 import { Page, EnTete, Legende, Modale, SectionRepliable, Interrupteur } from '../components/Ui.jsx'
 import { Livre } from '../components/Icones.jsx'
-import Import from '../components/Import.jsx'
 import Fiches from '../components/Fiches.jsx'
 import { MELANGE } from '../data/fiches.js'
 import { tauxReussite } from '../engine/adaptatif.js'
@@ -17,14 +15,11 @@ export default function Parents() {
   const reglerPrenom = useStore((e) => e.reglerPrenom)
   const reglerSujetExercice = useStore((e) => e.reglerSujetExercice)
   const reinitialiser = useStore((e) => e.reinitialiser)
-  const marquerExport = useStore((e) => e.marquerExport)
   const ouvrirFiche = useStore((e) => e.ouvrirFiche)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
   const sujetsMasques = donnees.reglages.sujetsExerciceMasques ?? []
 
   const [confirmeReset, setConfirmeReset] = useState(false)
-  const [importOuvert, setImportOuvert] = useState(false)
-  const [codeCopie, setCodeCopie] = useState(false)
   // Compétence dont les fiches sont ouvertes (null = fiches fermées).
   const [fichesDe, setFichesDe] = useState(null)
   // Test ou devoir déplié pour voir ses sujets (null = rien de déplié).
@@ -34,67 +29,9 @@ export default function Parents() {
   const basculerSection = (cle) =>
     setSectionsOuvertes((actuelles) => ({ ...actuelles, [cle]: !actuelles[cle] }))
 
-  const exportation = storage.exporter(donnees)
-
-  const telecharger = () => {
-    storage.telecharger(donnees)
-    marquerExport()
-  }
-
-  const copierCode = async () => {
-    try {
-      await navigator.clipboard.writeText(exportation.code)
-      setCodeCopie(true)
-      marquerExport()
-      setTimeout(() => setCodeCopie(false), 2600)
-    } catch {
-      // Si le presse-papiers est refusé, on montre le code à recopier à la main.
-      setCodeCopie('manuel')
-    }
-  }
-
   return (
     <Page>
       <EnTete onRetour={() => aller('accueil')} titre="Parents" libelleRetour="Retour à l'accueil" />
-
-      {/* ───── Explications ───── */}
-      <SectionRepliable
-        titre="Comment fonctionne cet écran ?"
-        description="Un rappel de ce que fait chaque section ci-dessous."
-        ouverte={Boolean(sectionsOuvertes.explications)}
-        onBasculer={() => basculerSection('explications')}
-      >
-        <ul className="flex flex-col gap-2 text-[14px] font-extrabold leading-snug">
-          <li>
-            <span className="font-black">Prénom de l’enfant</span> — change le prénom utilisé partout
-            dans l’app.
-          </li>
-          <li>
-            <span className="font-black">Futurs tests</span> — liste les tests et devoirs annoncés ;
-            touche-en un pour voir les sujets qu’il couvre.
-          </li>
-          <li>
-            <span className="font-black">Progression</span> — montre le niveau réel de l’enfant par
-            sujet, invisible pour elle.
-          </li>
-          <li>
-            <span className="font-black">Menu Exercice</span> — un interrupteur par sujet pour le
-            retirer du menu Exercice de l’enfant.
-          </li>
-          <li>
-            <span className="font-black">Fiches d’exercices à imprimer</span> — choisis un sujet pour
-            télécharger ou imprimer une fiche papier.
-          </li>
-          <li>
-            <span className="font-black">Transférer ma partie</span> — exporte ou importe la
-            sauvegarde pour continuer sur un autre appareil.
-          </li>
-          <li>
-            <span className="font-black">Réinitialisation</span> — efface pièces, médailles et objets
-            pour repartir de zéro.
-          </li>
-        </ul>
-      </SectionRepliable>
 
       {/* ───── Prénom ───── */}
       <section className="carte flex flex-col gap-2 p-5">
@@ -170,7 +107,7 @@ export default function Parents() {
 
       {/* ───── Tableau de progression (pour le parent) ───── */}
       <SectionRepliable
-        titre="Progression"
+        titre="Progression de l’enfant"
         description="Le niveau réel par sujet ; l’enfant ne voit que ses étoiles, qui ne baissent jamais."
         ouverte={Boolean(sectionsOuvertes.progression)}
         onBasculer={() => basculerSection('progression')}
@@ -309,51 +246,6 @@ export default function Parents() {
         </div>
       </SectionRepliable>
 
-      {/* ───── Transférer ma partie ───── */}
-      <section className="carte flex flex-col gap-3 p-5">
-        <div className="flex flex-col gap-0.5">
-          <Legende>Transférer ma partie</Legende>
-          <span className="text-[12px] font-extrabold text-doux">
-            Pour continuer sur un autre appareil (PC, tablette, téléphone).
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="text-[16px] font-black">Exporter</div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="button" className="bouton-secondaire flex-1" onClick={telecharger}>
-              Télécharger le fichier
-            </button>
-            <button type="button" className="bouton-secondaire flex-1" onClick={copierCode}>
-              {codeCopie === true ? 'Code copié !' : 'Copier le code'}
-            </button>
-          </div>
-          <div className="text-[13px] font-extrabold text-doux">{exportation.nomFichier}</div>
-          {codeCopie === 'manuel' && (
-            <textarea
-              readOnly
-              value={exportation.code}
-              onFocus={(e) => e.target.select()}
-              className="h-24 w-full rounded-2xl bg-creme p-3 text-[12px] font-bold"
-              aria-label="Code de sauvegarde à copier"
-            />
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="text-[16px] font-black">Importer</div>
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setImportOuvert(true)}>
-            Charger un fichier ou coller un code
-          </button>
-        </div>
-
-        {donnees.dernierExport && (
-          <div className="text-[13px] font-extrabold text-doux">
-            Dernier export : {formaterDateIso(donnees.dernierExport)}
-          </div>
-        )}
-      </section>
-
       {/* ───── Réinitialisation ───── */}
       <section className="carte flex flex-col gap-3 p-5">
         <div className="flex flex-col gap-0.5">
@@ -367,11 +259,23 @@ export default function Parents() {
         </button>
       </section>
 
-      {/* ───── Modales ───── */}
-      <Modale ouverte={importOuvert} onFermer={() => setImportOuvert(false)} titre="Importer une partie">
-        <Import onTermine={() => setImportOuvert(false)} />
-      </Modale>
+      {/* ───── Contact ───── */}
+      <section className="carte flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-0.5">
+          <Legende>Une question, un problème ?</Legende>
+          <span className="text-[12px] font-extrabold text-doux">
+            Pour toute demande, problème ou modification de l’application, envoie un mail.
+          </span>
+        </div>
+        <a
+          href="mailto:andres.gomesiglesias@gmail.com"
+          className="bouton-secondaire w-full text-center"
+        >
+          Envoyer un mail
+        </a>
+      </section>
 
+      {/* ───── Modales ───── */}
       <Modale ouverte={confirmeReset} onFermer={() => setConfirmeReset(false)} titre="Effacer toute la partie ?">
         <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
           Les pièces, les médailles et les objets seront perdus. Pense à exporter la partie avant, si tu veux la garder.
@@ -426,9 +330,3 @@ function formaterDate(iso) {
   return `${j}.${m}.${a}`
 }
 
-function formaterDateIso(iso) {
-  const d = new Date(iso)
-  const jj = String(d.getDate()).padStart(2, '0')
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  return `${jj}.${mm}.${d.getFullYear()}`
-}

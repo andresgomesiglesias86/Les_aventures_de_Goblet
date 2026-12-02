@@ -386,13 +386,11 @@ export const useStore = create((set, get) => ({
     const nombreQuestions = estChateau ? LONGUEURS.questionsChateau + 1 : LONGUEURS.questionsParNiveau
     const indexBonus = estChateau ? LONGUEURS.questionsChateau : null
 
-    // Les compétences choisies à la création de l'aventure, croisées avec
-    // celles du monde. Si l'intersection est vide (le sujet coché ne couvre
-    // pas ce monde), on retombe sur tous les sujets choisis plutôt que de
-    // bloquer le niveau.
+    // Chaque monde pioche parmi tous les sujets choisis à la création de
+    // l'aventure (l'app est évolutive : rien ne doit rester cantonné à un
+    // seul monde). `monde.competences` ne sert plus qu'au thème/décor.
     const choisies = instance.competencesChoisies ?? monde.competences
-    const competencesNiveau = monde.competences.filter((c) => choisies.includes(c))
-    const competences = competencesNiveau.length > 0 ? competencesNiveau : choisies
+    const competences = melangerListe(choisies)
 
     // La difficulté de base monte régulièrement du niveau 1 au niveau 10, puis
     // le réglage choisi à la création (facile/normal/difficile) la décale.

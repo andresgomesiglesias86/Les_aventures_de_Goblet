@@ -2,11 +2,23 @@ import { describe, it, expect } from 'vitest'
 import { objets, CATEGORIES, disponibilite, objetParId, objetsDe } from './boutique.js'
 
 describe('catalogue', () => {
-  it('chaque objet a une catégorie connue et un prix positif', () => {
+  it('chaque objet a une catégorie connue et un prix valide', () => {
     const idsCategories = CATEGORIES.map((c) => c.id)
     for (const objet of objets) {
       expect(idsCategories).toContain(objet.categorie)
-      expect(objet.prix).toBeGreaterThan(0)
+      expect(objet.prix).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('au moins dix objets sont gratuits par défaut', () => {
+    const gratuits = objets.filter((o) => o.prix === 0)
+    expect(gratuits.length).toBeGreaterThanOrEqual(10)
+  })
+
+  it('les objets rares demandent peu de médailles d’or (seuil bas)', () => {
+    const rares = objets.filter((o) => o.rarete === 'rare')
+    for (const objet of rares) {
+      expect(objet.conditionOr).toBeLessThanOrEqual(5)
     }
   })
 

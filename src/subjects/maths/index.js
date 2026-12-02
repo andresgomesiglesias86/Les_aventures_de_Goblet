@@ -165,7 +165,7 @@ export const mondes = [
     couleur: '#BFE3A8',
     decor: 'campagne',
     difficulteBase: 1,
-    difficulteMax: 4,
+    difficulteMax: 2,
     titresNiveaux: [
       'Les premiers pas',
       'Nombre avant, nombre après',
@@ -188,7 +188,7 @@ export const mondes = [
     couleur: '#A9D893',
     decor: 'foret',
     difficulteBase: 1,
-    difficulteMax: 5,
+    difficulteMax: 3,
     titresNiveaux: [
       'Les paquets de dix',
       'Compter les barres',
@@ -210,8 +210,8 @@ export const mondes = [
     competences: ['comparaison'],
     couleur: '#CFE9FA',
     decor: 'ville',
-    difficulteBase: 1,
-    difficulteMax: 5,
+    difficulteBase: 2,
+    difficulteMax: 4,
     titresNiveaux: [
       'Plus grand ou plus petit',
       'Les signes < et >',
@@ -233,7 +233,7 @@ export const mondes = [
     competences: ['bonds-10', 'bonds-2', 'bonds-5'],
     couleur: '#9FD3E8',
     decor: 'plage',
-    difficulteBase: 1,
+    difficulteBase: 2,
     difficulteMax: 5,
     titresNiveaux: [
       'De dix en dix',
@@ -256,7 +256,7 @@ export const mondes = [
     competences: ['addition', 'soustraction'],
     couleur: '#DCCFF7',
     decor: 'montagne',
-    difficulteBase: 1,
+    difficulteBase: 3,
     difficulteMax: 5,
     titresNiveaux: [
       'Petites additions',

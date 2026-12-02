@@ -44,7 +44,7 @@ export const NOMS_MEDAILLES = {
 }
 
 export const LONGUEURS = {
-  questionsParNiveau: 6,
+  questionsParNiveau: 3,
   questionsChateau: 10,
   questionsExercice: 10,
   niveauxParMonde: 10,

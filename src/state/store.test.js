@@ -123,17 +123,17 @@ describe('boucle de jeu — aventure', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     expect(useStore.getState().ecran).toBe('question')
     expect(useStore.getState().question).toBeTruthy()
-    expect(useStore.getState().session.nombreQuestions).toBe(6)
+    expect(useStore.getState().session.nombreQuestions).toBe(3)
 
     jouerToutJuste()
 
     const { resultatSession, donnees } = useStore.getState()
     expect(useStore.getState().ecran).toBe('resultat')
     expect(resultatSession.medaille).toBe('or')
-    expect(resultatSession.score).toBe(1500)
-    // 6 questions × 5 pièces + bonus cumulés 10+20+40 = 100
-    expect(resultatSession.piecesTotales).toBe(100)
-    expect(donnees.pieces).toBe(100)
+    expect(resultatSession.score).toBe(600)
+    // 3 questions × 5 pièces + bonus cumulés 10+20+40 = 85
+    expect(resultatSession.piecesTotales).toBe(85)
+    expect(donnees.pieces).toBe(85)
     const resultats = instanceEssai().resultats
     expect(resultats[cleNiveau('campagne', 1)].medaille).toBe('or')
     expect(niveauDebloque(resultats, 'campagne', 2)).toBe(true)
@@ -144,14 +144,14 @@ describe('boucle de jeu — aventure', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const apresPremiere = useStore.getState().donnees.pieces
-    expect(apresPremiere).toBe(100)
+    expect(apresPremiere).toBe(85)
 
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const r = useStore.getState().resultatSession
-    expect(r.piecesTotales).toBe(30) // seulement les pièces de réponses
+    expect(r.piecesTotales).toBe(15) // seulement les pièces de réponses
     expect(r.nouvellesMedailles).toEqual([])
-    expect(useStore.getState().donnees.pieces).toBe(130)
+    expect(useStore.getState().donnees.pieces).toBe(100)
   })
 
   it('le château a 10 questions, plus une question bonus', () => {
@@ -181,7 +181,7 @@ describe('boucle de jeu — aventure', () => {
     jouerToutFaux()
     const resultat = instanceEssai().resultats[cleNiveau('campagne', 1)]
     expect(resultat.medaille).toBe('or') // conservée
-    expect(resultat.meilleurScore).toBe(1500) // conservé
+    expect(resultat.meilleurScore).toBe(600) // conservé
   })
 })
 
@@ -211,12 +211,24 @@ describe('jamais punitif', () => {
 })
 
 describe('difficulté adaptative', () => {
+  // Une aventure limitée à un seul sujet, pour isoler sa maîtrise : depuis
+  // que chaque monde pioche parmi tous les sujets choisis, une aventure
+  // complète mélangerait les compétences et fausserait ces compteurs.
+  beforeEach(() => {
+    useStore.setState((s) => ({
+      donnees: {
+        ...s.donnees,
+        aventures: [{ ...aventureEssai(), competencesChoisies: ['suite-numerique'] }],
+      },
+    }))
+  })
+
   it('monte le niveau de maîtrise après 3 bonnes réponses du 1er coup', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const fiche = useStore.getState().donnees.maitrise['suite-numerique']
     expect(fiche.niveau).toBeGreaterThan(1)
-    expect(fiche.reussiesPremierCoup).toBe(6)
+    expect(fiche.reussiesPremierCoup).toBe(3)
   })
 
   it('les étoiles montrées ne baissent jamais', () => {

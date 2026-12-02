@@ -162,11 +162,11 @@ describe('Aventure', () => {
 
     // Toucher le point ne lance rien : il met le niveau en avant dans la carte d'info.
     await u.click(screen.getByRole('button', { name: /^Niveau 1 :/ }))
-    expect(screen.queryByText(/Question 1 sur 6/)).toBeNull()
-    expect(screen.getByText(/Niveau 1 · 6 questions/)).toBeTruthy()
+    expect(screen.queryByText(/Question 1 sur 3/)).toBeNull()
+    expect(screen.getByText(/Niveau 1 · 3 questions/)).toBeTruthy()
 
     await u.click(screen.getByRole('button', { name: /Jouer/ }))
-    expect(screen.getByText(/Question 1 sur 6/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 3/)).toBeTruthy()
   })
 
   it('ne propose pas de jouer un niveau encore verrouillé', async () => {
@@ -175,7 +175,7 @@ describe('Aventure', () => {
     render(<App />)
     // Le niveau 5 est fermé tant que le 4 n'est pas réussi : il reste insensible.
     await u.click(screen.getByRole('button', { name: /^Niveau 5 :/ }))
-    expect(screen.getByText(/Niveau 1 · 6 questions/)).toBeTruthy()
+    expect(screen.getByText(/Niveau 1 · 3 questions/)).toBeTruthy()
   })
 })
 
@@ -192,7 +192,7 @@ describe('Question', () => {
     expect(useStore.getState().question.saisie).toBe('pave')
     render(<App />)
 
-    expect(screen.getByText(/Question 1 sur 6/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 3/)).toBeTruthy()
     expect(screen.getByLabelText('Multiplicateur 1')).toBeTruthy()
     expect(screen.getByLabelText(/Score/)).toBeTruthy()
     // Les 10 touches du pavé + Effacer + Valider
@@ -232,13 +232,13 @@ describe('Question', () => {
     // Le « Bravo » s'affiche, sans bouton à presser.
     expect(screen.getByText(/Bravo !/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull()
-    expect(screen.getByText(/Question 1 sur 6/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 3/)).toBeTruthy()
 
     // Après le délai, la question suivante arrive sans intervention.
     await act(async () => {
       vi.advanceTimersByTime(1500)
     })
-    expect(screen.getByText(/Question 2 sur 6/)).toBeTruthy()
+    expect(screen.getByText(/Question 2 sur 3/)).toBeTruthy()
     expect(screen.queryByText(/Bravo !/)).toBeNull()
   })
 
@@ -380,7 +380,7 @@ describe('Résultat', () => {
     render(<App />)
     expect(screen.getByText('Parfait !')).toBeTruthy()
     expect(screen.getByText('Or')).toBeTruthy()
-    expect(screen.getByText('+100')).toBeTruthy()
+    expect(screen.getByText('+85')).toBeTruthy()
     // Le détail des gains est ligne par ligne, avec le total en bas.
     expect(screen.getByText('Bonnes réponses')).toBeTruthy()
     expect(screen.getByText('Première médaille or')).toBeTruthy()
@@ -648,38 +648,6 @@ describe('Parents', () => {
     await u.click(screen.getByRole('button', { name: 'Effacer toute la partie' }))
     await u.click(screen.getByRole('button', { name: 'Oui, tout effacer' }))
     expect(useStore.getState().donnees.pieces).toBe(0)
-  })
-
-  it('l’import montre la comparaison avant d’écraser', async () => {
-    const u = userEvent.setup()
-    useStore.getState().modifier((d) => ({ ...d, pieces: 245 }))
-    useStore.setState({ ecran: 'parents' })
-    render(<App />)
-
-    // Une sauvegarde venue d'ailleurs, plus riche et plus récente.
-    const autre = {
-      ...useStore.getState().donnees,
-      pieces: 310,
-      updatedAt: new Date(Date.now() + 86400000).toISOString(),
-    }
-
-    await u.click(screen.getByRole('button', { name: /Charger un fichier ou coller un code/ }))
-    // `type` interprète les accolades comme des touches : on colle la valeur telle quelle.
-    const zone = screen.getByLabelText('Code de sauvegarde')
-    fireEvent.change(zone, { target: { value: JSON.stringify(autre) } })
-    await u.click(screen.getByRole('button', { name: 'Continuer' }))
-
-    // L'écran de comparaison
-    expect(screen.getByText('Sur cet appareil')).toBeTruthy()
-    expect(screen.getByText('Sauvegarde importée')).toBeTruthy()
-    expect(screen.getByText('245')).toBeTruthy()
-    expect(screen.getByText('310')).toBeTruthy()
-    expect(screen.getByText(/la plus récente/)).toBeTruthy()
-
-    // Rien n'est écrasé avant confirmation
-    expect(useStore.getState().donnees.pieces).toBe(245)
-    await u.click(screen.getByRole('button', { name: 'Oui, importer' }))
-    expect(useStore.getState().donnees.pieces).toBe(310)
   })
 
   it('ouvre les fiches d’un sujet, avec les boutons PDF et impression', async () => {
