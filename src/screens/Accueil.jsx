@@ -71,7 +71,7 @@ export default function Accueil() {
         </div>
 
         <Bulle className="absolute left-[40%] top-6 max-w-[55%]">
-          Salut {donnees.profil.prenom}&nbsp;! On joue&nbsp;?
+          Salut {donnees.profil.prenom}, je m’appelle Goblet&nbsp;! On joue ensemble&nbsp;?
         </Bulle>
       </div>
 
