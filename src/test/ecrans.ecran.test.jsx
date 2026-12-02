@@ -131,7 +131,7 @@ describe('navigation', () => {
   it('ouvre les parents', async () => {
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Parent' }))
+    await u.click(screen.getByRole('button', { name: 'Parents' }))
     expect(screen.getByText('Prénom de l’enfant')).toBeTruthy()
     expect(screen.getByText('Futurs tests')).toBeTruthy()
   })

@@ -29,7 +29,7 @@ export default function Accueil() {
           style={{ boxShadow: '0 4px 0 rgba(58, 46, 57, 0.08)' }}
         >
           <Parent />
-          Parent
+          Parents
         </button>
       </header>
 
