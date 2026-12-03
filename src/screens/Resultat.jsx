@@ -3,7 +3,7 @@ import { useStore, MATIERES, cleNiveau } from '../state/store.js'
 import { MEDAILLES, NOMS_MEDAILLES, LONGUEURS, PIECES } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, JaugeScore, Confettis, Etoiles } from '../components/Ui.jsx'
-import { Medaille, Piece } from '../components/Icones.jsx'
+import { Medaille, Piece, Coeur } from '../components/Icones.jsx'
 
 export default function Resultat() {
   const resultat = useStore((e) => e.resultatSession)
@@ -16,8 +16,10 @@ export default function Resultat() {
 
   const { medaille, score, scoreMax, ratio, piecesTotales, contexte, mode, parCompetence, premierCoup, total } =
     resultat
-  const reussi = Boolean(medaille) || mode === 'exercice'
+  const sansMedaille = mode === 'exercice' || mode === 'exercice-journalier'
+  const reussi = Boolean(medaille) || sansMedaille
   const aventureTerminee = Boolean(resultat.aventureTerminee)
+  const coeurGagne = Boolean(resultat.coeurGagne)
 
   // Le château fini ouvre le monde suivant ; sinon on revient à la carte.
   // Si c'était le château du dernier monde, il n'y a plus de niveau suivant :
@@ -29,15 +31,19 @@ export default function Resultat() {
 
   const titre = aventureTerminee
     ? 'Tous les royaumes sont libres !'
-    : !reussi
-      ? 'Presque !'
-      : medaille === 'or'
-        ? 'Parfait !'
-        : medaille === 'argent'
-          ? 'Très bien !'
-          : medaille === 'bronze'
-            ? 'Bravo !'
-            : 'Bien joué !'
+    : mode === 'exercice-journalier'
+      ? coeurGagne
+        ? 'Un cœur de plus !'
+        : 'Presque !'
+      : !reussi
+        ? 'Presque !'
+        : medaille === 'or'
+          ? 'Parfait !'
+          : medaille === 'argent'
+            ? 'Très bien !'
+            : medaille === 'bronze'
+              ? 'Bravo !'
+              : 'Bien joué !'
 
   return (
     <Page>
@@ -52,7 +58,9 @@ export default function Resultat() {
                 : `${contexte.nomMonde} · Niveau ${contexte.numeroNiveau}`
               : mode === 'exercice'
                 ? 'Exercice'
-                : contexte.titre}
+                : mode === 'exercice-journalier'
+                  ? 'Exercice journalier'
+                  : contexte.titre}
           </div>
           <h1 className="text-[34px] font-black leading-tight">{titre}</h1>
           {aventureTerminee && (
@@ -75,7 +83,7 @@ export default function Resultat() {
               <div className="mt-1 text-[17px] font-black">{NOMS_MEDAILLES[medaille]}</div>
             </motion.div>
           ) : (
-            mode !== 'exercice' && (
+            !sansMedaille && (
               <div className="text-center">
                 <Medaille type="bronze" taille={88} />
                 <div className="mt-1 text-[15px] font-extrabold text-doux">Pas encore de médaille</div>
@@ -86,7 +94,7 @@ export default function Resultat() {
         </div>
 
         {/* La jauge se remplit */}
-        {mode !== 'exercice' && (
+        {!sansMedaille && (
           <div className="carte flex flex-col gap-2.5 p-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[26px] font-black leading-none">
@@ -140,6 +148,14 @@ export default function Resultat() {
               <Piece taille={26} />+{piecesTotales}
             </span>
           </div>
+          {coeurGagne && (
+            <div className="mt-3 flex items-center justify-between border-t-2 border-sable pt-3">
+              <span className="text-[19px] font-black">Cœur gagné</span>
+              <span className="flex items-center gap-2 text-[22px] font-black text-corail-fonce">
+                <Coeur taille={26} />+1
+              </span>
+            </div>
+          )}
         </motion.div>
 
         {/* Bilan par compétence : en test blanc, c'est le point important */}
@@ -180,32 +196,40 @@ export default function Resultat() {
             </button>
           )}
 
-          {/* Rejouer et Continuer côte à côte, comme dans la maquette */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              className="bouton bouton-secondaire w-full"
-              onClick={() => {
-                if (estAventure) jouerNiveau(contexte.idMonde, contexte.numeroNiveau)
-                else if (mode === 'exercice') useStore.getState().demarrerExercice(null)
-                else useStore.getState().demarrerDevoir(contexte.idDevoir, mode)
-              }}
-            >
-              Rejouer
+          {/* L'exercice journalier est à usage unique par jour : pas de « Rejouer »,
+              juste le retour à l'accueil. */}
+          {mode === 'exercice-journalier' ? (
+            <button type="button" className="bouton-principal w-full" onClick={() => aller('accueil')}>
+              Continuer
             </button>
+          ) : (
+            /* Rejouer et Continuer côte à côte, comme dans la maquette */
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                className="bouton bouton-secondaire w-full"
+                onClick={() => {
+                  if (estAventure) jouerNiveau(contexte.idMonde, contexte.numeroNiveau)
+                  else if (mode === 'exercice') useStore.getState().demarrerExercice(null)
+                  else useStore.getState().demarrerDevoir(contexte.idDevoir, mode)
+                }}
+              >
+                Rejouer
+              </button>
 
-            <button
-              type="button"
-              className={`bouton w-full ${peutContinuer ? 'bouton-secondaire' : 'bouton-principal'}`}
-              onClick={() =>
-                aller(
-                  aventureTerminee ? 'aventures' : estAventure ? 'aventure' : mode === 'exercice' ? 'accueil' : 'devoir',
-                )
-              }
-            >
-              {aventureTerminee ? 'Mes aventures' : 'Continuer'}
-            </button>
-          </div>
+              <button
+                type="button"
+                className={`bouton w-full ${peutContinuer ? 'bouton-secondaire' : 'bouton-principal'}`}
+                onClick={() =>
+                  aller(
+                    aventureTerminee ? 'aventures' : estAventure ? 'aventure' : mode === 'exercice' ? 'accueil' : 'devoir',
+                  )
+                }
+              >
+                {aventureTerminee ? 'Mes aventures' : 'Continuer'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </Page>

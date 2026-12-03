@@ -6,6 +6,7 @@
 
 import { supabase } from './supabase.js'
 import { compterMedaillesTotal } from '../state/store.js'
+import { niveauPourXp } from '../config/economie.js'
 
 const CLASSE_ID = 'classe-unique'
 
@@ -43,6 +44,8 @@ export async function synchroniserPersonnage(donnees) {
       equipes: donnees.objets.equipes,
       pieces: donnees.pieces,
       nombre_medailles: compterMedaillesTotal(donnees),
+      xp: donnees.xp ?? 0,
+      niveau: niveauPourXp(donnees.xp ?? 0),
       progression: extraireProgression(donnees),
       updated_at: new Date().toISOString(),
     })
@@ -73,7 +76,7 @@ export async function monPersonnage(deviceId) {
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('pieces, coeurs_recus, nombre_medailles, prenom, nom, sexe, equipes, progression')
+      .select('pieces, coeurs_recus, nombre_medailles, xp, prenom, nom, sexe, equipes, progression')
       .eq('device_id', deviceId)
       .maybeSingle()
 
@@ -85,6 +88,7 @@ export async function monPersonnage(deviceId) {
       pieces: data.pieces ?? 0,
       coeursRecus: data.coeurs_recus ?? 0,
       medailles: data.nombre_medailles ?? 0,
+      xp: data.xp ?? 0,
       prenom: data.prenom,
       nom: data.nom ?? 'Goblet',
       sexe: data.sexe ?? 'fille',
@@ -99,14 +103,14 @@ export async function monPersonnage(deviceId) {
 
 /**
  * Récupère les personnages de la classe, le sien compris.
- * @returns {Promise<{ ok: true, personnages: Array<{deviceId, prenom, equipes, pieces, medailles, coeursRecus}> } | { ok: false }>}
+ * @returns {Promise<{ ok: true, personnages: Array<{deviceId, prenom, equipes, pieces, medailles, coeursRecus, xp, niveau}> } | { ok: false }>}
  */
 export async function chargerCamarades() {
   if (!supabase) return { ok: false }
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, coeurs_recus')
+      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, coeurs_recus, xp')
       .eq('classe_id', CLASSE_ID)
       .order('prenom', { ascending: true })
 
@@ -125,6 +129,8 @@ export async function chargerCamarades() {
           pieces: ligne.pieces ?? 0,
           medailles: ligne.nombre_medailles ?? 0,
           coeursRecus: ligne.coeurs_recus ?? 0,
+          xp: ligne.xp ?? 0,
+          niveau: niveauPourXp(ligne.xp ?? 0),
         })),
     }
   } catch (erreur) {

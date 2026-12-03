@@ -69,6 +69,11 @@ export const useStore = create((set, get) => ({
         pieces: resultat.pieces,
         coeursRecus: resultat.coeursRecus,
         medaillesTotal: resultat.medailles,
+        // L'XP ne baisse jamais : si cet appareil a progressé hors ligne
+        // depuis la dernière synchronisation, son XP locale peut dépasser
+        // celle de Supabase (voir même logique pour `aventures`/`maitrise`
+        // dans `fusionnerProgression`, juste plus simple ici — un seul nombre).
+        xp: Math.max(d.xp ?? 0, resultat.xp ?? 0),
         profil: { ...d.profil, prenom: resultat.prenom, nom: resultat.nom },
         reglages: { ...d.reglages, sexe: resultat.sexe },
         objets: { ...d.objets, equipes: resultat.equipes },
@@ -92,12 +97,13 @@ export const useStore = create((set, get) => ({
     const sexeChange = enregistrees.reglages.sexe !== actuelles.reglages.sexe
     const piecesChangees = enregistrees.pieces !== actuelles.pieces
     const medaillesChangees = compterMedailles(enregistrees) !== compterMedailles(actuelles)
+    const xpChangee = enregistrees.xp !== actuelles.xp
     const progressionChangee =
       enregistrees.aventures !== actuelles.aventures ||
       enregistrees.maitrise !== actuelles.maitrise ||
       enregistrees.erreurs !== actuelles.erreurs ||
       enregistrees.testsBlancsTermines !== actuelles.testsBlancsTermines
-    if (prenomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees || progressionChangee) {
+    if (prenomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees || xpChangee || progressionChangee) {
       synchroniserPersonnage(enregistrees)
     }
 
@@ -237,6 +243,10 @@ export const useStore = create((set, get) => ({
         ...d,
         maitrise: { ...d.maitrise, [question.competence]: nouvelleFiche },
         erreurs,
+        // L'XP globale (niveau affiché à la joueuse et dans la galerie de
+        // classe) cumule les mêmes points que la compétence : pas de second
+        // barème à équilibrer séparément (voir `config/economie.js`).
+        xp: (d.xp ?? 0) + resultat.points,
       }
     })
 
@@ -290,6 +300,7 @@ export const useStore = create((set, get) => ({
     let bonusTestBlanc = 0
     let aventureTerminee = false
     let bonusAventureTerminee = 0
+    let coeurGagne = false
 
     get().modifier((d) => {
       const suivant = { ...d }
@@ -379,6 +390,18 @@ export const useStore = create((set, get) => ({
         }
       }
 
+      // Exercice journalier : réussir les 5 questions sans en rater une
+      // rapporte un cœur, une seule fois par jour (voir `dateDuJour`).
+      if (session.mode === 'exercice-journalier') {
+        const date = dateDuJour()
+        const reussi = b.bonnesReponses === b.total && b.total > 0
+        if (reussi && exerciceJournalierDisponible(d, date)) {
+          coeurGagne = true
+          suivant.coeursRecus = d.coeursRecus + 1
+          suivant.exerciceJournalierFaitLe = date
+        }
+      }
+
       suivant.pieces = d.pieces + piecesGagnees
       return suivant
     })
@@ -394,6 +417,7 @@ export const useStore = create((set, get) => ({
         bonusTestBlanc,
         aventureTerminee,
         bonusAventureTerminee,
+        coeurGagne,
         mode: session.mode,
         contexte: session.contexte,
       },
@@ -537,6 +561,28 @@ export const useStore = create((set, get) => ({
       // laisser suivre la maîtrise : c'est la joueuse qui décide ici.
       difficulteBase: niveau ? difficultePourNiveau(niveau) : undefined,
       contexte: { titre: 'Exercice', niveau },
+    })
+  },
+
+  // ───────────────────────── Exercice journalier ─────────────────────────
+
+  /**
+   * Démarre l'exercice journalier de l'accueil : 5 questions sur le sujet du
+   * jour (tiré automatiquement, voir `sujetExerciceJournalier`). Réussir les
+   * 5 sans en rater une rapporte un cœur, une seule fois par jour (voir
+   * `terminerSession`).
+   */
+  demarrerExerciceJournalier() {
+    const { donnees, matiereActive } = get()
+    const matiere = MATIERES[matiereActive]
+    const competence = sujetExerciceJournalier(donnees, matiere)
+    if (!competence) return
+
+    get().demarrerSession({
+      mode: 'exercice-journalier',
+      competences: [competence.id],
+      nombreQuestions: LONGUEURS.questionsExerciceJournalier,
+      contexte: { titre: 'Exercice journalier' },
     })
   },
 
@@ -983,6 +1029,32 @@ export function competencesAuProgramme(donnees, matiere) {
   // Le parent peut ensuite retirer certains sujets du menu Exercice (écran Parents).
   const masques = donnees.reglages.sujetsExerciceMasques ?? []
   return auProgramme.filter((c) => !masques.includes(c.id))
+}
+
+/** Date du jour au format AAAA-MM-JJ (fuseau local), clé de l'exercice journalier. */
+export function dateDuJour() {
+  const maintenant = new Date()
+  const mois = String(maintenant.getMonth() + 1).padStart(2, '0')
+  const jour = String(maintenant.getDate()).padStart(2, '0')
+  return `${maintenant.getFullYear()}-${mois}-${jour}`
+}
+
+/**
+ * Le sujet proposé aujourd'hui pour l'exercice journalier : tiré parmi les
+ * compétences au programme, mais toujours le même sujet pour toute une
+ * journée (la date du jour sert de graine), sans intervention du parent.
+ */
+export function sujetExerciceJournalier(donnees, matiere, date = dateDuJour()) {
+  const competences = competencesAuProgramme(donnees, matiere)
+  if (competences.length === 0) return null
+  let graine = 0
+  for (let i = 0; i < date.length; i += 1) graine = (graine * 31 + date.charCodeAt(i)) % 1000003
+  return competences[graine % competences.length]
+}
+
+/** `true` si le cœur du jour n'a pas encore été gagné aujourd'hui. */
+export function exerciceJournalierDisponible(donnees, date = dateDuJour()) {
+  return donnees.exerciceJournalierFaitLe !== date
 }
 
 /** Étiquette d'erreur pour le tableau du parent. */

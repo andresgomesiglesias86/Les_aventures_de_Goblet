@@ -51,6 +51,11 @@ alter table personnages drop constraint if exists personnages_sexe_check;
 alter table personnages add constraint personnages_sexe_check check (sexe in ('fille', 'garcon'));
 alter table personnages add column if not exists nom text not null default 'Goblet';
 alter table personnages add column if not exists progression jsonb not null default '{}'::jsonb;
+-- Expérience cumulée et niveau global (voir `config/economie.js`) : `niveau`
+-- est dérivé de `xp` côté client à chaque synchronisation, stocké à part pour
+-- rester lisible directement dans la table sans recalcul.
+alter table personnages add column if not exists xp integer not null default 0;
+alter table personnages add column if not exists niveau integer not null default 1;
 drop function if exists incrementer_coeurs_recus(text);
 
 create index if not exists personnages_classe_id_idx on personnages (classe_id);

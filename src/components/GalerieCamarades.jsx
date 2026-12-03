@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import Goblet from './Goblet.jsx'
-import { Piece, Coeur, MedaillePetite } from './Icones.jsx'
+import { Piece, Coeur, Etoile } from './Icones.jsx'
 import { Modale } from './Ui.jsx'
 import { chargerCamarades } from '../services/classe.js'
 import { useStore, PRIX_COEUR, PRIX_DON_PIECES } from '../state/store.js'
@@ -160,12 +160,12 @@ function usePromenadeCamarades(nombre, solHaut, solBas) {
   return positions
 }
 
-/** Petit badge compact : une icône et un nombre, pour au-dessus de la tête. */
-function MiniBadge({ icone, valeur }) {
+/** Petit badge compact affichant le niveau, pour au-dessus de la tête. */
+function BadgeNiveau({ niveau }) {
   return (
-    <span className="flex items-center gap-[1px] rounded-full bg-white/85 px-1 py-px text-[9px] font-black leading-none">
-      {icone}
-      {valeur}
+    <span className="flex items-center gap-[2px] rounded-full bg-white/85 px-1.5 py-px text-[9px] font-black leading-none">
+      <Etoile taille={9} />
+      Nv. {niveau}
     </span>
   )
 }
@@ -315,11 +315,9 @@ export default function GalerieCamarades() {
                 aria-label={soiMeme ? camarade.prenom : `Envoyer un cadeau à ${camarade.prenom}`}
                 className="flex flex-col items-center gap-0"
               >
-                {/* Badges médaille / cœurs / pièces, collés juste au-dessus de la tête */}
+                {/* Niveau, collé juste au-dessus de la tête */}
                 <div className="z-10 -mb-2 flex gap-[3px]">
-                  <MiniBadge icone={<MedaillePetite taille={8} />} valeur={camarade.medailles} />
-                  <MiniBadge icone={<Coeur taille={7} />} valeur={camarade.coeursRecus} />
-                  <MiniBadge icone={<Piece taille={7} />} valeur={camarade.pieces} />
+                  <BadgeNiveau niveau={camarade.niveau} />
                 </div>
 
                 <div className="relative">

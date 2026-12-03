@@ -4,7 +4,7 @@
 -- Supabase, après avoir appliqué `schema.sql`. Sans effet si rejoué
 -- (upsert sur device_id).
 
-insert into personnages (device_id, classe_id, prenom, equipes, pieces, nombre_medailles, coeurs_recus, pieces_recues)
+insert into personnages (device_id, classe_id, prenom, equipes, pieces, nombre_medailles, coeurs_recus, pieces_recues, xp, niveau)
 values
   (
     'demo-emma',
@@ -14,6 +14,8 @@ values
     120,
     6,
     2,
+    5,
+    950,
     5
   ),
   (
@@ -24,7 +26,9 @@ values
     75,
     3,
     0,
-    0
+    0,
+    320,
+    3
   ),
   (
     'demo-zoe',
@@ -34,7 +38,9 @@ values
     200,
     9,
     4,
-    10
+    10,
+    1800,
+    6
   ),
   (
     'demo-toi',
@@ -44,7 +50,9 @@ values
     50,
     1,
     1,
-    5
+    5,
+    80,
+    1
   )
 on conflict (device_id) do update set
   prenom = excluded.prenom,
@@ -53,4 +61,6 @@ on conflict (device_id) do update set
   nombre_medailles = excluded.nombre_medailles,
   coeurs_recus = excluded.coeurs_recus,
   pieces_recues = excluded.pieces_recues,
+  xp = excluded.xp,
+  niveau = excluded.niveau,
   updated_at = now();

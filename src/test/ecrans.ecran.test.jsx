@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
-import { useStore } from '../state/store.js'
+import { useStore, dateDuJour } from '../state/store.js'
 import { scoreMaximum } from '../config/economie.js'
 
 // Évite tout appel réseau vers Supabase pendant les tests d'écrans.
@@ -41,6 +41,8 @@ function remettreAZero(extra = {}) {
     donnees: {
       ...useStore.getState().donnees,
       pieces: 0,
+      coeursRecus: 0,
+      exerciceJournalierFaitLe: null,
       resultats: {},
       maitrise: {},
       erreurs: {},
@@ -93,14 +95,14 @@ describe('Accueil', () => {
     expect(screen.getByRole('button', { name: /Aventure/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Exercice' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Devoir/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Classe/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Classe' })).toBeTruthy()
     expect(screen.getByLabelText('0 pièces')).toBeTruthy()
   })
 
   it('la tuile Classe ouvre la classe', async () => {
     const u = userEvent.setup()
     render(<App />)
-    const tuile = screen.getByRole('button', { name: /Classe/ })
+    const tuile = screen.getByRole('button', { name: 'Classe' })
     expect(tuile.hasAttribute('disabled')).toBe(false)
     await u.click(tuile)
     expect(screen.getByText('Ma classe')).toBeTruthy()
@@ -119,6 +121,28 @@ describe('Accueil', () => {
     // Les devoirs d'exemple sont en décembre 2026 : un badge J-… doit apparaître.
     const tuile = screen.getByRole('button', { name: /Devoir/ })
     expect(/J-\d+|aujourd/.test(tuile.textContent)).toBe(true)
+  })
+
+  it('l’exercice journalier démarre une session de 5 questions sur un seul sujet', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+    const tuile = screen.getByRole('button', { name: 'Commencer l’exercice journalier' })
+    expect(tuile.hasAttribute('disabled')).toBe(false)
+
+    await u.click(tuile)
+
+    expect(useStore.getState().session.mode).toBe('exercice-journalier')
+    expect(useStore.getState().session.nombreQuestions).toBe(5)
+    expect(useStore.getState().session.contexte.competences).toHaveLength(1)
+  })
+
+  it('se désactive et affiche « Déjà fait aujourd’hui » une fois le cœur gagné', () => {
+    useStore.setState((s) => ({ donnees: { ...s.donnees, exerciceJournalierFaitLe: dateDuJour() } }))
+    render(<App />)
+
+    const tuile = screen.getByRole('button', { name: /Exercice journalier/ })
+    expect(tuile.hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText('Déjà fait aujourd’hui')).toBeTruthy()
   })
 })
 
@@ -408,6 +432,26 @@ describe('Résultat', () => {
     expect(screen.getByRole('button', { name: 'Rejouer' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continuer' })).toBeTruthy()
   })
+
+  it('l’exercice journalier réussi affiche le cœur gagné et un seul bouton Continuer', () => {
+    useStore.getState().demarrerExerciceJournalier()
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
+      const q = useStore.getState().question
+      if (!q) break
+      useStore.getState().repondre(q.reponse)
+      useStore.getState().continuer()
+      garde += 1
+    }
+
+    render(<App />)
+    expect(screen.getByText('Un cœur de plus !')).toBeTruthy()
+    expect(screen.getByText('Cœur gagné')).toBeTruthy()
+    expect(screen.getByText('+1')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Rejouer' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeTruthy()
+    expect(useStore.getState().donnees.coeursRecus).toBe(1)
+  })
 })
 
 describe('Devoir', () => {
@@ -592,7 +636,7 @@ describe('Parents', () => {
     useStore.setState({ ecran: 'parents' })
     render(<App />)
 
-    await u.click(screen.getByRole('button', { name: /^Menu Exercice/ }))
+    await u.click(screen.getByRole('button', { name: /^Configuration des sujets/ }))
     const interrupteur = screen.getByRole('switch', { name: /Afficher Additions dans le menu Exercice/ })
     expect(interrupteur.getAttribute('aria-checked')).toBe('true')
 
@@ -619,7 +663,7 @@ describe('Parents', () => {
     await u.type(champNom, 'dupont')
     await u.clear(champPrenom)
     await u.type(champPrenom, 'LINA')
-    await u.click(screen.getByRole('button', { name: 'Changer de personnage' }))
+    await u.click(screen.getByRole('button', { name: 'Changer ou créer un personnage' }))
 
     // Aucun camarade ne porte ce nom : une confirmation est demandée avant de créer
     // un nouveau personnage, plutôt que de renommer silencieusement l'existant.
@@ -646,7 +690,7 @@ describe('Parents', () => {
     await u.type(champNom, 'Inconnu')
     await u.clear(champPrenom)
     await u.type(champPrenom, 'Personne')
-    await u.click(screen.getByRole('button', { name: 'Changer de personnage' }))
+    await u.click(screen.getByRole('button', { name: 'Changer ou créer un personnage' }))
 
     await u.click(await screen.findByRole('button', { name: 'Annuler' }))
 
@@ -677,7 +721,7 @@ describe('Parents', () => {
 
     // Un seul bouton effectue toute l'opération : recherche puis changement,
     // sans étape intermédiaire ni fenêtre de confirmation.
-    await u.click(screen.getByRole('button', { name: 'Changer de personnage' }))
+    await u.click(screen.getByRole('button', { name: 'Changer ou créer un personnage' }))
 
     await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('léa'))
     expect(useStore.getState().donnees.profil.nom).toBe('martin')
@@ -694,28 +738,20 @@ describe('Parents', () => {
     expect(notif.textContent).toMatch(/léa/)
   })
 
-  it('affiche le tableau de progression avec le niveau réel', async () => {
+  it('affiche l’analyse de l’élève avec les erreurs groupées par sujet', async () => {
     const u = userEvent.setup()
     useStore.getState().modifier((d) => ({
       ...d,
-      maitrise: {
-        'suite-numerique': {
-          niveau: 2,
-          meilleurNiveau: 4,
-          bonnesDAffilee: 0,
-          erreursDAffilee: 0,
-          repondues: 10,
-          reussies: 7,
-          reussiesPremierCoup: 6,
-        },
+      erreurs: {
+        'suite-numerique': { 'Se trompe de 10': 4, 'Se trompe de 1': 1 },
       },
     }))
     useStore.setState({ ecran: 'parents' })
     render(<App />)
 
-    await u.click(screen.getByRole('button', { name: /^Progression/ }))
-    expect(screen.getByText('70 %')).toBeTruthy()
-    expect(screen.getByText(/max 4/)).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: /^Analyse/ }))
+    expect(screen.getByText(/Se trompe de 10/)).toBeTruthy()
+    expect(screen.getByText(/4 fois/)).toBeTruthy()
   })
 
   it('liste les tests, et affiche les sujets d’un test quand on clique dessus', async () => {

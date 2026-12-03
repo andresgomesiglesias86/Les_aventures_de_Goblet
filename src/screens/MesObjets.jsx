@@ -5,6 +5,7 @@ import { CATEGORIES, objets as catalogue, objetsDeEmplacement, disponibilite, NO
 import { prixAffiche } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
+import SceneClasse from '../components/SceneClasse.jsx'
 import FondEcran from '../components/FondEcran.jsx'
 import { Page, EnTete, CompteurPieces, CompteurMedailles } from '../components/Ui.jsx'
 import { Piece, Coeur, Cadenas, MedaillePetite } from '../components/Icones.jsx'
@@ -34,18 +35,26 @@ export default function MesObjets() {
 
   // La classe peut demander à ouvrir directement un emplacement précis
   // (ex. toucher le « + » du bureau n'y propose que ce qui va sur un bureau,
-  // le reste du catalogue reste visible mais grisé).
+  // le reste du catalogue reste visible mais grisé), et toujours un contexte :
+  // toucher Goblet ne montre que ce qui s'équipe sur lui, toucher un meuble ou
+  // un décor ne montre que le mobilier/décorations de la chambre. Capturés dans
+  // un state au montage (pas relus en continu depuis le store) pour survivre au
+  // reset qui suit juste en dessous.
   const emplacementBoutique = useStore((e) => e.emplacementBoutique)
-  const categorieInitiale = CATEGORIES.find((c) =>
-    objetsDeEmplacement(emplacementBoutique).some((o) => o.categorie === c.id),
-  )?.id
+  const filtreBoutique = useStore((e) => e.filtreBoutique) // 'goblet' | 'classe'
+  const [categoriesVisibles] = useState(() =>
+    CATEGORIES.filter((c) => (filtreBoutique === 'classe' ? c.cible === 'classe' : c.cible !== 'classe')),
+  )
+  const [categorieInitiale] = useState(() =>
+    categoriesVisibles.find((c) => objetsDeEmplacement(emplacementBoutique).some((o) => o.categorie === c.id))?.id,
+  )
 
-  const [categorie, setCategorie] = useState(categorieInitiale ?? CATEGORIES[0].id)
+  const [categorie, setCategorie] = useState(categorieInitiale ?? categoriesVisibles[0].id)
 
-  // Une fois lue, cette préférence ne doit plus influencer les prochaines
+  // Une fois lues, ces préférences ne doivent plus influencer les prochaines
   // ouvertures de l'écran (ex. depuis la tuile Accueil, qui n'en passe pas).
   useEffect(() => {
-    if (emplacementBoutique) aller('objets', { emplacementBoutique: null })
+    if (emplacementBoutique || filtreBoutique) aller('objets', { emplacementBoutique: null, filtreBoutique: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -65,8 +74,11 @@ export default function MesObjets() {
   const cibleCategorie = CATEGORIES.find((c) => c.id === categorie)?.cible
   const cibleGoblet = cibleCategorie === 'goblet'
   const cibleBanniere = cibleCategorie === 'banniere'
+  const cibleClasse = cibleCategorie === 'classe'
 
-  // L'aperçu : les objets équipés, plus celui qu'on regarde.
+  // L'aperçu : les objets équipés, plus celui qu'on regarde — pour Goblet comme
+  // pour le mobilier/décorations de la classe, histoire de voir tout de suite
+  // l'effet avant d'acheter ou d'équiper.
   const equipesApercu = apercu ? { ...equipes, [apercu.emplacement]: apercu.id } : equipes
 
   // État de l'objet mis en avant : c'est lui que le bouton du bas achète ou équipe.
@@ -133,6 +145,10 @@ export default function MesObjets() {
                 </div>
               )}
             </div>
+          ) : cibleClasse ? (
+            <div className="w-full max-w-[400px] pt-5">
+              <SceneClasse equipes={equipesApercu} sexe={donnees.reglages.sexe} interactive={false} />
+            </div>
           ) : (
             <div className="flex h-[170px] items-center justify-center">
               {apercu ? (
@@ -142,14 +158,14 @@ export default function MesObjets() {
               )}
             </div>
           )}
-          {apercu && !cibleBanniere && (
+          {apercu && !cibleBanniere && !cibleClasse && (
             <div className="max-w-[40%]">
               <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
               <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
             </div>
           )}
         </div>
-        {apercu && cibleBanniere && (
+        {apercu && (cibleBanniere || cibleClasse) && (
           <div className="-mt-1 text-center">
             <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
             <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
@@ -172,9 +188,9 @@ export default function MesObjets() {
           )}
         </AnimatePresence>
 
-        {/* Onglets de catégorie */}
+        {/* Onglets de catégorie : seulement celles du contexte (personnage ou chambre) */}
         <div className="flex flex-wrap gap-2 pb-1">
-          {CATEGORIES.map((c) => {
+          {categoriesVisibles.map((c) => {
             const active = c.id === categorie
             return (
               <button

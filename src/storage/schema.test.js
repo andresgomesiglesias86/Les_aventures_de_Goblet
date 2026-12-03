@@ -398,3 +398,16 @@ describe('migration v6 → v7 : cinématique d’intro par monde', () => {
     expect(instance.cinematiquesVues).toEqual([])
   })
 })
+
+describe('migration v9 → v10 : exercice journalier', () => {
+  it('ajoute `exerciceJournalierFaitLe` à null sur une sauvegarde sans ce champ', () => {
+    const apres = migrer({ version: 9, profil: { prenom: 'Zoé' } })
+    expect(apres.version).toBe(VERSION)
+    expect(apres.exerciceJournalierFaitLe).toBeNull()
+  })
+
+  it('garde la date déjà enregistrée', () => {
+    const apres = migrer({ version: 9, exerciceJournalierFaitLe: '2026-12-03' })
+    expect(apres.exerciceJournalierFaitLe).toBe('2026-12-03')
+  })
+})

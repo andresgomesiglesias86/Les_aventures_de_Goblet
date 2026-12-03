@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 9
+export const VERSION = 11
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -107,11 +107,21 @@ export function sauvegardeInitiale() {
     coeursRecus: 0,
     coeursVusIds: [],
 
+    // Exercice journalier (accueil) : date (AAAA-MM-JJ) de la dernière fois où
+    // la joueuse a gagné son cœur du jour en réussissant les 5 questions.
+    // Un seul cœur par jour, pour ne pas en permettre un nombre illimité.
+    exerciceJournalierFaitLe: null,
+
     // Total de médailles relu depuis Supabase (voir `coeursRecus` ci-dessus) :
     // si une correction est faite directement dans la table, ou si l'appareil
     // perd son détail local (`aventures`), ce total fait foi pour l'affichage
     // et le déblocage des objets rares (voir `compterMedaillesTotal`).
     medaillesTotal: 0,
+
+    // Expérience cumulée (toutes compétences et tous modes confondus), qui
+    // fait progresser le niveau global affiché à la joueuse et dans la
+    // galerie de classe (voir `config/economie.js`). Ne baisse jamais.
+    xp: 0,
 
     // Modèle Résultat global, hérité d'avant les instances d'aventure : plus
     // alimenté (voir `aventures` ci-dessous), gardé tel quel pour ne rien casser.
@@ -273,6 +283,25 @@ const MIGRATIONS = {
           0,
         ),
   }),
+
+  // v9 → v10 : ajout de l'exercice journalier (un cœur gagnable par jour).
+  9: (donnees) => ({
+    ...donnees,
+    version: 10,
+    exerciceJournalierFaitLe: donnees.exerciceJournalierFaitLe ?? null,
+  }),
+
+  // v10 → v11 : ajout du niveau d'expérience global (voir `xp` ci-dessus).
+  // Initialisé à la somme des points déjà cumulés par compétence, pour que
+  // les parties déjà en cours démarrent avec un niveau cohérent avec leur
+  // progression passée plutôt que de repartir de zéro.
+  10: (donnees) => ({
+    ...donnees,
+    version: 11,
+    xp: Number.isFinite(donnees.xp)
+      ? donnees.xp
+      : Object.values(donnees.maitrise ?? {}).reduce((total, fiche) => total + (fiche?.points ?? 0), 0),
+  }),
 }
 
 /**
@@ -394,6 +423,8 @@ export function migrer(donnees) {
     coeursRecus: Number.isFinite(courant.coeursRecus) ? courant.coeursRecus : 0,
     coeursVusIds: Array.isArray(courant.coeursVusIds) ? courant.coeursVusIds : [],
     medaillesTotal: Number.isFinite(courant.medaillesTotal) ? courant.medaillesTotal : 0,
+    xp: Number.isFinite(courant.xp) ? courant.xp : 0,
+    exerciceJournalierFaitLe: courant.exerciceJournalierFaitLe ?? null,
     deviceId: courant.deviceId || base.deviceId,
   }
 }

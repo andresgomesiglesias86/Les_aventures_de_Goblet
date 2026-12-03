@@ -79,7 +79,7 @@ export default function Question() {
   // Franchissement d'un palier de médaille, pendant la partie : on le fête
   // tout de suite au lieu d'attendre l'écran de fin.
   useEffect(() => {
-    if (!session || session.mode === 'exercice') return
+    if (!session || session.mode === 'exercice' || session.mode === 'exercice-journalier') return
     const atteint = palierAtteint(session.score / scoreMaximum(session.nombreQuestions))
 
     // Au premier rendu on mémorise sans fêter : reprendre une partie en cours

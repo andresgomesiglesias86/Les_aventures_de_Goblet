@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { useStore, MATIERES, compterMedaillesTotal, devoirsTries } from '../state/store.js'
+import { useStore, MATIERES, compterMedaillesTotal, devoirsTries, exerciceJournalierDisponible } from '../state/store.js'
+import { progressionNiveau } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import FondEcran from '../components/FondEcran.jsx'
 import { objetParId } from '../config/boutique.js'
-import { Page, CompteurPieces, CompteurMedailles, CompteurCoeurs, Bulle, Tuile, Legende } from '../components/Ui.jsx'
+import { Page, CompteurPieces, CompteurMedailles, CompteurCoeurs, CompteurNiveau, Bulle, Tuile, Legende } from '../components/Ui.jsx'
 import {
   Parent,
   TuileAventure,
@@ -11,6 +12,8 @@ import {
   TuileExerciceJournalier,
   TuileDevoir,
   TuileClasse,
+  Plus,
+  Coeur,
 } from '../components/Icones.jsx'
 
 export default function Accueil() {
@@ -19,6 +22,7 @@ export default function Accueil() {
   const aller = useStore((e) => e.aller)
   const choisirMatiere = useStore((e) => e.choisirMatiere)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
+  const demarrerExerciceJournalier = useStore((e) => e.demarrerExerciceJournalier)
 
   // L'accueil remonte à chaque retour dessus (voir `key={ecran}` dans App.jsx) :
   // on en profite pour relire les pièces/cœurs reçus pendant qu'on jouait sur un
@@ -29,9 +33,11 @@ export default function Accueil() {
   }, [synchroniserPersonnageMaintenant])
 
   const medailles = compterMedaillesTotal(donnees)
+  const { niveau, xpDansNiveau, xpPourMonter } = progressionNiveau(donnees.xp ?? 0)
   const prochain = devoirsTries(donnees)[0]
   const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
   const fondBanniere = objetParId(donnees.objets.equipes.banniere)
+  const exerciceJournalierFait = !exerciceJournalierDisponible(donnees)
 
   return (
     <Page>
@@ -53,8 +59,14 @@ export default function Accueil() {
         </button>
       </header>
 
-      {/* Scène d'accueil : Goblet devant la prairie par défaut, ou le fond d'écran acheté */}
-      <div className="relative h-[190px] overflow-hidden rounded-4xl bg-ciel sm:h-[230px]">
+      {/* Scène d'accueil : Goblet devant la prairie par défaut, ou le fond d'écran acheté.
+          Cliquable : amène vers la Classe. */}
+      <button
+        type="button"
+        onClick={() => aller('classe')}
+        aria-label="Aller à la Classe"
+        className="relative h-[190px] w-full overflow-hidden rounded-4xl bg-ciel text-left sm:h-[230px]"
+      >
         {fondBanniere ? (
           <FondEcran objet={fondBanniere} />
         ) : (
@@ -95,13 +107,17 @@ export default function Accueil() {
           <Goblet taille={118} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
         </div>
 
+        <div className="pointer-events-none absolute left-2 top-2">
+          <CompteurNiveau niveau={niveau} xpDansNiveau={xpDansNiveau} xpPourMonter={xpPourMonter} />
+        </div>
+
         <Bulle
           className="absolute left-[42%] top-1/2 max-w-[48%] -translate-y-1/2 px-2.5 py-1.5 leading-snug sm:top-6 sm:translate-y-0 sm:px-4 sm:py-3.5"
           style={{ fontSize: 'clamp(10px, 3.2vw, 16px)' }}
         >
           Salut {donnees.profil.prenom}, je m’appelle Goblet&nbsp;! On joue ensemble&nbsp;?
         </Bulle>
-      </div>
+      </button>
 
       {/* Sélecteur de matière */}
       <div className="flex flex-col gap-2">
@@ -146,20 +162,43 @@ export default function Accueil() {
         </div>
       </div>
 
-      {/* Exercice journalier : bientôt disponible */}
+      {/* Exercice journalier : 5 questions sur le sujet du jour, un cœur à la clé */}
       <button
         type="button"
-        disabled
-        aria-label="Bientôt : Exercice journalier"
-        className="flex h-20 cursor-not-allowed items-center gap-3 rounded-4xl px-4"
-        style={{ background: '#EFE7DC', boxShadow: '0 6px 0 #E0D5C6' }}
+        disabled={exerciceJournalierFait}
+        onClick={exerciceJournalierFait ? undefined : demarrerExerciceJournalier}
+        aria-label={
+          exerciceJournalierFait
+            ? 'Exercice journalier — déjà fait aujourd’hui'
+            : 'Commencer l’exercice journalier'
+        }
+        className={`flex h-20 items-center gap-3 rounded-4xl px-4 ${
+          exerciceJournalierFait ? 'cursor-not-allowed' : 'transition-transform active:translate-y-1'
+        }`}
+        style={
+          exerciceJournalierFait
+            ? { background: '#EFE7DC', boxShadow: '0 6px 0 #E0D5C6' }
+            : { background: '#DCCFF7', boxShadow: '0 6px 0 #BBA8EA' }
+        }
       >
-        <span className="opacity-40 grayscale">
+        <span className={exerciceJournalierFait ? 'opacity-40 grayscale' : undefined}>
           <TuileExerciceJournalier taille={48} />
         </span>
+        <span
+          className={`flex items-center gap-0.5 ${
+            exerciceJournalierFait ? 'text-doux opacity-40 grayscale' : 'text-encre'
+          }`}
+        >
+          <Plus taille={18} />
+          <Coeur taille={22} />
+        </span>
         <span className="flex flex-1 flex-col items-start text-left">
-          <span className="text-[19px] font-black text-doux">Exercice journalier</span>
-          <span className="text-[14px] font-extrabold text-doux">bientôt</span>
+          <span className={`text-[19px] font-black ${exerciceJournalierFait ? 'text-doux' : 'text-encre'}`}>
+            Exercice journalier
+          </span>
+          <span className={`text-[14px] font-extrabold ${exerciceJournalierFait ? 'text-doux' : 'text-encre/70'}`}>
+            {exerciceJournalierFait ? 'Déjà fait aujourd’hui' : '5 questions · gagne un cœur'}
+          </span>
         </span>
       </button>
 

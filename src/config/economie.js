@@ -47,6 +47,7 @@ export const LONGUEURS = {
   questionsParNiveau: 4,
   questionsChateau: 10,
   questionsExercice: 10,
+  questionsExerciceJournalier: 5,
   niveauxParMonde: 6,
 }
 
@@ -122,4 +123,46 @@ export function bonusAVerser(medaille, bonusDejaVerses = []) {
   const nouveaux = ORDRE_MEDAILLES.slice(0, rang + 1).filter((m) => !bonusDejaVerses.includes(m))
   const pieces = nouveaux.reduce((somme, m) => somme + PIECES.bonusMedaille[m], 0)
   return { pieces, nouveaux }
+}
+
+// ───────────────────────── Expérience et niveau ─────────────────────────
+// L'XP cumulée (toutes compétences et tous modes confondus) fait progresser
+// un niveau global, affiché à la joueuse et à ses camarades dans la galerie
+// de classe. Chaque bonne réponse rapporte autant d'XP que de points de score
+// (voir `pointsReponse`) : pas de nouveau calcul à suivre, juste un second
+// cumul en plus de celui par compétence (`maitrise[competence].points`).
+export const NIVEAU = {
+  xpBase: 100, // XP nécessaire pour passer du niveau 1 au niveau 2
+  xpIncrement: 50, // XP supplémentaire exigé à chaque niveau suivant (paliers croissants)
+}
+
+/** XP totale nécessaire pour atteindre un niveau donné depuis 0. */
+export function xpPourNiveau(niveau) {
+  let total = 0
+  for (let n = 1; n < niveau; n += 1) {
+    total += NIVEAU.xpBase + (n - 1) * NIVEAU.xpIncrement
+  }
+  return total
+}
+
+/** Niveau atteint pour une XP cumulée donnée (niveau 1 minimum). */
+export function niveauPourXp(xp) {
+  let niveau = 1
+  while (xp >= xpPourNiveau(niveau + 1)) niveau += 1
+  return niveau
+}
+
+/**
+ * Détail de progression de niveau, pour une barre XP : niveau courant, XP
+ * acquise dans le niveau en cours, et XP totale requise pour le niveau suivant.
+ */
+export function progressionNiveau(xp) {
+  const niveau = niveauPourXp(xp)
+  const xpDebutNiveau = xpPourNiveau(niveau)
+  const xpProchainNiveau = xpPourNiveau(niveau + 1)
+  return {
+    niveau,
+    xpDansNiveau: xp - xpDebutNiveau,
+    xpPourMonter: xpProchainNiveau - xpDebutNiveau,
+  }
 }

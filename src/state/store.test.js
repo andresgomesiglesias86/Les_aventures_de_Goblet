@@ -22,6 +22,9 @@ const {
   progressionAventure,
   competencesAuProgramme,
   meilleureDesDeux,
+  sujetExerciceJournalier,
+  exerciceJournalierDisponible,
+  dateDuJour,
   MATIERES,
 } = await import('./store.js')
 const { questionsDe, DIFFICULTES } = await import('../data/fiches.js')
@@ -99,6 +102,8 @@ beforeEach(() => {
       ...base,
       pieces: 0,
       medaillesTotal: 0,
+      coeursRecus: 0,
+      exerciceJournalierFaitLe: null,
       resultats: {},
       maitrise: {},
       erreurs: {},
@@ -302,6 +307,73 @@ describe('exercice', () => {
     expect(r.medaille).toBe(null)
     expect(r.piecesTotales).toBe(10)
     expect(Object.keys(instanceEssai().resultats)).toHaveLength(0)
+  })
+})
+
+describe('exercice journalier', () => {
+  it('démarre une session de 5 questions sur un seul sujet, sans médaille', () => {
+    useStore.getState().demarrerExerciceJournalier()
+    const { session } = useStore.getState()
+    expect(session.mode).toBe('exercice-journalier')
+    expect(session.nombreQuestions).toBe(5)
+    expect(session.contexte.competences).toHaveLength(1)
+
+    jouerToutJuste()
+    const r = useStore.getState().resultatSession
+    expect(r.medaille).toBe(null)
+  })
+
+  it('réussir les 5 questions donne un cœur, une seule fois par jour', () => {
+    useStore.getState().demarrerExerciceJournalier()
+    jouerToutJuste()
+
+    const { resultatSession, donnees } = useStore.getState()
+    expect(resultatSession.coeurGagne).toBe(true)
+    expect(donnees.coeursRecus).toBe(1)
+    expect(donnees.exerciceJournalierFaitLe).toBe(dateDuJour())
+  })
+
+  it('ne redonne pas de cœur si on le refait le même jour', () => {
+    useStore.getState().demarrerExerciceJournalier()
+    jouerToutJuste()
+    expect(useStore.getState().donnees.coeursRecus).toBe(1)
+
+    useStore.getState().demarrerExerciceJournalier()
+    jouerToutJuste()
+
+    expect(useStore.getState().resultatSession.coeurGagne).toBe(false)
+    expect(useStore.getState().donnees.coeursRecus).toBe(1)
+  })
+
+  it('ne donne pas de cœur si une question est ratée', () => {
+    useStore.getState().demarrerExerciceJournalier()
+    jouerToutFaux()
+
+    const { resultatSession, donnees } = useStore.getState()
+    expect(resultatSession.coeurGagne).toBe(false)
+    expect(donnees.coeursRecus).toBe(0)
+    expect(donnees.exerciceJournalierFaitLe).toBe(null)
+  })
+})
+
+describe('sujetExerciceJournalier et exerciceJournalierDisponible', () => {
+  it('tire toujours le même sujet pour une même date', () => {
+    const donnees = useStore.getState().donnees
+    const a = sujetExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
+    const b = sujetExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
+    expect(a.id).toBe(b.id)
+  })
+
+  it('rend null sans aucune compétence au programme', () => {
+    const donnees = { ...useStore.getState().donnees, devoirs: [], reglages: { ...useStore.getState().donnees.reglages, sujetsExerciceMasques: MATIERES.maths.listeCompetences.map((c) => c.id) } }
+    expect(sujetExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')).toBe(null)
+  })
+
+  it('disponible tant que `exerciceJournalierFaitLe` n’est pas la date du jour', () => {
+    const donnees = { ...useStore.getState().donnees, exerciceJournalierFaitLe: null }
+    expect(exerciceJournalierDisponible(donnees, '2026-12-04')).toBe(true)
+    expect(exerciceJournalierDisponible({ ...donnees, exerciceJournalierFaitLe: '2026-12-03' }, '2026-12-04')).toBe(true)
+    expect(exerciceJournalierDisponible({ ...donnees, exerciceJournalierFaitLe: '2026-12-04' }, '2026-12-04')).toBe(false)
   })
 })
 

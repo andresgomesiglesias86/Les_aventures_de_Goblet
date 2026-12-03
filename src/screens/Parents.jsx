@@ -5,7 +5,6 @@ import { Page, EnTete, Legende, Modale, SectionRepliable, Interrupteur } from '.
 import { Livre } from '../components/Icones.jsx'
 import Fiches from '../components/Fiches.jsx'
 import { MELANGE } from '../data/fiches.js'
-import { tauxReussite } from '../engine/adaptatif.js'
 import { trouverCamarade } from '../services/classe.js'
 
 /** Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ». */
@@ -141,7 +140,7 @@ export default function Parents() {
             setNouveauAConfirmer({ nom, prenom })
           }}
         >
-          Changer de personnage
+          Changer ou créer un personnage
         </button>
       </section>
 
@@ -251,68 +250,39 @@ export default function Parents() {
         </div>
       </SectionRepliable>
 
-      {/* ───── Tableau de progression (pour le parent) ───── */}
+      {/* ───── Analyse de l'élève (erreurs groupées par sujet) ───── */}
       <SectionRepliable
-        titre="Progression de l’enfant"
-        description="Le niveau réel par sujet ; l’enfant ne voit que ses étoiles, qui ne baissent jamais."
-        ouverte={Boolean(sectionsOuvertes.progression)}
-        onBasculer={() => basculerSection('progression')}
+        titre="Analyse de l’élève"
+        description="Les erreurs de l’enfant, regroupées par sujet, pour repérer où elle a du mal."
+        ouverte={Boolean(sectionsOuvertes.analyse)}
+        onBasculer={() => basculerSection('analyse')}
       >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[15px]">
-            <thead>
-              <tr className="text-[13px] font-extrabold uppercase tracking-wide text-doux">
-                <th className="pb-2 pr-2 font-extrabold">Compétence</th>
-                <th className="pb-2 pr-2 font-extrabold">Réussite</th>
-                <th className="pb-2 font-extrabold">Niveau</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matiere.listeCompetences.map((competence) => {
-                const fiche = donnees.maitrise[competence.id]
-                const taux = tauxReussite(fiche)
-                return (
-                  <tr key={competence.id} className="border-t border-sable">
-                    <td className="py-2 pr-2 font-extrabold">{competence.nomCourt}</td>
-                    <td className="py-2 pr-2 font-black">{taux === null ? '—' : `${taux} %`}</td>
-                    <td className="py-2 font-black">
-                      {fiche ? (
-                        <span className="flex items-center gap-1.5">
-                          {fiche.niveau}
-                          {fiche.meilleurNiveau > fiche.niveau && (
-                            <span className="text-[13px] font-extrabold text-doux">
-                              (max {fiche.meilleurNiveau})
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Erreurs fréquentes */}
-        {Object.keys(donnees.erreurs).length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <Legende>Erreurs fréquentes</Legende>
-            {erreursFrequentes(donnees.erreurs).map((e) => (
-              <div key={e.etiquette} className="text-[15px] font-extrabold leading-snug">
-                {e.etiquette} <span className="text-doux">— {e.nombre} fois</span>
+        {erreursParSujet(donnees.erreurs, matiere).length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {erreursParSujet(donnees.erreurs, matiere).map((sujet) => (
+              <div key={sujet.id} className="flex flex-col gap-1.5 rounded-3xl bg-creme p-3">
+                <div className="text-[15px] font-black leading-tight">{sujet.nom}</div>
+                <div className="flex flex-col gap-1">
+                  {sujet.erreurs.map((e) => (
+                    <div key={e.etiquette} className="text-[14px] font-extrabold leading-snug">
+                      {e.etiquette} <span className="text-doux">— {e.nombre} fois</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
+        ) : (
+          <p className="text-[14px] font-extrabold text-doux">
+            Pas encore assez de réponses pour repérer des difficultés.
+          </p>
         )}
       </SectionRepliable>
 
       {/* ───── Menu Exercice ───── */}
       <SectionRepliable
-        titre="Menu Exercice"
-        description="Désactive un sujet pour le retirer du menu Exercice de l’enfant."
+        titre="Configuration des sujets"
+        description="Active ou désactive les sujets proposés dans le menu Exercice de l’enfant."
         ouverte={Boolean(sectionsOuvertes.menuExercice)}
         onBasculer={() => basculerSection('menuExercice')}
       >
@@ -512,17 +482,28 @@ export default function Parents() {
   )
 }
 
-/** Les erreurs les plus fréquentes, toutes compétences confondues. */
-function erreursFrequentes(erreurs, combien = 4) {
-  const toutes = []
-  for (const parCompetence of Object.values(erreurs)) {
-    for (const [etiquette, nombre] of Object.entries(parCompetence)) {
-      const existante = toutes.find((e) => e.etiquette === etiquette)
-      if (existante) existante.nombre += nombre
-      else toutes.push({ etiquette, nombre })
-    }
-  }
-  return toutes.sort((a, b) => b.nombre - a.nombre).slice(0, combien)
+/**
+ * Les erreurs de l'enfant groupées par sujet, pour que le parent voie où elle a du mal.
+ * Sujets triés du plus en difficulté (le plus d'erreurs) au moins en difficulté,
+ * et les étiquettes d'erreurs de chaque sujet triées de la plus fréquente à la moins fréquente.
+ */
+function erreursParSujet(erreurs, matiere, combienParSujet = 3) {
+  const sujets = Object.entries(erreurs)
+    .map(([idCompetence, parEtiquette]) => {
+      const total = Object.values(parEtiquette).reduce((somme, nombre) => somme + nombre, 0)
+      const listeErreurs = Object.entries(parEtiquette)
+        .map(([etiquette, nombre]) => ({ etiquette, nombre }))
+        .sort((a, b) => b.nombre - a.nombre)
+        .slice(0, combienParSujet)
+      return {
+        id: idCompetence,
+        nom: matiere.competences[idCompetence]?.nom ?? idCompetence,
+        total,
+        erreurs: listeErreurs,
+      }
+    })
+    .filter((sujet) => sujet.total > 0)
+  return sujets.sort((a, b) => b.total - a.total)
 }
 
 function formaterDate(iso) {

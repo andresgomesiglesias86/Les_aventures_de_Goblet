@@ -87,6 +87,29 @@ export function CompteurCoeurs({ coeurs }) {
   )
 }
 
+/**
+ * Niveau global (expérience cumulée, voir `config/economie.js`), avec une
+ * mini barre de progression vers le niveau suivant.
+ */
+export function CompteurNiveau({ niveau, xpDansNiveau, xpPourMonter }) {
+  const ratio = xpPourMonter > 0 ? Math.max(0, Math.min(1, xpDansNiveau / xpPourMonter)) : 0
+  return (
+    <div
+      className="flex items-center gap-1 rounded-full bg-white px-2.5 font-black"
+      style={{ height: 48, fontSize: 19, boxShadow: '0 4px 0 rgba(58, 46, 57, 0.08)' }}
+      aria-label={`Niveau ${niveau}`}
+    >
+      <Etoile taille={18} />
+      <div className="flex flex-col items-start gap-0.5">
+        <span className="text-[15px] leading-none">{niveau}</span>
+        <div className="h-1 w-6 overflow-hidden rounded-full bg-craie">
+          <div className="h-full rounded-full bg-or" style={{ width: `${ratio * 100}%` }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Bulle de dialogue de Goblet. */
 export function Bulle({ children, className = '', style }) {
   return (
