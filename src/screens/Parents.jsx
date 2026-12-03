@@ -5,7 +5,7 @@ import { Livre } from '../components/Icones.jsx'
 import Fiches from '../components/Fiches.jsx'
 import { MELANGE } from '../data/fiches.js'
 import { tauxReussite } from '../engine/adaptatif.js'
-import { prenomDejaUtilise } from '../services/classe.js'
+import { trouverCamaradeParPrenom } from '../services/classe.js'
 
 /** Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ». */
 const FICHES_MELANGE = { id: MELANGE, nom: 'Tous les sujets' }
@@ -14,6 +14,7 @@ export default function Parents() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const reglerPrenom = useStore((e) => e.reglerPrenom)
+  const reprendrePersonnageCamarade = useStore((e) => e.reprendrePersonnageCamarade)
   const reglerSujetExercice = useStore((e) => e.reglerSujetExercice)
   const reinitialiser = useStore((e) => e.reinitialiser)
   const ouvrirFiche = useStore((e) => e.ouvrirFiche)
@@ -25,6 +26,8 @@ export default function Parents() {
   const [brouillonPrenom, setBrouillonPrenom] = useState(donnees.profil.prenom)
   const [erreurPrenom, setErreurPrenom] = useState('')
   const [validationEnCours, setValidationEnCours] = useState(false)
+  // Camarade homonyme trouvé dans la galerie de classe, proposé à la reprise.
+  const [camaradeTrouve, setCamaradeTrouve] = useState(null)
   // Compétence dont les fiches sont ouvertes (null = fiches fermées).
   const [fichesDe, setFichesDe] = useState(null)
   // Test ou devoir déplié pour voir ses sujets (null = rien de déplié).
@@ -65,10 +68,11 @@ export default function Parents() {
             onClick={async () => {
               const propre = brouillonPrenom.trim()
               setValidationEnCours(true)
-              const dejaUtilise = await prenomDejaUtilise(propre, donnees.deviceId)
+              const trouve = await trouverCamaradeParPrenom(propre, donnees.deviceId)
               setValidationEnCours(false)
-              if (dejaUtilise) {
-                setErreurPrenom('Ce prénom est déjà utilisé par un·e camarade. Choisis-en un autre.')
+              if (trouve) {
+                setErreurPrenom('Ce prénom est déjà utilisé par un·e camarade.')
+                setCamaradeTrouve(trouve)
                 return
               }
               reglerPrenom(propre)
@@ -78,9 +82,20 @@ export default function Parents() {
           </button>
         </div>
         {erreurPrenom && (
-          <span className="text-[12px] font-extrabold text-corail" role="alert">
-            {erreurPrenom}
-          </span>
+          <div className="flex flex-col gap-2">
+            <span className="text-[12px] font-extrabold text-corail" role="alert">
+              {erreurPrenom}
+            </span>
+            {camaradeTrouve && (
+              <button
+                type="button"
+                className="bouton-secondaire w-full"
+                onClick={() => setCamaradeTrouve({ ...camaradeTrouve, confirmation: true })}
+              >
+                Charger ce personnage
+              </button>
+            )}
+          </div>
         )}
       </section>
 
@@ -309,6 +324,35 @@ export default function Parents() {
       </section>
 
       {/* ───── Modales ───── */}
+      <Modale
+        ouverte={Boolean(camaradeTrouve?.confirmation)}
+        onFermer={() => setCamaradeTrouve(null)}
+        titre="Charger ce personnage ?"
+      >
+        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
+          Seuls le prénom, l’apparence et les pièces de {camaradeTrouve?.prenom} seront repris sur cet
+          appareil. La progression (étoiles, médailles) reste celle de cet appareil : elle n’est pas
+          sauvegardée dans la galerie de classe.
+        </p>
+        <div className="flex flex-col gap-2.5">
+          <button type="button" className="bouton-secondaire w-full" onClick={() => setCamaradeTrouve(null)}>
+            Annuler
+          </button>
+          <button
+            type="button"
+            className="bouton-principal w-full"
+            onClick={() => {
+              reprendrePersonnageCamarade(camaradeTrouve)
+              setBrouillonPrenom(camaradeTrouve.prenom)
+              setCamaradeTrouve(null)
+              setErreurPrenom('')
+            }}
+          >
+            Oui, charger
+          </button>
+        </div>
+      </Modale>
+
       <Modale ouverte={confirmeReset} onFermer={() => setConfirmeReset(false)} titre="Effacer toute la partie ?">
         <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
           Les pièces, les médailles et les objets seront perdus. Pense à exporter la partie avant, si tu veux la garder.

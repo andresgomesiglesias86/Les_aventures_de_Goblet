@@ -72,6 +72,10 @@ export default function Goblet({
   const tenue = objet('tenue')
   const effet = objet('effet')
 
+  // Les manches suivent la couleur du costume (un déguisement de héros est teint
+  // jusqu'aux poignets), sinon le vert de la veste par défaut.
+  const couleurManches = tenue?.forme === 'costume-heros' ? tenue.couleurs.principale : '#6DB872'
+
   // Le gyrophare clignote à la réussite.
   const gyrophareActif = humeur === 'saut'
 
@@ -172,7 +176,7 @@ export default function Goblet({
         {/* Bras pivotés à l'épaule (62,152) / (138,152) : la main retombe à mi-torse,
             au-dessus du short, et l'emmanchure reste couverte par la veste. */}
         <g transform="rotate(16 62 152)">
-          <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" />
+          <rect x="46" y="144" width="20" height="38" rx="10" fill={couleurManches} />
           {/* La main doit tourner avec le bras : les deux dans le même <g>, sinon
               elle reste figée à sa position de repos pendant que le bras bouge. */}
           <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
@@ -192,14 +196,16 @@ export default function Goblet({
               }
             : {})}
         >
-          <rect x="134" y="144" width="20" height="38" rx="10" fill="#6DB872" />
+          <rect x="134" y="144" width="20" height="38" rx="10" fill={couleurManches} />
           {/* Coordonnées avant rotation : le <g> applique le -16°, la main atterrit
               donc en (151.5, 177.3) à l'écran et suit le bras pendant le grattage. */}
           <circle cx="144" cy="180" r="9" fill="#FFDDBF" />
         </motion.g>
         <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
         <path d="M100 140 V186" stroke="#5FA963" strokeWidth="3" strokeLinecap="round" />
-        {tenue?.forme === 'pull-etoiles' ? (
+        {tenue?.forme === 'costume-heros' ? (
+          <SymboleCostume motif={tenue.motif} fill={tenue.couleurs.secondaire} />
+        ) : tenue?.forme === 'pull-etoiles' ? (
           <g fill={tenue.couleurs.secondaire}>
             <Etoile cx={84} cy={152} r={6} />
             <Etoile cx={112} cy={166} r={5} />
@@ -328,6 +334,43 @@ function Etoile({ cx, cy, r, fill }) {
   return <polygon points={points.join(' ')} fill={fill} />
 }
 
+/**
+ * Emblème de poitrine des déguisements de héros : une poignée de motifs
+ * génériques (pas de logo de licence) suffisent à distinguer 20 costumes par
+ * leurs seules couleurs, plutôt que 20 silhouettes dessinées à la main.
+ */
+function SymboleCostume({ motif, fill }) {
+  const cx = 100
+  const cy = 158
+  if (motif === 'eclair') {
+    return <path d="M106 142 L90 162 L100 162 L94 176 L112 154 L101 154 Z" fill={fill} />
+  }
+  if (motif === 'croissant') {
+    return <path d="M108 144 A16 16 0 1 0 108 174 A12 12 0 1 1 108 144 Z" fill={fill} />
+  }
+  if (motif === 'losange') {
+    return <polygon points={`${cx},144 ${cx + 13},158 ${cx},172 ${cx - 13},158`} fill={fill} />
+  }
+  if (motif === 'flamme') {
+    return (
+      <path
+        d="M100 142 C108 150 110 158 104 164 C106 158 102 156 100 160 C98 156 95 159 97 164 C90 158 92 149 100 142 Z"
+        fill={fill}
+      />
+    )
+  }
+  if (motif === 'toile') {
+    return (
+      <g stroke={fill} strokeWidth="1.6" fill="none">
+        <circle cx={cx} cy={cy} r="13" />
+        <path d="M100 145 V171 M88 158 H112 M91 148 L109 168 M109 148 L91 168" />
+      </g>
+    )
+  }
+  // Étoile par défaut.
+  return <Etoile cx={cx} cy={cy} r={10} fill={fill} />
+}
+
 function Echarpe({ couleurs }) {
   const { principale, secondaire } = couleurs
   return (
@@ -354,20 +397,20 @@ const COULEUR_CHEVEUX = '#6E4630'
  * fille, petite mèche courte devant l'oreille pour un garçon.
  */
 function Cheveux({ sexe }) {
-  if (sexe === 'garcon') {
-    return (
-      <g fill={COULEUR_CHEVEUX}>
-        <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
-        <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
-      </g>
-    )
-  }
-
-  // Fille : deux couettes qui pendent le long des joues.
   return (
     <g fill={COULEUR_CHEVEUX}>
-      <ellipse cx="34" cy="118" rx="10" ry="18" transform="rotate(-12 34 118)" />
-      <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
+      <Frange />
+      {sexe === 'garcon' ? (
+        <>
+          <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
+          <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
+        </>
+      ) : (
+        <>
+          <ellipse cx="34" cy="118" rx="10" ry="18" transform="rotate(-12 34 118)" />
+          <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
+        </>
+      )}
     </g>
   )
 }
@@ -389,6 +432,17 @@ function CheveuxDos({ sexe }) {
       <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
     </g>
   )
+}
+
+/**
+ * Frange discrète sur le front (y ≈ 88-100), sous la ligne où s'arrête tout
+ * chapeau à dôme plein (bonnet, chapeau d'explorateur, couronnes). Les
+ * couronnes ont un sommet ajouré (pointes ou arc de fleurs) qui laisse
+ * entrevoir le haut du crâne : sans cette frange, Goblet avait l'air chauve
+ * dès qu'on lui mettait une couronne.
+ */
+function Frange() {
+  return <path d="M58 92 Q100 78 142 92 Q100 90 58 92 Z" />
 }
 
 function Chapeau({ objet }) {

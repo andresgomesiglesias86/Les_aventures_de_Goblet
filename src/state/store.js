@@ -35,6 +35,11 @@ export const useStore = create((set, get) => ({
   // ───────────────────────── Données persistées ─────────────────────────
   donnees: donneesInitiales,
 
+  /** Pousse l'état courant (pièces, médailles, apparence...) vers la galerie de classe. */
+  synchroniserPersonnageMaintenant() {
+    synchroniserPersonnage(get().donnees)
+  },
+
   /** Applique une modification aux données et sauvegarde. */
   modifier(transformation) {
     const actuelles = get().donnees
@@ -581,6 +586,27 @@ export const useStore = create((set, get) => ({
 
   reglerPrenom(prenom) {
     get().modifier((d) => ({ ...d, profil: { ...d.profil, prenom } }))
+  },
+
+  /**
+   * Reprend le prénom, le sexe, les pièces et les objets équipés d'un
+   * camarade trouvé dans la galerie de classe (prénom en doublon). La
+   * progression (compétences maîtrisées, médailles) reste celle de cet
+   * appareil : Supabase ne la stocke pas, il n'y a rien à reprendre.
+   * @param {{prenom, sexe, equipes, pieces}} camarade
+   */
+  reprendrePersonnageCamarade(camarade) {
+    get().modifier((d) => {
+      const idsEquipes = Object.values(camarade.equipes).filter(Boolean)
+      const possedes = [...new Set([...d.objets.possedes, ...idsEquipes])]
+      return {
+        ...d,
+        profil: { ...d.profil, prenom: camarade.prenom },
+        reglages: { ...d.reglages, sexe: camarade.sexe },
+        pieces: camarade.pieces,
+        objets: { ...d.objets, possedes, equipes: { ...d.objets.equipes, ...camarade.equipes } },
+      }
+    })
   },
 
   reglerHuitante(huitante) {

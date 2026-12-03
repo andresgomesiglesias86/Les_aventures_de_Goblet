@@ -39,6 +39,7 @@ export default function App() {
   const ecran = useStore((e) => e.ecran)
   const Composant = ECRANS[ecran] ?? Accueil
   const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
+  const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
 
   // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
   // revienne à l'écran précédent de l'app au lieu de quitter la page.
@@ -50,6 +51,13 @@ export default function App() {
   useEffect(() => {
     chargerCadeauxRecus()
   }, [chargerCadeauxRecus])
+
+  // Au chargement de la page, l'état local (pièces, médailles...) peut avoir
+  // changé depuis la dernière synchro (fermeture de l'app avant une sync,
+  // session précédente hors ligne...) : on repousse l'état courant par sécurité.
+  useEffect(() => {
+    synchroniserPersonnageMaintenant()
+  }, [synchroniserPersonnageMaintenant])
 
   useEffect(() => {
     if (enPopstate.current) {
