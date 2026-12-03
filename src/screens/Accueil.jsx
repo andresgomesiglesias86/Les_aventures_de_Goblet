@@ -1,5 +1,7 @@
 import { useStore, MATIERES, compterMedaillesParType, devoirsTries } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
+import FondEcran from '../components/FondEcran.jsx'
+import { objetParId } from '../config/boutique.js'
 import { Page, CompteurPieces, CompteurMedaillesParType, CompteurCoeurs, Bulle, Tuile, Legende } from '../components/Ui.jsx'
 import { Parent, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
 
@@ -12,6 +14,7 @@ export default function Accueil() {
   const medailles = compterMedaillesParType(donnees)
   const prochain = devoirsTries(donnees)[0]
   const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
+  const fondBanniere = objetParId(donnees.objets.equipes.banniere)
 
   return (
     <Page>
@@ -33,39 +36,43 @@ export default function Accueil() {
         </button>
       </header>
 
-      {/* Scène d'accueil : Goblet dans la prairie */}
+      {/* Scène d'accueil : Goblet devant la prairie par défaut, ou le fond d'écran acheté */}
       <div className="relative h-[190px] overflow-hidden rounded-4xl bg-ciel sm:h-[230px]">
-        <svg
-          viewBox="0 0 350 190"
-          preserveAspectRatio="xMidYMax slice"
-          className="absolute inset-0 h-full w-full"
-          aria-hidden="true"
-        >
-          <g fill="#FFFFFF">
-            <circle cx="250" cy="34" r="14" />
-            <circle cx="268" cy="28" r="18" />
-            <circle cx="288" cy="36" r="13" />
-            <rect x="250" y="34" width="40" height="14" rx="7" />
-          </g>
-          <g fill="#FFFFFF" opacity="0.8">
-            <circle cx="40" cy="30" r="10" />
-            <circle cx="54" cy="25" r="13" />
-            <circle cx="68" cy="31" r="9" />
-          </g>
-          <ellipse cx="120" cy="215" rx="240" ry="70" fill="#BFE3A8" />
-          <ellipse cx="330" cy="205" rx="120" ry="50" fill="#A9D893" />
-          <g>
-            <rect x="306" y="120" width="8" height="30" rx="3" fill="#A8774F" />
-            <circle cx="310" cy="112" r="20" fill="#86C77A" />
-          </g>
-          <g fill="#F7A8A8">
-            <circle cx="190" cy="168" r="4" />
-            <circle cx="226" cy="176" r="4" />
-          </g>
-          <g fill="#FFE49A">
-            <circle cx="30" cy="172" r="4" />
-          </g>
-        </svg>
+        {fondBanniere ? (
+          <FondEcran objet={fondBanniere} />
+        ) : (
+          <svg
+            viewBox="0 0 350 190"
+            preserveAspectRatio="xMidYMax slice"
+            className="absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            <g fill="#FFFFFF">
+              <circle cx="250" cy="34" r="14" />
+              <circle cx="268" cy="28" r="18" />
+              <circle cx="288" cy="36" r="13" />
+              <rect x="250" y="34" width="40" height="14" rx="7" />
+            </g>
+            <g fill="#FFFFFF" opacity="0.8">
+              <circle cx="40" cy="30" r="10" />
+              <circle cx="54" cy="25" r="13" />
+              <circle cx="68" cy="31" r="9" />
+            </g>
+            <ellipse cx="120" cy="215" rx="240" ry="70" fill="#BFE3A8" />
+            <ellipse cx="330" cy="205" rx="120" ry="50" fill="#A9D893" />
+            <g>
+              <rect x="306" y="120" width="8" height="30" rx="3" fill="#A8774F" />
+              <circle cx="310" cy="112" r="20" fill="#86C77A" />
+            </g>
+            <g fill="#F7A8A8">
+              <circle cx="190" cy="168" r="4" />
+              <circle cx="226" cy="176" r="4" />
+            </g>
+            <g fill="#FFE49A">
+              <circle cx="30" cy="172" r="4" />
+            </g>
+          </svg>
+        )}
 
         <div className="absolute bottom-1 left-2">
           <Goblet taille={118} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />

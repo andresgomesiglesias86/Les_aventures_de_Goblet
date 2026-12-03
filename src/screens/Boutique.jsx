@@ -5,9 +5,15 @@ import { CATEGORIES, objetsDe, objetsDeEmplacement, disponibilite, NOMS_RARETE }
 import { prixAffiche } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
+import FondEcran from '../components/FondEcran.jsx'
 import { Page, EnTete, CompteurPieces, CompteurMedaillesParType, Legende } from '../components/Ui.jsx'
-import { Piece, Cadenas } from '../components/Icones.jsx'
+import { Piece, Coeur, Cadenas } from '../components/Icones.jsx'
 import { sonAchat, sonObjetPose } from '../utils/sons.js'
+
+/** Solde disponible dans la monnaie d'un objet : pièces, ou cœurs reçus des camarades. */
+function soldeMonnaie(donnees, objet) {
+  return objet.monnaie === 'coeurs' ? donnees.coeursRecus : donnees.pieces
+}
 
 export default function Boutique() {
   const donnees = useStore((e) => e.donnees)
@@ -40,7 +46,9 @@ export default function Boutique() {
   // Une fois achetés, les objets vivent dans « Mes objets » : la boutique ne
   // montre plus que ce qui reste à acheter.
   const liste = objetsDe(categorie).filter((o) => !donnees.objets.possedes.includes(o.id))
-  const cibleGoblet = CATEGORIES.find((c) => c.id === categorie)?.cible === 'goblet'
+  const cibleCategorie = CATEGORIES.find((c) => c.id === categorie)?.cible
+  const cibleGoblet = cibleCategorie === 'goblet'
+  const cibleBanniere = cibleCategorie === 'banniere'
 
   // L'aperçu : les objets équipés, plus celui qu'on regarde.
   const equipesApercu = apercu ? { ...donnees.objets.equipes, [apercu.emplacement]: apercu.id } : donnees.objets.equipes
@@ -49,7 +57,7 @@ export default function Boutique() {
   const dejaPossede = Boolean(apercu && donnees.objets.possedes.includes(apercu.id))
   const dejaPorte = Boolean(apercu && donnees.objets.equipes[apercu.emplacement] === apercu.id)
   const apercuDisponible = apercu ? disponibilite(apercu, medaillesOr).disponible : false
-  const apercuAbordable = apercu ? donnees.pieces >= prixAffiche(apercu) : false
+  const apercuAbordable = apercu ? soldeMonnaie(donnees, apercu) >= prixAffiche(apercu) : false
 
   const tenterAchat = (objet) => {
     const r = acheter(objet.id)
@@ -57,7 +65,11 @@ export default function Boutique() {
       setApercu(null)
       sonAchat()
     }
-    setMessage(r.ok ? { ok: true, texte: `${objet.nom} est à toi, et déjà porté !` } : { ok: false, texte: r.raison })
+    const texteReussite =
+      objet.emplacement === 'banniere'
+        ? `${objet.nom} est à toi, et déjà en bannière !`
+        : `${objet.nom} est à toi, et déjà porté !`
+    setMessage(r.ok ? { ok: true, texte: texteReussite } : { ok: false, texte: r.raison })
     setTimeout(() => setMessage(null), 2600)
   }
 
@@ -72,9 +84,11 @@ export default function Boutique() {
 
       <CompteurMedaillesParType parType={medailles} />
 
-      {/* Aperçu : sur Goblet, ou en vignette pour les objets de classe */}
+      {/* Aperçu : sur Goblet, en grand pour une bannière, ou en vignette pour les objets de classe */}
       <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-4xl bg-ciel py-3">
-        <span className="absolute left-4 top-3 text-[13px] font-black tracking-wide text-encre/55">APERÇU</span>
+        <span className="absolute left-4 top-3 z-10 text-[13px] font-black tracking-wide text-encre/55">
+          APERÇU
+        </span>
         {cibleGoblet ? (
           <Goblet
             taille={136}
@@ -83,6 +97,16 @@ export default function Boutique() {
             retourne={apercu?.emplacement === 'dos'}
             sexe={donnees.reglages.sexe}
           />
+        ) : cibleBanniere ? (
+          <div className="relative h-[150px] w-full overflow-hidden rounded-3xl">
+            {apercu ? (
+              <FondEcran objet={apercu} />
+            ) : (
+              <div className="flex h-full items-center justify-center bg-white/40">
+                <span className="text-[16px] font-extrabold text-encre/50">Touche un fond pour le voir</span>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="flex h-[170px] items-center justify-center">
             {apercu ? (
@@ -92,13 +116,19 @@ export default function Boutique() {
             )}
           </div>
         )}
-        {apercu && (
+        {apercu && !cibleBanniere && (
           <div className="max-w-[40%]">
             <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
             <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
           </div>
         )}
       </div>
+      {apercu && cibleBanniere && (
+        <div className="-mt-2 text-center">
+          <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
+          <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
+        </div>
+      )}
 
       {/* Message d'achat */}
       <AnimatePresence>
@@ -151,7 +181,8 @@ export default function Boutique() {
         {liste.map((objet) => {
           const { disponible, raison } = disponibilite(objet, medaillesOr)
           const prix = prixAffiche(objet)
-          const assezDePieces = donnees.pieces >= prix
+          const enCoeurs = objet.monnaie === 'coeurs'
+          const assezDeMonnaie = soldeMonnaie(donnees, objet) >= prix
           // Si on vient d'un « + » précis de la classe, les objets d'un autre
           // emplacement restent visibles mais grisés et non sélectionnables.
           const horsEmplacement = Boolean(emplacementBoutique) && objet.emplacement !== emplacementBoutique
@@ -166,14 +197,24 @@ export default function Boutique() {
               disabled={horsEmplacement}
               aria-pressed={choisi}
               aria-label={`${objet.nom}, ${
-                horsEmplacement ? 'ne va pas à cet endroit' : !disponible ? raison : `${prix} pièces`
+                horsEmplacement
+                  ? 'ne va pas à cet endroit'
+                  : !disponible
+                    ? raison
+                    : `${prix} ${enCoeurs ? 'cœurs' : 'pièces'}`
               }`}
               className={`flex flex-col items-center gap-1.5 rounded-4xl bg-white p-3 text-left transition-transform active:translate-y-0.5 ${
                 horsEmplacement ? 'opacity-35' : ''
               }`}
               style={{ boxShadow: choisi ? '0 0 0 3px #3A2E39, 0 5px 0 #E3D6C6' : '0 5px 0 #E3D6C6' }}
             >
-              <ObjetClasse objet={objet} taille={56} />
+              {cibleBanniere ? (
+                <div className="h-14 w-full overflow-hidden rounded-2xl">
+                  <FondEcran objet={objet} vignette />
+                </div>
+              ) : (
+                <ObjetClasse objet={objet} taille={56} />
+              )}
 
               <div className="w-full text-center text-[15px] font-black leading-tight">{objet.nom}</div>
 
@@ -186,9 +227,11 @@ export default function Boutique() {
                 </span>
               ) : (
                 <span
-                  className={`text-[15px] font-black ${assezDePieces ? 'text-[#9A6B12]' : 'text-doux'}`}
+                  className={`flex items-center justify-center gap-1 text-[15px] font-black ${
+                    assezDeMonnaie ? 'text-[#9A6B12]' : 'text-doux'
+                  }`}
                 >
-                  {prix} pièces
+                  {prix} {enCoeurs ? <Coeur taille={16} /> : 'pièces'}
                 </span>
               )}
             </button>
@@ -217,9 +260,9 @@ export default function Boutique() {
           }}
         >
           {!apercu ? (
-            'Choisis un objet'
+            cibleBanniere ? 'Choisis un fond d’écran' : 'Choisis un objet'
           ) : dejaPossede ? (
-            dejaPorte ? 'Enlever' : 'Porter cet objet'
+            dejaPorte ? 'Enlever' : cibleBanniere ? 'Mettre en bannière' : 'Porter cet objet'
           ) : !apercuDisponible ? (
             <>
               <Cadenas taille={22} />
@@ -228,7 +271,7 @@ export default function Boutique() {
           ) : (
             <>
               Acheter pour {prixAffiche(apercu)}
-              <Piece taille={24} />
+              {apercu.monnaie === 'coeurs' ? <Coeur taille={24} /> : <Piece taille={24} />}
             </>
           )}
         </button>

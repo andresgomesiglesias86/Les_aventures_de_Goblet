@@ -611,7 +611,13 @@ describe('Parents', () => {
 
   it('refuse un prénom déjà utilisé par un·e camarade', async () => {
     const classe = await import('../services/classe.js')
-    classe.prenomDejaUtilise.mockResolvedValueOnce(true)
+    classe.trouverCamaradeParPrenom.mockResolvedValueOnce({
+      deviceId: 'camarade-1',
+      prenom: 'Léa',
+      sexe: 'fille',
+      equipes: {},
+      pieces: 42,
+    })
 
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
@@ -626,6 +632,34 @@ describe('Parents', () => {
       expect(screen.getByRole('alert').textContent).toMatch(/déjà utilisé/),
     )
     expect(useStore.getState().donnees.profil.prenom).toBe(prenomDepart)
+  })
+
+  it('propose de charger le personnage du camarade homonyme et reprend ses pièces/apparence', async () => {
+    const classe = await import('../services/classe.js')
+    classe.trouverCamaradeParPrenom.mockResolvedValueOnce({
+      deviceId: 'camarade-1',
+      prenom: 'Léa',
+      sexe: 'garcon',
+      equipes: { tete: 'bonnet-ciel' },
+      pieces: 42,
+    })
+
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    render(<App />)
+    const champ = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champ)
+    await u.type(champ, 'Léa')
+    await u.click(screen.getByRole('button', { name: 'Valider' }))
+
+    await u.click(await screen.findByRole('button', { name: 'Charger ce personnage' }))
+    await u.click(await screen.findByRole('button', { name: 'Oui, charger' }))
+
+    await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('Léa'))
+    expect(useStore.getState().donnees.pieces).toBe(42)
+    expect(useStore.getState().donnees.reglages.sexe).toBe('garcon')
+    expect(useStore.getState().donnees.objets.equipes.tete).toBe('bonnet-ciel')
+    expect(useStore.getState().donnees.objets.possedes).toContain('bonnet-ciel')
   })
 
   it('affiche le tableau de progression avec le niveau réel', async () => {

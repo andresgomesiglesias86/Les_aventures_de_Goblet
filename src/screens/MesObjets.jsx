@@ -1,7 +1,8 @@
 import { useStore } from '../state/store.js'
-import { CATEGORIES, objetParId, objets as catalogue, EMPLACEMENTS_CLASSE } from '../config/boutique.js'
+import { CATEGORIES, objets as catalogue, EMPLACEMENTS_CLASSE } from '../config/boutique.js'
 import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
+import FondEcran from '../components/FondEcran.jsx'
 import { Page, EnTete, CompteurPieces, Legende } from '../components/Ui.jsx'
 
 export default function MesObjets() {
@@ -77,9 +78,66 @@ export default function MesObjets() {
               </p>
             </section>
           )}
+
+          {/* ───── Fonds d'écran de la bannière d'accueil ───── */}
+          {CATEGORIES.filter((c) => c.cible === 'banniere').some(
+            (c) => possedes.filter((o) => o.categorie === c.id).length > 0,
+          ) && (
+            <section className="flex flex-col gap-3.5">
+              <h2 className="text-[17px] font-black">Fonds d’écran</h2>
+              {CATEGORIES.filter((c) => c.cible === 'banniere').map((categorie) => (
+                <GroupeBanniere
+                  key={categorie.id}
+                  categorie={categorie}
+                  possedes={possedes}
+                  equipes={equipes}
+                  equiper={equiper}
+                  deposer={deposer}
+                />
+              ))}
+            </section>
+          )}
         </>
       )}
     </Page>
+  )
+}
+
+/** Une catégorie de fonds d'écran et ses vignettes possédées, en grille. */
+function GroupeBanniere({ categorie, possedes, equipes, equiper, deposer }) {
+  const liste = possedes.filter((o) => o.categorie === categorie.id)
+  if (liste.length === 0) return null
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <Legende>{categorie.nom}</Legende>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {liste.map((objet) => {
+          const porte = equipes[objet.emplacement] === objet.id
+
+          return (
+            <button
+              key={objet.id}
+              type="button"
+              onClick={() => (porte ? deposer(objet.emplacement) : equiper(objet.id))}
+              aria-pressed={porte}
+              className={`flex flex-col items-center gap-1.5 rounded-4xl p-3 transition-transform active:translate-y-1 ${
+                porte ? 'bg-menthe' : 'bg-white'
+              }`}
+              style={{ boxShadow: porte ? '0 5px 0 #8FD2B4' : '0 5px 0 #E3D6C6' }}
+            >
+              <span className="block h-14 w-full overflow-hidden rounded-3xl bg-creme">
+                <FondEcran objet={objet} vignette />
+              </span>
+              <span className="text-center text-[15px] font-black leading-tight">{objet.nom}</span>
+              <span className="text-[14px] font-extrabold text-doux">
+                {porte ? 'Enlever' : 'Mettre en bannière'}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 

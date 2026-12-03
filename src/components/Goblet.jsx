@@ -104,8 +104,8 @@ export default function Goblet({
           <path d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 Q100 200 92 204 H72 A6 6 0 0 1 66 198 Z" fill="#A8774F" />
         </g>
         <g>
-          <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" transform="rotate(16 62 152)" />
-          <rect x="134" y="144" width="20" height="38" rx="10" fill="#6DB872" transform="rotate(-16 138 152)" />
+          <rect x="46" y="144" width="20" height="38" rx="10" fill={couleurManches} transform="rotate(16 62 152)" />
+          <rect x="134" y="144" width="20" height="38" rx="10" fill={couleurManches} transform="rotate(-16 138 152)" />
           <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
           <circle cx="152" cy="179" r="9" fill="#FFDDBF" />
           <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />

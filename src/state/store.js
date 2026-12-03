@@ -547,12 +547,18 @@ export const useStore = create((set, get) => ({
     const { disponible, raison } = disponibilite(objet, compterMedaillesOr(donnees))
     if (!disponible) return { ok: false, raison: `Il te faut ${raison}.` }
 
+    // Les fonds d'écran se payent en cœurs reçus des camarades, pas en pièces
+    // gagnées en jouant (voir `monnaie` dans config/boutique.js).
+    const enCoeurs = objet.monnaie === 'coeurs'
     const prix = prixAffiche(objet)
-    if (donnees.pieces < prix) return { ok: false, raison: 'Il te manque des pièces.' }
+    if (enCoeurs ? donnees.coeursRecus < prix : donnees.pieces < prix) {
+      return { ok: false, raison: enCoeurs ? 'Il te manque des cœurs.' : 'Il te manque des pièces.' }
+    }
 
     get().modifier((d) => ({
       ...d,
-      pieces: d.pieces - prix,
+      pieces: enCoeurs ? d.pieces : d.pieces - prix,
+      coeursRecus: enCoeurs ? d.coeursRecus - prix : d.coeursRecus,
       objets: {
         ...d.objets,
         possedes: [...d.objets.possedes, idObjet],

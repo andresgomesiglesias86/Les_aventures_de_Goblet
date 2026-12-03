@@ -19,12 +19,12 @@ export default function ObjetClasse({ objet, taille = 72 }) {
       role="img"
       aria-label={objet.nom}
     >
-      {dessin(objet.forme, p, s)}
+      {dessin(objet.forme, p, s, objet.motif)}
     </svg>
   )
 }
 
-function dessin(forme, p, s) {
+function dessin(forme, p, s, motif) {
   switch (forme) {
     case 'tapis':
       return (
@@ -313,6 +313,14 @@ function dessin(forme, p, s) {
         </g>
       )
 
+    case 'costume-heros':
+      return (
+        <g>
+          <path d="M28 30 H72 L80 44 L70 49 V82 H30 V49 L20 44 Z" fill={p} />
+          <SymboleHerosVignette motif={motif} fill={s} />
+        </g>
+      )
+
     case 'cape':
       return (
         <g>
@@ -539,4 +547,36 @@ function Etoile({ cx, cy, r, fill }) {
     points.push(`${(cx + rayon * Math.cos(a)).toFixed(1)},${(cy + rayon * Math.sin(a)).toFixed(1)}`)
   }
   return <polygon points={points.join(' ')} fill={fill} />
+}
+
+/** Même jeu de motifs que `SymboleCostume` dans Goblet.jsx, à l'échelle de la vignette 100×100. */
+function SymboleHerosVignette({ motif, fill }) {
+  const cx = 50
+  const cy = 56
+  if (motif === 'eclair') {
+    return <path d="M56 36 L40 60 L50 60 L44 76 L64 52 L52 52 Z" fill={fill} />
+  }
+  if (motif === 'croissant') {
+    return <path d="M58 36 A18 18 0 1 0 58 76 A13 13 0 1 1 58 36 Z" fill={fill} />
+  }
+  if (motif === 'losange') {
+    return <polygon points={`${cx},38 ${cx + 15},56 ${cx},74 ${cx - 15},56`} fill={fill} />
+  }
+  if (motif === 'flamme') {
+    return (
+      <path
+        d="M50 34 C60 44 62 54 55 61 C57 54 52 51 50 56 C48 51 44 55 46 61 C38 54 40 42 50 34 Z"
+        fill={fill}
+      />
+    )
+  }
+  if (motif === 'toile') {
+    return (
+      <g stroke={fill} strokeWidth="1.8" fill="none">
+        <circle cx={cx} cy={cy} r="15" />
+        <path d="M50 41 V71 M35 56 H65 M39 45 L61 67 M61 45 L39 67" />
+      </g>
+    )
+  }
+  return <Etoile cx={cx} cy={cy} r={11} fill={fill} />
 }

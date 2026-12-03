@@ -15,10 +15,10 @@ describe('catalogue', () => {
     expect(gratuits.length).toBeGreaterThanOrEqual(10)
   })
 
-  it('les objets rares demandent peu de médailles d’or (seuil bas)', () => {
+  it('les objets rares demandent peu de médailles d’or (seuil bas), sauf les héros (seuil haut)', () => {
     const rares = objets.filter((o) => o.rarete === 'rare')
     for (const objet of rares) {
-      expect(objet.conditionOr).toBeLessThanOrEqual(5)
+      expect(objet.conditionOr).toBeLessThanOrEqual(objet.categorie === 'heros' ? 20 : 5)
     }
   })
 
