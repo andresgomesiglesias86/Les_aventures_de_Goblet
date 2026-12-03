@@ -17,6 +17,7 @@ import { creerSession, repondre as repondreSession, avancer, bilan } from '../en
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
 import { difficultePourNiveau } from '../data/fiches.js'
 import { synchroniserPersonnage, envoyerCadeau, chargerCadeauxNonVus, marquerCadeauxVus } from '../services/classe.js'
+import { sonBonneReponse, sonMauvaiseReponse } from '../utils/sons.js'
 export const PRIX_COEUR = 5
 export const PRIX_DON_PIECES = 5
 
@@ -156,6 +157,7 @@ export const useStore = create((set, get) => ({
 
     if (!resultat.questionTerminee) {
       // Erreur : on montre l'indice et on laisse réessayer. Rien n'est enregistré.
+      sonMauvaiseReponse()
       set({ retour: { type: 'indice', texte: question.indice } })
       return
     }
@@ -179,6 +181,9 @@ export const useStore = create((set, get) => ({
         erreurs,
       }
     })
+
+    if (resultat.statut === 'ratee') sonMauvaiseReponse()
+    else sonBonneReponse()
 
     // Une montée de niveau peut être célébrée ; une descente reste invisible.
     const nomCompetence = matiere.competences[question.competence]?.nomCourt ?? ''

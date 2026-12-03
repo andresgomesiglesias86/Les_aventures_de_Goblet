@@ -257,8 +257,6 @@ export default function Classe() {
         </div>
       </div>
 
-      <p className="text-center text-[16px] font-extrabold text-doux">Touche un + pour placer un objet.</p>
-
       {/* Choix du sexe de Goblet, juste au-dessus de la Boutique / Mes objets */}
       <div className="grid grid-cols-2 gap-2 rounded-3xl bg-white/60 p-1.5">
         <button

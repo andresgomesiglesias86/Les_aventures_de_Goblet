@@ -34,9 +34,9 @@ describe('pointsReponse', () => {
 
 describe('piecesReponse', () => {
   it('ne retire jamais de pièces', () => {
-    expect(piecesReponse('premier')).toBe(5)
-    expect(piecesReponse('deuxieme')).toBe(3)
-    expect(piecesReponse('indice')).toBe(1)
+    expect(piecesReponse('premier')).toBe(1)
+    expect(piecesReponse('deuxieme')).toBe(0)
+    expect(piecesReponse('indice')).toBe(0)
     expect(piecesReponse('ratee')).toBe(0)
   })
 })
@@ -50,11 +50,11 @@ describe('prixAffiche', () => {
 
 describe('bonusAVerser', () => {
   it('verse les paliers cumulés la première fois', () => {
-    expect(bonusAVerser('or', [])).toEqual({ pieces: 70, nouveaux: ['bronze', 'argent', 'or'] })
-    expect(bonusAVerser('bronze', [])).toEqual({ pieces: 10, nouveaux: ['bronze'] })
+    expect(bonusAVerser('or', [])).toEqual({ pieces: 7, nouveaux: ['bronze', 'argent', 'or'] })
+    expect(bonusAVerser('bronze', [])).toEqual({ pieces: 1, nouveaux: ['bronze'] })
   })
   it('ne reverse pas un bonus déjà obtenu', () => {
-    expect(bonusAVerser('or', ['bronze', 'argent'])).toEqual({ pieces: 40, nouveaux: ['or'] })
+    expect(bonusAVerser('or', ['bronze', 'argent'])).toEqual({ pieces: 4, nouveaux: ['or'] })
     expect(bonusAVerser('bronze', ['bronze'])).toEqual({ pieces: 0, nouveaux: [] })
   })
   it('sans médaille, aucun bonus', () => {

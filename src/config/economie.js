@@ -9,17 +9,17 @@ export const SCORE = {
 }
 
 export const PIECES = {
-  premierEssai: 5,
-  deuxiemeEssai: 3,
-  avecIndice: 1,
+  premierEssai: 1,
+  deuxiemeEssai: 0,
+  avecIndice: 0,
   ratee: 0,
   // Bonus versés une seule fois par niveau, cumulables.
-  bonusMedaille: { bronze: 10, argent: 20, or: 40 },
-  bonusTestBlanc: 20, // première fois qu'un test blanc est terminé
+  bonusMedaille: { bronze: 1, argent: 2, or: 4 },
+  bonusTestBlanc: 2, // première fois qu'un test blanc est terminé
   // Gros bonus unique, versé la première fois que les 5 châteaux d'une
   // aventure sont tous battus : nettement plus que le plus gros bonus de
   // médaille, pour que la fin de l'aventure se sente comme un événement.
-  bonusAventureTerminee: 150,
+  bonusAventureTerminee: 15,
 }
 
 /** La question bonus du château : plus difficile, et ses points comptent double. */

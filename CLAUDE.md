@@ -62,7 +62,17 @@ depuis, et ces changements priment sur le cahier des charges.
 Fond crème #FFF8EC, texte #3A2E39, texte doux #6B5E68, ciel #CFE9FA, herbe #BFE3A8, corail #F2655F
 (texte corail #C2413B), menthe #BDEBD6, lilas #DCCFF7, pêche #FFD8BF, jaune #FFE49A,
 bouton principal #2B7A45 (ombre #1E5A32), or #F2B632, argent #C9D1D9, bronze #D68A4F.
-Police Nunito 700–900. Coins 24–32 px, ombres plates `0 5px 0`. Boutons ≥ 56 px. Aucun son.
+Police Nunito 700–900. Coins 24–32 px, ombres plates `0 5px 0`. Boutons ≥ 56 px.
+
+## Sons
+
+Petits effets sonores synthétisés à la volée avec la Web Audio API (`src/utils/sons.js`), pas de
+fichier audio à charger : bonne/mauvaise réponse à une question, achat ou équipement d'un objet dans
+la Boutique, envoi d'un cœur/de pièces à un camarade, et un petit bruit en touchant un camarade dans
+la galerie de classe. Pas de son sur la simple navigation/clic de menu. Le contexte audio
+(`AudioContext`) est créé au premier appel, pas au chargement du module (politique des navigateurs,
+notamment Safari iOS, qui exige un geste utilisateur direct). Aucun élément `<audio>`/`<video>` n'est
+créé : le test `src/test/responsive.ecran.test.jsx` qui vérifie leur absence reste valide tel quel.
 
 ## Points à compléter
 

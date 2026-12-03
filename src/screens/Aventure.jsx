@@ -6,6 +6,7 @@ import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces } from '../components/Ui.jsx'
 import { PastilleMedaille, Cadenas, Jouer } from '../components/Icones.jsx'
 import { DecorMap } from '../components/DecorAventure.jsx'
+import { sonArriveeAventure } from '../utils/sons.js'
 
 const HAUTEUR_CARTE = 980
 const LARGEUR_CARTE = 350
@@ -46,8 +47,15 @@ export default function Aventure() {
 
   // Première arrivée sur ce monde : la cinématique d'intro passe avant la carte.
   useEffect(() => {
-    if (instance && monde && !(instance.cinematiquesVues ?? []).includes(monde.id)) aller('intro-monde')
-  }, [instance, monde, aller])
+    if (!instance || !monde) return
+    if (!(instance.cinematiquesVues ?? []).includes(monde.id)) {
+      aller('intro-monde')
+    } else {
+      // On reste bien sur la carte (pas de redirection) : petit jingle d'arrivée.
+      sonArriveeAventure()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instance?.id, monde?.id])
   const resultats = instance?.resultats ?? {}
   const enCours = monde ? niveauEnCours(resultats, monde.id) : 1
   const zone = useRef(null)
@@ -59,19 +67,25 @@ export default function Aventure() {
 
   if (!instance || !monde) return null
 
+  // Position de Goblet sur la carte, pour aligner le bouton Jouer du même côté.
+  const positionGoblet = POSITIONS[Math.min(enCours, POSITIONS.length) - 1]
+
   const estChateauChoisi = choisi > LONGUEURS.niveauxParMonde
   const titreChoisi = estChateauChoisi ? 'Sauve la princesse !' : monde.titresNiveaux[choisi - 1]
   const questionsChoisi = estChateauChoisi ? LONGUEURS.questionsChateau : LONGUEURS.questionsParNiveau
   const choisiDebloque = niveauDebloque(resultats, monde.id, choisi)
 
-  // La carte s'ouvre sur le niveau en cours.
+  // La carte s'ouvre tout en bas (niveau 1), pas sur Goblet. On attend une frame pour
+  // que la zone de défilement ait déjà sa taille réelle (clientHeight vaut 0 juste
+  // après le montage).
   useEffect(() => {
     const element = zone.current
     if (!element) return
-    const cible = POSITIONS[Math.min(enCours, POSITIONS.length) - 1]
-    const haut = cible.y - element.clientHeight / 2
-    element.scrollTop = Math.max(0, Math.min(haut, HAUTEUR_CARTE - element.clientHeight))
-  }, [enCours, mondeActifIndex])
+    const image = requestAnimationFrame(() => {
+      element.scrollTop = HAUTEUR_CARTE - element.clientHeight
+    })
+    return () => cancelAnimationFrame(image)
+  }, [mondeActifIndex])
 
   return (
     <Page>
@@ -139,32 +153,59 @@ export default function Aventure() {
           <motion.div
             className="absolute"
             animate={{
-              left: POSITIONS[Math.min(enCours, POSITIONS.length) - 1].x - 34,
-              top: POSITIONS[Math.min(enCours, POSITIONS.length) - 1].y - 96,
+              left: positionGoblet.x - 34,
+              top: positionGoblet.y - 96,
             }}
             transition={{ type: 'spring', stiffness: 120, damping: 18 }}
             style={{ pointerEvents: 'none' }}
           >
             <Goblet taille={68} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
           </motion.div>
+
+          {/* Bouton Jouer flottant, juste à côté de Goblet : à droite s'il est sur la
+              moitié gauche de la carte, à gauche sinon, pour ne jamais lui passer devant. */}
+          {choisi === enCours && (
+            <motion.button
+              type="button"
+              className="bouton absolute text-white"
+              style={{
+                top: positionGoblet.y - 66,
+                backgroundColor: 'rgba(242,101,95,0.95)',
+                boxShadow: '0 5px 0 rgba(194,65,59,0.95)',
+                ...(positionGoblet.x < LARGEUR_CARTE / 2
+                  ? { left: positionGoblet.x + 40 }
+                  : { right: LARGEUR_CARTE - positionGoblet.x + 40 }),
+              }}
+              animate={{ scale: [1, 1.08, 1] }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+              onClick={() => choisiDebloque && jouerNiveau(monde.id, choisi)}
+              disabled={!choisiDebloque}
+            >
+              <Jouer taille={22} />
+              <span>Jouer</span>
+            </motion.button>
+          )}
         </div>
       </div>
 
-      {/* Carte d'info : ce qu'on va jouer, puis le bouton pour lancer */}
+      {/* Carte d'info : ce qu'on va jouer. Le bouton Jouer est sur la carte, à côté de
+          Goblet, pour qu'elle le lance directement depuis sa position. */}
       <div className="carte p-4">
         <p className="text-[15px] font-extrabold text-doux">
           {estChateauChoisi ? 'Château' : `Niveau ${choisi}`} · {questionsChoisi} questions
         </p>
         <h2 className="mt-0.5 text-[21px] font-black leading-tight text-encre">{titreChoisi}</h2>
-        <button
-          type="button"
-          className="bouton bouton-principal mt-3 w-full"
-          onClick={() => choisiDebloque && jouerNiveau(monde.id, choisi)}
-          disabled={!choisiDebloque}
-        >
-          <Jouer taille={26} />
-          <span>Jouer</span>
-        </button>
+        {choisi !== enCours && (
+          <button
+            type="button"
+            className="bouton bouton-principal mt-3 w-full"
+            onClick={() => choisiDebloque && jouerNiveau(monde.id, choisi)}
+            disabled={!choisiDebloque}
+          >
+            <Jouer taille={26} />
+            <span>Jouer</span>
+          </button>
+        )}
       </div>
 
       {/* Les 5 mondes, fixes et traversés dans l'ordre : un simple indicateur de

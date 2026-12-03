@@ -7,6 +7,7 @@ import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
 import { Page, EnTete, CompteurPieces, CompteurMedaillesParType, Legende } from '../components/Ui.jsx'
 import { Piece, Cadenas } from '../components/Icones.jsx'
+import { sonAchat, sonObjetPose } from '../utils/sons.js'
 
 export default function Boutique() {
   const donnees = useStore((e) => e.donnees)
@@ -52,7 +53,10 @@ export default function Boutique() {
 
   const tenterAchat = (objet) => {
     const r = acheter(objet.id)
-    if (r.ok) setApercu(null)
+    if (r.ok) {
+      setApercu(null)
+      sonAchat()
+    }
     setMessage(r.ok ? { ok: true, texte: `${objet.nom} est à toi, et déjà porté !` } : { ok: false, texte: r.raison })
     setTimeout(() => setMessage(null), 2600)
   }
@@ -201,8 +205,12 @@ export default function Boutique() {
           onClick={() => {
             if (!apercu) return
             if (dejaPossede) {
-              if (dejaPorte) deposer(apercu.emplacement)
-              else equiper(apercu.id)
+              if (dejaPorte) {
+                deposer(apercu.emplacement)
+              } else {
+                equiper(apercu.id)
+                sonObjetPose()
+              }
             } else {
               tenterAchat(apercu)
             }

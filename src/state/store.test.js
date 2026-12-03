@@ -120,7 +120,7 @@ function instanceEssai() {
 }
 
 describe('boucle de jeu — aventure', () => {
-  it('un niveau parfait donne l’or, 100 pièces, et débloque le suivant', () => {
+  it('un niveau parfait donne l’or, 11 pièces, et débloque le suivant', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     expect(useStore.getState().ecran).toBe('question')
     expect(useStore.getState().question).toBeTruthy()
@@ -132,9 +132,9 @@ describe('boucle de jeu — aventure', () => {
     expect(useStore.getState().ecran).toBe('resultat')
     expect(resultatSession.medaille).toBe('or')
     expect(resultatSession.score).toBe(900)
-    // 4 questions × 5 pièces + bonus cumulés 10+20+40 = 90
-    expect(resultatSession.piecesTotales).toBe(90)
-    expect(donnees.pieces).toBe(90)
+    // 4 questions × 1 pièce + bonus cumulés 1+2+4 = 11
+    expect(resultatSession.piecesTotales).toBe(11)
+    expect(donnees.pieces).toBe(11)
     const resultats = instanceEssai().resultats
     expect(resultats[cleNiveau('campagne', 1)].medaille).toBe('or')
     expect(niveauDebloque(resultats, 'campagne', 2)).toBe(true)
@@ -145,14 +145,14 @@ describe('boucle de jeu — aventure', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const apresPremiere = useStore.getState().donnees.pieces
-    expect(apresPremiere).toBe(90)
+    expect(apresPremiere).toBe(11)
 
     useStore.getState().jouerNiveau('campagne', 1)
     jouerToutJuste()
     const r = useStore.getState().resultatSession
-    expect(r.piecesTotales).toBe(20) // seulement les pièces de réponses
+    expect(r.piecesTotales).toBe(4) // seulement les pièces de réponses
     expect(r.nouvellesMedailles).toEqual([])
-    expect(useStore.getState().donnees.pieces).toBe(110)
+    expect(useStore.getState().donnees.pieces).toBe(15)
   })
 
   it('le château a 10 questions, plus une question bonus', () => {
@@ -284,7 +284,7 @@ describe('exercice', () => {
     jouerToutJuste()
     const r = useStore.getState().resultatSession
     expect(r.medaille).toBe(null)
-    expect(r.piecesTotales).toBe(50)
+    expect(r.piecesTotales).toBe(10)
     expect(Object.keys(instanceEssai().resultats)).toHaveLength(0)
   })
 })
@@ -553,16 +553,16 @@ describe('devoir', () => {
     jouerToutJuste()
     const premier = useStore.getState().resultatSession
     expect(useStore.getState().donnees.testsBlancsTermines).toContain(idDevoir)
-    // 11 réponses justes du 1er coup (une ratée) = 55 pièces, + 20 de bonus de test blanc
-    expect(premier.pieces).toBe(55)
-    expect(premier.piecesTotales).toBe(75)
+    // 11 réponses justes du 1er coup (une ratée) = 11 pièces, + 2 de bonus de test blanc
+    expect(premier.pieces).toBe(11)
+    expect(premier.piecesTotales).toBe(13)
 
-    // Deuxième passage, sans faute : les 60 pièces de réponses, sans nouveau bonus.
+    // Deuxième passage, sans faute : les 12 pièces de réponses, sans nouveau bonus.
     useStore.getState().demarrerDevoir(idDevoir, 'test-blanc')
     jouerToutJuste()
     const second = useStore.getState().resultatSession
-    expect(second.pieces).toBe(60)
-    expect(second.piecesTotales).toBe(60)
+    expect(second.pieces).toBe(12)
+    expect(second.piecesTotales).toBe(12)
   })
 
   it('l’entraînement laisse les indices', () => {

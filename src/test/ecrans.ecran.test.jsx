@@ -1,9 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
 import { useStore } from '../state/store.js'
 import { scoreMaximum } from '../config/economie.js'
+
+// Évite tout appel réseau vers Supabase pendant les tests d'écrans.
+vi.mock('../services/classe.js', async (importOriginal) => {
+  const reel = await importOriginal()
+  return { ...reel, prenomDejaUtilise: vi.fn().mockResolvedValue(false) }
+})
 
 // Ces tests montent les vrais écrans dans jsdom : ils attrapent les plantages de rendu,
 // que les tests du moteur ne voient pas.
@@ -381,7 +387,7 @@ describe('Résultat', () => {
     render(<App />)
     expect(screen.getByText('Parfait !')).toBeTruthy()
     expect(screen.getByText('Or')).toBeTruthy()
-    expect(screen.getByText('+90')).toBeTruthy()
+    expect(screen.getByText('+11')).toBeTruthy()
     // Le détail des gains est ligne par ligne, avec le total en bas.
     expect(screen.getByText('Bonnes réponses')).toBeTruthy()
     expect(screen.getByText('Première médaille or')).toBeTruthy()
@@ -594,7 +600,27 @@ describe('Parents', () => {
     const champ = screen.getByLabelText('Prénom de l’enfant')
     await u.clear(champ)
     await u.type(champ, 'Lina')
-    expect(useStore.getState().donnees.profil.prenom).toBe('Lina')
+    await u.click(screen.getByRole('button', { name: 'Valider' }))
+    await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('Lina'))
+  })
+
+  it('refuse un prénom déjà utilisé par un·e camarade', async () => {
+    const classe = await import('../services/classe.js')
+    classe.prenomDejaUtilise.mockResolvedValueOnce(true)
+
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    render(<App />)
+    const champ = screen.getByLabelText('Prénom de l’enfant')
+    const prenomDepart = useStore.getState().donnees.profil.prenom
+    await u.clear(champ)
+    await u.type(champ, 'Léa')
+    await u.click(screen.getByRole('button', { name: 'Valider' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(/déjà utilisé/),
+    )
+    expect(useStore.getState().donnees.profil.prenom).toBe(prenomDepart)
   })
 
   it('affiche le tableau de progression avec le niveau réel', async () => {

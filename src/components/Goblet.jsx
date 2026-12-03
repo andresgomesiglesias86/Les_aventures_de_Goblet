@@ -97,7 +97,7 @@ export default function Goblet({
           <rect x="104" y="228" width="30" height="8" rx="4" fill="#6E4630" />
           <rect x="76" y="198" width="14" height="22" fill="#FFDDBF" />
           <rect x="110" y="198" width="14" height="22" fill="#FFDDBF" />
-          <path d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 L100 194 L92 204 H72 A6 6 0 0 1 66 198 Z" fill="#A8774F" />
+          <path d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 Q100 200 92 204 H72 A6 6 0 0 1 66 198 Z" fill="#A8774F" />
         </g>
         <g>
           <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" transform="rotate(16 62 152)" />
@@ -162,7 +162,7 @@ export default function Goblet({
         <rect x="76" y="198" width="14" height="22" fill="#FFDDBF" />
         <rect x="110" y="198" width="14" height="22" fill="#FFDDBF" />
         <path
-          d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 L100 194 L92 204 H72 A6 6 0 0 1 66 198 Z"
+          d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 Q100 200 92 204 H72 A6 6 0 0 1 66 198 Z"
           fill="#A8774F"
         />
       </g>
@@ -171,15 +171,22 @@ export default function Goblet({
       <g>
         {/* Bras pivotés à l'épaule (62,152) / (138,152) : la main retombe à mi-torse,
             au-dessus du short, et l'emmanchure reste couverte par la veste. */}
-        <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" transform="rotate(16 62 152)" />
-        {/* Le <g> porte la rotation de repos en attribut SVG ; Framer n'anime que le
-            geste de grattage par-dessus. Sans ce découpage, le transform CSS de Framer
-            écrase l'attribut rotate(...) et le bras retombe droit sur la jambe. */}
+        <g transform="rotate(16 62 152)">
+          <rect x="46" y="144" width="20" height="38" rx="10" fill="#6DB872" />
+          {/* La main doit tourner avec le bras : les deux dans le même <g>, sinon
+              elle reste figée à sa position de repos pendant que le bras bouge. */}
+          <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
+        </g>
+        {/* Le transform CSS que Framer injecte pour animer `rotate` remplace entièrement
+            l'attribut SVG transform="rotate(...)" du <g> (ils ne se cumulent pas) : dès que
+            l'animation "gratte" démarre, le bras doit donc retrouver sa rotation de repos
+            (-16°) dans les keyframes elles-mêmes, sinon il saute à 0° au début et à la fin
+            du geste. */}
         <motion.g
           transform="rotate(-16 138 152)"
           {...(humeur === 'gratte'
             ? {
-                animate: { rotate: [0, -54, -44, -54, 0] },
+                animate: { rotate: [-16, -118, -108, -118, -16] },
                 transition: { duration: 1.2, ease: 'easeInOut' },
                 style: { transformOrigin: '138px 152px', transformBox: 'view-box' },
               }
@@ -190,7 +197,6 @@ export default function Goblet({
               donc en (151.5, 177.3) à l'écran et suit le bras pendant le grattage. */}
           <circle cx="144" cy="180" r="9" fill="#FFDDBF" />
         </motion.g>
-        <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
         <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
         <path d="M100 140 V186" stroke="#5FA963" strokeWidth="3" strokeLinecap="round" />
         {tenue?.forme === 'pull-etoiles' ? (

@@ -5,6 +5,7 @@ import { Livre } from '../components/Icones.jsx'
 import Fiches from '../components/Fiches.jsx'
 import { MELANGE } from '../data/fiches.js'
 import { tauxReussite } from '../engine/adaptatif.js'
+import { prenomDejaUtilise } from '../services/classe.js'
 
 /** Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ». */
 const FICHES_MELANGE = { id: MELANGE, nom: 'Tous les sujets' }
@@ -20,6 +21,10 @@ export default function Parents() {
   const sujetsMasques = donnees.reglages.sujetsExerciceMasques ?? []
 
   const [confirmeReset, setConfirmeReset] = useState(false)
+  // Brouillon local du prénom : on ne l'enregistre qu'après vérification.
+  const [brouillonPrenom, setBrouillonPrenom] = useState(donnees.profil.prenom)
+  const [erreurPrenom, setErreurPrenom] = useState('')
+  const [validationEnCours, setValidationEnCours] = useState(false)
   // Compétence dont les fiches sont ouvertes (null = fiches fermées).
   const [fichesDe, setFichesDe] = useState(null)
   // Test ou devoir déplié pour voir ses sujets (null = rien de déplié).
@@ -41,14 +46,42 @@ export default function Parents() {
             Ce prénom est utilisé partout dans l’app pour s’adresser à l’enfant.
           </span>
         </div>
-        <input
-          type="text"
-          value={donnees.profil.prenom}
-          onChange={(e) => reglerPrenom(e.target.value)}
-          className="champ"
-          maxLength={20}
-          aria-label="Prénom de l’enfant"
-        />
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={brouillonPrenom}
+            onChange={(e) => {
+              setBrouillonPrenom(e.target.value)
+              if (erreurPrenom) setErreurPrenom('')
+            }}
+            className="champ flex-1"
+            maxLength={20}
+            aria-label="Prénom de l’enfant"
+          />
+          <button
+            type="button"
+            className="bouton-principal px-5"
+            disabled={validationEnCours || brouillonPrenom.trim() === '' || brouillonPrenom.trim() === donnees.profil.prenom}
+            onClick={async () => {
+              const propre = brouillonPrenom.trim()
+              setValidationEnCours(true)
+              const dejaUtilise = await prenomDejaUtilise(propre, donnees.deviceId)
+              setValidationEnCours(false)
+              if (dejaUtilise) {
+                setErreurPrenom('Ce prénom est déjà utilisé par un·e camarade. Choisis-en un autre.')
+                return
+              }
+              reglerPrenom(propre)
+            }}
+          >
+            Valider
+          </button>
+        </div>
+        {erreurPrenom && (
+          <span className="text-[12px] font-extrabold text-corail" role="alert">
+            {erreurPrenom}
+          </span>
+        )}
       </section>
 
       {/* ───── Futurs tests ───── */}

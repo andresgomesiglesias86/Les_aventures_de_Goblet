@@ -9,6 +9,10 @@ import { compterMedailles } from '../state/store.js'
 
 const CLASSE_ID = 'classe-unique'
 
+// Comptes de test/système créés côté Supabase : jamais de vrais camarades,
+// à ne jamais montrer dans la galerie de classe.
+const PRENOMS_CACHES = ['Modérateur', 'Invité']
+
 /** Envoie le personnage courant vers Supabase. Silencieux en cas d'échec. */
 export async function synchroniserPersonnage(donnees) {
   if (!supabase) return
@@ -48,19 +52,50 @@ export async function chargerCamarades() {
 
     return {
       ok: true,
-      personnages: data.map((ligne) => ({
-        deviceId: ligne.device_id,
-        prenom: ligne.prenom,
-        sexe: ligne.sexe ?? 'fille',
-        equipes: ligne.equipes ?? {},
-        pieces: ligne.pieces ?? 0,
-        medailles: ligne.nombre_medailles ?? 0,
-        coeursRecus: ligne.coeurs_recus ?? 0,
-      })),
+      personnages: data
+        .filter((ligne) => !PRENOMS_CACHES.includes(ligne.prenom))
+        .map((ligne) => ({
+          deviceId: ligne.device_id,
+          prenom: ligne.prenom,
+          sexe: ligne.sexe ?? 'fille',
+          equipes: ligne.equipes ?? {},
+          pieces: ligne.pieces ?? 0,
+          medailles: ligne.nombre_medailles ?? 0,
+          coeursRecus: ligne.coeurs_recus ?? 0,
+        })),
     }
   } catch (erreur) {
     console.warn('Chargement des camarades impossible.', erreur)
     return { ok: false }
+  }
+}
+
+/**
+ * Vérifie si un prénom est déjà utilisé par un autre personnage de la classe
+ * (comparaison insensible à la casse et aux espaces). Best-effort : si
+ * Supabase est indisponible, on considère le prénom libre plutôt que de
+ * bloquer l'enfant hors ligne.
+ * @param {string} prenom
+ * @param {string} deviceId le sien, à exclure de la comparaison
+ * @returns {Promise<boolean>}
+ */
+export async function prenomDejaUtilise(prenom, deviceId) {
+  if (!supabase) return false
+  const cherche = prenom.trim().toLowerCase()
+  if (!cherche) return false
+  try {
+    const { data, error } = await supabase
+      .from('personnages')
+      .select('device_id, prenom')
+      .eq('classe_id', CLASSE_ID)
+      .neq('device_id', deviceId)
+
+    if (error) throw error
+
+    return data.some((ligne) => ligne.prenom.trim().toLowerCase() === cherche)
+  } catch (erreur) {
+    console.warn('Vérification du prénom impossible.', erreur)
+    return false
   }
 }
 

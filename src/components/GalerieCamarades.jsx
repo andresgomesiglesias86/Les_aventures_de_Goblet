@@ -5,6 +5,7 @@ import { Piece, Coeur, MedaillePetite } from './Icones.jsx'
 import { Modale } from './Ui.jsx'
 import { chargerCamarades } from '../services/classe.js'
 import { useStore, PRIX_COEUR, PRIX_DON_PIECES } from '../state/store.js'
+import { sonCamaradeTouche, sonCoeurEnvoye } from '../utils/sons.js'
 
 // Petite suite pseudo-aléatoire mais stable (dérivée d'une graine), pour que
 // chaque camarade ait son propre comportement sans dépendre de Math.random().
@@ -212,6 +213,7 @@ export default function GalerieCamarades() {
 
   function toucherCamarade(camarade) {
     if (camarade.deviceId === donnees.deviceId || envoiEnCours) return
+    sonCamaradeTouche()
     setCamaradeChoisi(camarade)
   }
 
@@ -229,6 +231,7 @@ export default function GalerieCamarades() {
 
     const nomCadeau = type === 'coeur' ? 'un cœur' : `${PRIX_DON_PIECES} pièces`
     if (resultat.ok) {
+      sonCoeurEnvoye()
       setMessage({ texte: `Tu as envoyé ${nomCadeau} à ${camarade.prenom} !`, type: 'ok' })
     } else if (resultat.raison === 'deja-envoye') {
       setMessage({ texte: `Tu as déjà envoyé ça à ${camarade.prenom} aujourd’hui.`, type: 'info' })

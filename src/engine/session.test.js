@@ -31,13 +31,13 @@ describe('verifier', () => {
 })
 
 describe('score et combo', () => {
-  it('bonne réponse du 1er coup : 100 points, 5 pièces, combo qui monte', () => {
+  it('bonne réponse du 1er coup : 100 points, 1 pièce, combo qui monte', () => {
     const s = creerSession({ mode: 'aventure', nombreQuestions: 6 })
     const r = repondre(s, Q(42), 42)
     expect(r.correcte).toBe(true)
     expect(r.statut).toBe('premier')
     expect(r.points).toBe(100)
-    expect(r.pieces).toBe(5)
+    expect(r.pieces).toBe(1)
     expect(r.session.combo).toBe(2)
     expect(r.questionTerminee).toBe(true)
   })
@@ -69,13 +69,13 @@ describe('score et combo', () => {
     expect(faux.questionTerminee).toBe(false) // on peut réessayer
   })
 
-  it('réponse juste au 2e essai : 50 points × combo remis à 1, 3 pièces', () => {
+  it('réponse juste au 2e essai : 25 points × combo remis à 1, pas de pièce', () => {
     const s = creerSession({ mode: 'aventure', nombreQuestions: 6 })
     const apresErreur = repondre(s, Q(42), 7).session
     const r = repondre(apresErreur, Q(42), 42)
     expect(r.statut).toBe('indice') // l'indice a été affiché après l'erreur
     expect(r.points).toBe(25)
-    expect(r.pieces).toBe(1)
+    expect(r.pieces).toBe(0)
     expect(r.session.combo).toBe(1)
   })
 })
@@ -138,7 +138,7 @@ describe('bilan', () => {
     expect(b.score).toBe(1500)
     expect(b.scoreMax).toBe(1500)
     expect(b.medaille).toBe('or')
-    expect(b.pieces).toBe(30)
+    expect(b.pieces).toBe(6)
     expect(b.premierCoup).toBe(6)
     expect(b.parCompetence['bonds-5']).toEqual({ posees: 3, reussies: 3, premierCoup: 3 })
     expect(b.parCompetence.addition.posees).toBe(3)
@@ -149,6 +149,6 @@ describe('bilan', () => {
     s = avancer(repondre(s, Q(42), 42).session)
     s = avancer(repondre(s, Q(42), 42).session)
     expect(bilan(s).medaille).toBe(null)
-    expect(bilan(s).pieces).toBe(10)
+    expect(bilan(s).pieces).toBe(2)
   })
 })
