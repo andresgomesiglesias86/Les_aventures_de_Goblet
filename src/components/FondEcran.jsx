@@ -4,24 +4,31 @@
  * Sert à la fois pour la grande bannière et pour les vignettes de la boutique
  * (passer `vignette` réduit le viewBox à un carré pour les mêmes dessins).
  */
+// Carré 80×80 à cadrer sur le sujet principal de chaque paysage pour la
+// vignette de la boutique : chaque composition place son sujet à un endroit
+// différent (en bas, à droite, au centre), un simple recadrage centré sur le
+// viewBox entier ratait donc le sujet pour la plupart des formes.
+const FOCUS_VIGNETTE = {
+  chateau: '95 60 160 160',
+  fusee: '110 10 130 130',
+  'parc-attractions': '15 25 150 150',
+  piscine: '95 75 160 160',
+  plage: '195 10 160 160',
+}
+
 export default function FondEcran({ objet, vignette = false }) {
   const { principale: p, secondaire: s } = objet.couleurs ?? {}
+  const viewBoxVignette = FOCUS_VIGNETTE[objet.forme] ?? '95 15 160 160'
 
   return (
     <svg
-      viewBox={vignette ? '0 0 100 100' : '0 0 350 190'}
-      preserveAspectRatio={vignette ? 'xMidYMid meet' : 'xMidYMax slice'}
-      className={vignette ? '' : 'absolute inset-0 h-full w-full'}
-      width={vignette ? 72 : undefined}
-      height={vignette ? 72 : undefined}
+      viewBox={vignette ? viewBoxVignette : '0 0 350 190'}
+      preserveAspectRatio={vignette ? 'xMidYMid slice' : 'xMidYMax slice'}
+      className={vignette ? 'h-full w-full' : 'absolute inset-0 h-full w-full'}
       role="img"
       aria-label={objet.nom}
     >
-      {vignette ? (
-        <g transform="translate(-125, -45) scale(1)">{dessin(objet.forme, p, s)}</g>
-      ) : (
-        dessin(objet.forme, p, s)
-      )}
+      {dessin(objet.forme, p, s)}
     </svg>
   )
 }

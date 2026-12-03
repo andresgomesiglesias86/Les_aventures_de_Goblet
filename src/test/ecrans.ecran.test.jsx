@@ -8,7 +8,13 @@ import { scoreMaximum } from '../config/economie.js'
 // Évite tout appel réseau vers Supabase pendant les tests d'écrans.
 vi.mock('../services/classe.js', async (importOriginal) => {
   const reel = await importOriginal()
-  return { ...reel, trouverCamaradeParPrenom: vi.fn().mockResolvedValue(null) }
+  return {
+    ...reel,
+    trouverCamaradeParPrenom: vi.fn().mockResolvedValue(null),
+    synchroniserPersonnage: vi.fn().mockResolvedValue(undefined),
+    monPersonnage: vi.fn().mockResolvedValue({ ok: false }),
+    chargerCadeauxNonVus: vi.fn().mockResolvedValue({ ok: false }),
+  }
 })
 
 // Ces tests montent les vrais écrans dans jsdom : ils attrapent les plantages de rendu,

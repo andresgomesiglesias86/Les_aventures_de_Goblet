@@ -16,7 +16,13 @@ import {
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
 import { difficultePourNiveau } from '../data/fiches.js'
-import { synchroniserPersonnage, envoyerCadeau, chargerCadeauxNonVus, marquerCadeauxVus } from '../services/classe.js'
+import {
+  synchroniserPersonnage,
+  monPersonnage,
+  envoyerCadeau,
+  chargerCadeauxNonVus,
+  marquerCadeauxVus,
+} from '../services/classe.js'
 import { sonBonneReponse, sonMauvaiseReponse } from '../utils/sons.js'
 export const PRIX_COEUR = 5
 export const PRIX_DON_PIECES = 5
@@ -35,8 +41,21 @@ export const useStore = create((set, get) => ({
   // ───────────────────────── Données persistées ─────────────────────────
   donnees: donneesInitiales,
 
-  /** Pousse l'état courant (pièces, médailles, apparence...) vers la galerie de classe. */
-  synchroniserPersonnageMaintenant() {
+  /**
+   * Au chargement de l'app : relit d'abord son propre personnage sur Supabase,
+   * qui fait foi pour les pièces et les cœurs reçus (cadeaux reçus pendant que
+   * l'app était fermée, mais aussi une correction faite directement en base) ;
+   * pousse ensuite l'état courant pour rester à jour partout.
+   */
+  async synchroniserPersonnageMaintenant() {
+    const resultat = await monPersonnage(get().donnees.deviceId)
+    if (resultat.ok) {
+      get().modifier((d) => ({
+        ...d,
+        pieces: resultat.pieces,
+        coeursRecus: resultat.coeursRecus,
+      }))
+    }
     synchroniserPersonnage(get().donnees)
   },
 

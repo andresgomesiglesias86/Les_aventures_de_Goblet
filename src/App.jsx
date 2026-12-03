@@ -52,9 +52,9 @@ export default function App() {
     chargerCadeauxRecus()
   }, [chargerCadeauxRecus])
 
-  // Au chargement de la page, l'état local (pièces, médailles...) peut avoir
-  // changé depuis la dernière synchro (fermeture de l'app avant une sync,
-  // session précédente hors ligne...) : on repousse l'état courant par sécurité.
+  // Au chargement de la page : relit d'abord les pièces/cœurs reçus pendant
+  // que l'app était fermée (voir `synchroniserPersonnageMaintenant`), puis
+  // repousse l'état courant vers la galerie de classe.
   useEffect(() => {
     synchroniserPersonnageMaintenant()
   }, [synchroniserPersonnageMaintenant])

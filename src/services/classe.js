@@ -36,6 +36,33 @@ export async function synchroniserPersonnage(donnees) {
 }
 
 /**
+ * Relit son propre personnage sur Supabase : source de vérité pour les
+ * compteurs qu'un tiers peut modifier pendant que l'app est fermée (cœurs et
+ * pièces reçus en cadeau, via `appliquer_cadeau`). Sans ça, rouvrir l'app
+ * pousserait l'ancien état local et écraserait silencieusement le cadeau reçu.
+ * @param {string} deviceId
+ * @returns {Promise<{ ok: true, pieces, coeursRecus } | { ok: false }>}
+ */
+export async function monPersonnage(deviceId) {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('personnages')
+      .select('pieces, coeurs_recus')
+      .eq('device_id', deviceId)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return { ok: false }
+
+    return { ok: true, pieces: data.pieces ?? 0, coeursRecus: data.coeurs_recus ?? 0 }
+  } catch (erreur) {
+    console.warn('Lecture du personnage impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/**
  * Récupère les personnages de la classe, le sien compris.
  * @returns {Promise<{ ok: true, personnages: Array<{deviceId, prenom, equipes, pieces, medailles, coeursRecus}> } | { ok: false }>}
  */

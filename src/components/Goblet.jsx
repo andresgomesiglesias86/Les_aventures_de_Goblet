@@ -202,7 +202,11 @@ export default function Goblet({
           <circle cx="144" cy="180" r="9" fill="#FFDDBF" />
         </motion.g>
         <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
-        <path d="M100 140 V186" stroke="#5FA963" strokeWidth="3" strokeLinecap="round" />
+        {/* Couture centrale de la veste par défaut : un déguisement de héros couvre le
+            torse d'un seul tenant, sans fermeture apparente, donc pas de couture dessus. */}
+        {tenue?.forme !== 'costume-heros' && (
+          <path d="M100 140 V186" stroke="#5FA963" strokeWidth="3" strokeLinecap="round" />
+        )}
         {tenue?.forme === 'costume-heros' ? (
           <SymboleCostume motif={tenue.motif} fill={tenue.couleurs.secondaire} />
         ) : tenue?.forme === 'pull-etoiles' ? (
