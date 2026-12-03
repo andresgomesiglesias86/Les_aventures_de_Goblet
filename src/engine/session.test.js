@@ -63,7 +63,7 @@ describe('score et combo', () => {
 
     const faux = repondre(s, Q(42), 7)
     expect(faux.correcte).toBe(false)
-    expect(faux.montreIndice).toBe(true)
+    expect(faux.montreIndice).toBe(false) // l'indice n'arrive qu'à la 3e faute
     expect(faux.session.combo).toBe(1)
     expect(faux.session.pieces).toBe(piecesAvant) // jamais de perte
     expect(faux.questionTerminee).toBe(false) // on peut réessayer
@@ -73,19 +73,32 @@ describe('score et combo', () => {
     const s = creerSession({ mode: 'aventure', nombreQuestions: 6 })
     const apresErreur = repondre(s, Q(42), 7).session
     const r = repondre(apresErreur, Q(42), 42)
-    expect(r.statut).toBe('indice') // l'indice a été affiché après l'erreur
-    expect(r.points).toBe(25)
+    expect(r.statut).toBe('deuxieme') // pas encore d'indice affiché à ce stade
+    expect(r.points).toBe(50)
     expect(r.pieces).toBe(0)
     expect(r.session.combo).toBe(1)
   })
 })
 
 describe('jamais punitif', () => {
-  it('une erreur donne un indice et un nouvel essai', () => {
+  it('une 1re erreur ne montre pas encore l’indice, mais permet de réessayer', () => {
     const s = creerSession({ mode: 'aventure', nombreQuestions: 6 })
     const r = repondre(s, Q(42), 1)
-    expect(r.session.indiceAffiche).toBe(true)
+    expect(r.montreIndice).toBe(false)
+    expect(r.session.indiceAffiche).toBe(false)
     expect(r.session.essais).toBe(1)
+  })
+
+  it('l’indice n’apparaît qu’à la 3e faute sur la même question', () => {
+    const s = creerSession({ mode: 'aventure', nombreQuestions: 6 })
+    const premiere = repondre(s, Q(42), 1)
+    expect(premiere.montreIndice).toBe(false)
+    const deuxieme = repondre(premiere.session, Q(42), 2)
+    expect(deuxieme.montreIndice).toBe(true)
+    expect(deuxieme.session.essais).toBe(2)
+    const troisieme = repondre(deuxieme.session, Q(42), 3)
+    expect(troisieme.statut).toBe('ratee')
+    expect(troisieme.questionTerminee).toBe(true)
   })
 
   it('aucune réponse ne fait baisser le score ni les pièces', () => {

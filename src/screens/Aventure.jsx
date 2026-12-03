@@ -8,22 +8,18 @@ import { PastilleMedaille, Cadenas, Jouer } from '../components/Icones.jsx'
 import { DecorMap } from '../components/DecorAventure.jsx'
 import { sonArriveeAventure } from '../utils/sons.js'
 
-const HAUTEUR_CARTE = 980
+const HAUTEUR_CARTE = 640
 const LARGEUR_CARTE = 350
 
 /** Position de chaque niveau sur le chemin, du bas (niveau 1) vers le haut (château). */
 const POSITIONS = [
-  { x: 72, y: 880 },
-  { x: 170, y: 822 },
-  { x: 262, y: 762 },
-  { x: 180, y: 692 },
-  { x: 82, y: 632 },
-  { x: 160, y: 556 },
-  { x: 268, y: 498 },
-  { x: 188, y: 424 },
-  { x: 88, y: 360 },
-  { x: 176, y: 288 },
-  { x: 176, y: 160 }, // le château
+  { x: 72, y: 580 },
+  { x: 170, y: 500 },
+  { x: 262, y: 420 },
+  { x: 180, y: 340 },
+  { x: 82, y: 260 },
+  { x: 160, y: 180 },
+  { x: 176, y: 70 }, // le château
 ]
 
 export default function Aventure() {
@@ -40,7 +36,7 @@ export default function Aventure() {
     if (!instance) aller('aventures')
   }, [instance, aller])
 
-  // Les 5 mondes sont fixes et toujours traversés dans cet ordre : l'index
+  // Les mondes sont fixes et toujours traversés dans cet ordre : l'index
   // actif n'est plus un choix libre, il avance tout seul quand un château est battu.
   const mondeActifIndex = instance?.mondeActifIndex ?? 0
   const monde = instance ? matiere.mondes[mondeActifIndex] : null
@@ -71,7 +67,7 @@ export default function Aventure() {
   const positionGoblet = POSITIONS[Math.min(enCours, POSITIONS.length) - 1]
 
   const estChateauChoisi = choisi > LONGUEURS.niveauxParMonde
-  const titreChoisi = estChateauChoisi ? 'Sauve la princesse !' : monde.titresNiveaux[choisi - 1]
+  const titreChoisi = estChateauChoisi ? 'Sauve le château des méchants mots !' : monde.titresNiveaux[choisi - 1]
   const questionsChoisi = estChateauChoisi ? LONGUEURS.questionsChateau : LONGUEURS.questionsParNiveau
   const choisiDebloque = niveauDebloque(resultats, monde.id, choisi)
 
@@ -208,7 +204,7 @@ export default function Aventure() {
         )}
       </div>
 
-      {/* Les 5 mondes, fixes et traversés dans l'ordre : un simple indicateur de
+      {/* Les mondes, fixes et traversés dans l'ordre : un simple indicateur de
           progression, plus un sélecteur libre. On ne peut revoir qu'un monde déjà
           ouvert (le château précédent battu), jamais sauter en avant. */}
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -240,7 +236,17 @@ export default function Aventure() {
   )
 }
 
-function PointNiveau({ numero, position, estChateau, medaille, debloque, courant, selectionne, titre, onClick }) {
+function PointNiveau({
+  numero,
+  position,
+  estChateau,
+  medaille,
+  debloque,
+  courant,
+  selectionne,
+  titre,
+  onClick,
+}) {
   // Le point sélectionné grossit et passe en jaune, comme dans la maquette.
   const taille = estChateau ? 92 : selectionne ? 68 : 62
   const fond = !debloque ? 'bg-white/70 text-doux' : selectionne ? 'bg-jaune text-encre' : 'bg-white text-encre'
@@ -286,13 +292,12 @@ function PointNiveau({ numero, position, estChateau, medaille, debloque, courant
         )}
       </button>
 
-      {/* Sous le château : le bandeau et la princesse */}
+      {/* Sous le château : le bandeau */}
       {estChateau && (
         <div className="mt-1.5 flex flex-col items-center gap-1">
           <span className="whitespace-nowrap rounded-full bg-corail px-3 py-1 text-[13px] font-black text-white">
-            Sauve la princesse !
+            Sauve le château des méchants mots !
           </span>
-          <span className="whitespace-nowrap text-[11px] font-extrabold text-encre/70">Château · 10 questions</span>
         </div>
       )}
       {courant && !selectionne && !estChateau && (

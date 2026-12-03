@@ -562,6 +562,28 @@ function EffetSpecial({ objet }) {
     )
   }
 
+  if (objet.forme === 'ballons') {
+    const ballons = [
+      [40, 60, principale],
+      [100, 30, secondaire],
+      [160, 55, principale],
+    ]
+    return (
+      <g>
+        {ballons.map(([cx, cy, fill], i) => (
+          <motion.g
+            key={i}
+            animate={{ y: [0, -10, 0] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 }}
+          >
+            <path d={`M${cx} ${cy + 24} L${cx} ${cy + 60}`} stroke="#A8774F" strokeWidth="2" fill="none" />
+            <ellipse cx={cx} cy={cy} rx="16" ry="20" fill={fill} />
+          </motion.g>
+        ))}
+      </g>
+    )
+  }
+
   if (objet.forme === 'danse') {
     return (
       <motion.g

@@ -123,7 +123,11 @@ export default function Question() {
     session.indiceAffiche && typeof question.reponse === 'number' && question.reponse <= 100 && question.reponse >= 10
 
   const humeur =
-    retour?.type === 'juste' ? 'saut' : retour?.type === 'indice' || retour?.type === 'rate' ? 'gratte' : 'idle'
+    retour?.type === 'juste'
+      ? 'saut'
+      : retour?.type === 'indice' || retour?.type === 'rate' || retour?.type === 'reessaie'
+        ? 'gratte'
+        : 'idle'
 
   return (
     <div className="min-h-[100dvh] bg-creme">
@@ -234,6 +238,17 @@ export default function Question() {
                 className="flex min-h-[72px] items-center justify-center text-center text-[17px] font-extrabold text-doux"
               >
                 {question.saisie === 'pave' ? 'Tape ta réponse, puis valide.' : 'Choisis ta réponse, puis valide.'}
+              </motion.div>
+            )}
+
+            {retour?.type === 'reessaie' && (
+              <motion.div
+                key="reessaie"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex min-h-[72px] items-center justify-center rounded-3xl bg-peche px-4 py-3 text-center text-[17px] font-extrabold text-corail-fonce"
+              >
+                Pas tout à fait, essaie encore !
               </motion.div>
             )}
 

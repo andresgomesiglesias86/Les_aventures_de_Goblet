@@ -108,7 +108,7 @@ export function sauvegardeInitiale() {
 
     // Modèle AventureInstance : une partie d'aventure indépendante, avec sa
     // propre progression. Liste bornée à 10 entrées (appliqué côté store).
-    // Traverse toujours les 5 mondes fixes de la matière, dans l'ordre ; seuls
+    // Traverse toujours tous les mondes fixes de la matière, dans l'ordre ; seuls
     // les sujets travaillés (`competencesChoisies`) se choisissent.
     // { id, creeLe, idMatiere, competencesChoisies, mondeActifIndex, reglageDifficulte, resultats, terminee, termineeLe, cinematiquesVues }
     aventures: [],

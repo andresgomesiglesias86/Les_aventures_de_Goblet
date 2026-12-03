@@ -42,12 +42,16 @@ export const useStore = create((set, get) => ({
     const enregistrees = storage.save(suivantes)
     set({ donnees: enregistrees })
 
-    // Le personnage (prénom, apparence) part vers la galerie de classe dès
-    // qu'il change ; le reste de la partie (scores, pièces...) reste local.
+    // Le personnage (prénom, apparence, pièces, médailles) part vers la
+    // galerie de classe dès qu'un de ces champs change.
     const prenomChange = enregistrees.profil.prenom !== actuelles.profil.prenom
     const equipesChangees = enregistrees.objets.equipes !== actuelles.objets.equipes
     const sexeChange = enregistrees.reglages.sexe !== actuelles.reglages.sexe
-    if (prenomChange || equipesChangees || sexeChange) synchroniserPersonnage(enregistrees)
+    const piecesChangees = enregistrees.pieces !== actuelles.pieces
+    const medaillesChangees = compterMedailles(enregistrees) !== compterMedailles(actuelles)
+    if (prenomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees) {
+      synchroniserPersonnage(enregistrees)
+    }
 
     return enregistrees
   },
@@ -156,9 +160,15 @@ export const useStore = create((set, get) => ({
     set({ session: resultat.session })
 
     if (!resultat.questionTerminee) {
-      // Erreur : on montre l'indice et on laisse réessayer. Rien n'est enregistré.
+      // Erreur : on laisse réessayer, sans rien enregistrer. L'indice ne
+      // s'affiche qu'à la 3e faute (voir `session.js`) ; avant, juste une
+      // invitation à réessayer, pour laisser l'enfant chercher seule.
       sonMauvaiseReponse()
-      set({ retour: { type: 'indice', texte: question.indice } })
+      set({
+        retour: resultat.montreIndice
+          ? { type: 'indice', texte: question.indice }
+          : { type: 'reessaie' },
+      })
       return
     }
 
@@ -273,7 +283,7 @@ export const useStore = create((set, get) => ({
 
           // Le château du dernier monde vient d'être battu pour la première
           // fois : l'aventure entière est terminée, un gros bonus unique
-          // célèbre les 5 mondes plutôt qu'un simple niveau.
+          // célèbre tous les mondes plutôt qu'un simple niveau.
           const dernierMonde = matiereInstance.mondes.at(-1)
           const vientDeFinir =
             session.contexte.estChateau &&
@@ -347,12 +357,12 @@ export const useStore = create((set, get) => ({
 
   /**
    * Crée une nouvelle instance d'aventure et la sélectionne. Elle traverse
-   * toujours les 5 mondes de la matière, dans leur ordre fixe : seuls les
+   * toujours tous les mondes de la matière, dans leur ordre fixe : seuls les
    * sujets travaillés dans chaque monde se choisissent à la création.
    * @param {object} config
    * @param {string} [config.idMatiere] par défaut la matière active
    * @param {string[]} config.competencesChoisies sujets cochés à la création
-   * @param {number} [config.reglageDifficulte] -1 | 0 | 1, décalage sur la courbe du monde
+   * @param {number} [config.reglageDifficulte] 0 | 1 | 2 (facile/moyen/difficile), décalage sur la courbe du monde
    * @returns {string|null} id de l'instance créée, ou `null` si la limite de 10 est atteinte
    */
   creerAventure({ idMatiere, competencesChoisies, reglageDifficulte = 0 } = {}) {

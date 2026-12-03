@@ -47,7 +47,7 @@ export const LONGUEURS = {
   questionsParNiveau: 4,
   questionsChateau: 10,
   questionsExercice: 10,
-  niveauxParMonde: 10,
+  niveauxParMonde: 6,
 }
 
 export const PRIX = {

@@ -42,7 +42,7 @@ export const competences = {
     nom: 'Dizaines et unités',
     nomCourt: 'Dizaines',
     description: 'Dénombrer par paquets de 10, unités et dizaines',
-    generateurs: [g.compterBlocs, g.decomposer],
+    generateurs: [g.compterBlocs, g.compterBlocsQcm, g.decomposer],
     prerequis: ['suite-numerique'],
     titres: [
       'Les paquets de dix',
@@ -87,7 +87,7 @@ export const competences = {
     nom: 'Compter de 2 en 2',
     nomCourt: 'De 2 en 2',
     description: 'Avancer de deux en deux',
-    generateurs: [g.bonds],
+    generateurs: [g.bonds, g.bondsArriere],
     options: { pas: 2 },
     prerequis: ['suite-numerique'],
     titres: ['De deux en deux', 'Plus loin de deux en deux', 'Les trous au milieu'],
@@ -97,7 +97,7 @@ export const competences = {
     nom: 'Compter de 5 en 5',
     nomCourt: 'De 5 en 5',
     description: 'Avancer de cinq en cinq',
-    generateurs: [g.bonds],
+    generateurs: [g.bonds, g.bondsArriere],
     options: { pas: 5 },
     prerequis: ['suite-numerique'],
     titres: ['De cinq en cinq', 'Plus loin de cinq en cinq', 'Les grands bonds'],
@@ -107,7 +107,7 @@ export const competences = {
     nom: 'Compter de 10 en 10',
     nomCourt: 'De 10 en 10',
     description: 'Avancer de dix en dix',
-    generateurs: [g.bonds],
+    generateurs: [g.bonds, g.bondsArriere],
     options: { pas: 10 },
     prerequis: ['dizaines-unites'],
     titres: ['De dix en dix', 'Les bonds de dix', 'Jusqu’à cent'],
@@ -117,7 +117,7 @@ export const competences = {
     nom: 'Additions',
     nomCourt: 'Additions',
     description: 'Additionner jusqu’à 100',
-    generateurs: [g.calcul],
+    generateurs: [g.calcul, g.probleme],
     options: { operation: 'addition' },
     prerequis: ['dizaines-unites'],
     titres: [
@@ -133,7 +133,7 @@ export const competences = {
     nom: 'Soustractions',
     nomCourt: 'Soustractions',
     description: 'Soustraire jusqu’à 100',
-    generateurs: [g.calcul],
+    generateurs: [g.calcul, g.probleme],
     options: { operation: 'soustraction' },
     prerequis: ['addition'],
     titres: [
@@ -149,11 +149,12 @@ export const competences = {
 export const listeCompetences = Object.values(competences)
 
 /**
- * Les 5 mondes de l'aventure, fixes et toujours traversés dans cet ordre
- * (campagne → forêt → ville → plage → montagne). Chaque monde : 10 niveaux + un
- * château. `difficulteBase` donne la difficulté du niveau 1 ; elle monte jusqu'à
- * `difficulteMax` au niveau 10. `decor` pilote le thème visuel (voir
- * `components/DecorAventure.jsx`), découplé de `id` pour rester stable si l'id change.
+ * Les 7 mondes de l'aventure, fixes et toujours traversés dans cet ordre
+ * (campagne → forêt → village → ville → plage → désert → montagne). Chaque
+ * monde : 6 niveaux + un château. `difficulteBase` donne la difficulté du
+ * niveau 1 ; elle monte jusqu'à `difficulteMax` au niveau 6. `decor` pilote le
+ * thème visuel (voir `components/DecorAventure.jsx`), découplé de `id` pour
+ * rester stable si l'id change.
  */
 export const mondes = [
   {
@@ -170,13 +171,9 @@ export const mondes = [
       'Les premiers pas',
       'Nombre avant, nombre après',
       'La suite des nombres',
-      'Nombre avant, nombre après',
       'Sur la ligne des nombres',
-      'Jusqu’à cinquante',
       'Les trous dans la suite',
       'Les passages de dizaine',
-      'Jusqu’à cent',
-      'La grande suite',
     ],
   },
   {
@@ -184,7 +181,7 @@ export const mondes = [
     numero: 2,
     nom: 'Forêt des Dizaines',
     sousTitre: 'Dans cette forêt, les nombres se cachent par paquets de dix. Trouvons-les tous !',
-    competences: ['dizaines-unites', 'mot-nombre'],
+    competences: ['dizaines-unites'],
     couleur: '#A9D893',
     decor: 'foret',
     difficulteBase: 1,
@@ -194,17 +191,32 @@ export const mondes = [
       'Compter les barres',
       'Dizaines et unités',
       'Décomposer un nombre',
+      'Dizaines mélangées',
+      'Tout jusqu’à cent',
+    ],
+  },
+  {
+    id: 'village',
+    numero: 3,
+    nom: 'Village des Mots-Nombres',
+    sousTitre: 'Ici, les nombres se racontent en mots. Sauras-tu les reconnaître ?',
+    competences: ['mot-nombre'],
+    couleur: '#FFD8BF',
+    decor: 'village',
+    difficulteBase: 2,
+    difficulteMax: 4,
+    titresNiveaux: [
       'Du mot au nombre',
       'Septante et nonante',
       'Lire les grands nombres',
-      'Dizaines mélangées',
-      'Tout jusqu’à cent',
+      'Écrire les grands nombres',
+      'Les mots qui se ressemblent',
       'La forêt profonde',
     ],
   },
   {
     id: 'ville',
-    numero: 3,
+    numero: 4,
     nom: 'Ville des Comparaisons',
     sousTitre: 'Dans la grande ville, il faut savoir qui est le plus grand pour avancer. Prêt·e ?',
     competences: ['comparaison'],
@@ -216,18 +228,14 @@ export const mondes = [
       'Plus grand ou plus petit',
       'Les signes < et >',
       'Ranger trois nombres',
-      'Du plus petit au plus grand',
-      'Du plus grand au plus petit',
       'Encadrer un nombre',
       'Intercaler',
-      'Les nombres qui se ressemblent',
-      'Jusqu’au sommet',
       'Le grand défi',
     ],
   },
   {
     id: 'plage',
-    numero: 4,
+    numero: 5,
     nom: 'Plage des Bonds',
     sousTitre: 'Les vagues avancent par bonds. Saute avec moi de 2 en 2, de 5 en 5, de 10 en 10 !',
     competences: ['bonds-10', 'bonds-2', 'bonds-5'],
@@ -240,34 +248,45 @@ export const mondes = [
       'De deux en deux',
       'De cinq en cinq',
       'Les bonds mélangés',
-      'Plus loin de deux en deux',
-      'Plus loin de cinq en cinq',
       'Les trous au milieu',
-      'Les grands bonds',
-      'Jusqu’à cent',
       'Les vagues du large',
     ],
   },
   {
+    id: 'desert',
+    numero: 6,
+    nom: 'Désert des Additions',
+    sousTitre: 'Sous le soleil du désert, il faut additionner vite pour trouver l’oasis !',
+    competences: ['addition'],
+    couleur: '#FFE49A',
+    decor: 'desert',
+    difficulteBase: 3,
+    difficulteMax: 5,
+    titresNiveaux: [
+      'Petites additions',
+      'Ajouter des dizaines',
+      'Passer la dizaine',
+      'Additions jusqu’à cinquante',
+      'Les grandes additions',
+      'Jusqu’à cent',
+    ],
+  },
+  {
     id: 'montagne',
-    numero: 5,
+    numero: 7,
     nom: 'Montagne des Calculs',
     sousTitre: 'Tout là-haut sur la montagne, la princesse attend. Calculons vite pour la rejoindre !',
-    competences: ['addition', 'soustraction'],
+    competences: ['soustraction'],
     couleur: '#DCCFF7',
     decor: 'montagne',
     difficulteBase: 3,
     difficulteMax: 5,
     titresNiveaux: [
-      'Petites additions',
       'Petites soustractions',
-      'Ajouter des dizaines',
       'Enlever des dizaines',
-      'Passer la dizaine',
-      'Additions jusqu’à cinquante',
+      'Reculer en passant la dizaine',
       'Soustractions jusqu’à cinquante',
-      'Les deux mélangés',
-      'Jusqu’à cent',
+      'Les grandes soustractions',
       'Le grand calcul',
     ],
   },

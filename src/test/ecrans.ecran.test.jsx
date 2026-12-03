@@ -145,16 +145,15 @@ describe('navigation', () => {
 
 describe('Aventure', () => {
   // `remettreAZero` prépare déjà une instance active : on ouvre l'écran de jeu par le store.
-  it('affiche 10 niveaux, le château et la princesse', () => {
+  it('affiche 6 niveaux, le château et la princesse', () => {
     useStore.setState({ ecran: 'aventure' })
     render(<App />)
 
-    expect(screen.getByText(/Monde 1 sur 5 · 10 niveaux/)).toBeTruthy()
-    expect(screen.getByText('Sauve la princesse !')).toBeTruthy()
-    expect(screen.getByText(/Château · 10 questions/)).toBeTruthy()
+    expect(screen.getByText(/Monde 1 sur 7 · 6 niveaux/)).toBeTruthy()
+    expect(screen.getByText('Sauve le château des méchants mots !')).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Niveau 1 :/ })).toBeTruthy()
-    // Les 10 niveaux et le château sont tous présents.
-    for (let n = 1; n <= 10; n += 1) {
+    // Les 6 niveaux et le château sont tous présents.
+    for (let n = 1; n <= 6; n += 1) {
       expect(screen.getByRole('button', { name: new RegExp(`^Niveau ${n} :`) })).toBeTruthy()
     }
     expect(screen.getByRole('button', { name: /^Château :/ })).toBeTruthy()
@@ -308,7 +307,7 @@ describe('Question', () => {
     expect(screen.getByText(/Question 1 sur 12/)).toBeTruthy()
   })
 
-  it('une erreur donne un indice et laisse réessayer, sans perte de pièces', async () => {
+  it('une erreur laisse réessayer sans perte de pièces, l’indice venant à la 3e faute', async () => {
     const u = userEvent.setup()
     useStore.getState().jouerNiveau('campagne', 1)
     let question = useStore.getState().question
@@ -325,9 +324,15 @@ describe('Question', () => {
     await u.click(screen.getByRole('button', { name: fausse }))
     await u.click(screen.getByRole('button', { name: 'Valider' }))
 
-    // L'indice de la question s'affiche, et le pavé reste utilisable.
-    expect(useStore.getState().retour.type).toBe('indice')
+    // 1re faute : simple invitation à réessayer, pas encore d'indice.
+    expect(useStore.getState().retour.type).toBe('reessaie')
     expect(screen.getByRole('button', { name: 'Valider' }).hasAttribute('disabled')).toBe(false)
+    expect(useStore.getState().donnees.pieces).toBe(0)
+
+    // 2e faute : l'indice s'affiche.
+    await u.click(screen.getByRole('button', { name: fausse }))
+    await u.click(screen.getByRole('button', { name: 'Valider' }))
+    expect(useStore.getState().retour.type).toBe('indice')
     expect(useStore.getState().donnees.pieces).toBe(0)
   })
 

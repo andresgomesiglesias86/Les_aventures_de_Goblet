@@ -211,20 +211,33 @@ describe('boucle de jeu — aventure', () => {
 })
 
 describe('jamais punitif', () => {
-  it('une erreur montre l’indice et ne retire pas de pièces', () => {
+  it('une erreur invite à réessayer et ne retire pas de pièces', () => {
     useStore.getState().jouerNiveau('campagne', 1)
     const { question } = useStore.getState()
     const faux = Array.isArray(question.reponse) ? [...question.reponse].reverse() : 'zzz'
     useStore.getState().repondre(faux)
 
     const { retour, session, donnees } = useStore.getState()
-    expect(retour.type).toBe('indice')
-    expect(retour.texte).toBeTruthy()
+    // L'indice n'apparaît qu'à la 3e faute : la 1re ne montre qu'une invite à réessayer.
+    expect(retour.type).toBe('reessaie')
     expect(session.pieces).toBe(0)
     expect(donnees.pieces).toBe(0)
     // On peut encore répondre juste
     useStore.getState().repondre(useStore.getState().question.reponse)
     expect(useStore.getState().retour.type).toBe('juste')
+  })
+
+  it('l’indice n’apparaît qu’à la 3e faute sur une même question', () => {
+    useStore.getState().jouerNiveau('campagne', 1)
+    const { question } = useStore.getState()
+    const faux = Array.isArray(question.reponse) ? [...question.reponse].reverse() : 'zzz'
+
+    useStore.getState().repondre(faux)
+    expect(useStore.getState().retour.type).toBe('reessaie')
+    useStore.getState().repondre(faux)
+    const { retour } = useStore.getState()
+    expect(retour.type).toBe('indice')
+    expect(retour.texte).toBeTruthy()
   })
 
   it('tout rater ne donne jamais un total négatif', () => {
@@ -565,10 +578,11 @@ describe('devoir', () => {
     expect(second.piecesTotales).toBe(12)
   })
 
-  it('l’entraînement laisse les indices', () => {
+  it('l’entraînement laisse réessayer, avec l’indice à la 3e faute', () => {
     useStore.getState().demarrerDevoir(DEVOIR_BONDS.id, 'entrainement')
     expect(useStore.getState().session.nombreQuestions).toBe(8)
-    const { question } = useStore.getState()
+    useStore.getState().repondre('zzz')
+    expect(useStore.getState().retour.type).toBe('reessaie')
     useStore.getState().repondre('zzz')
     expect(useStore.getState().retour.type).toBe('indice')
   })
@@ -890,14 +904,14 @@ describe('instances d’aventure', () => {
     expect(compterMedaillesOr(useStore.getState().donnees)).toBe(1)
   })
 
-  it('progressionAventure donne la fraction de niveaux médaillés sur les 5 mondes fixes', () => {
+  it('progressionAventure donne la fraction de niveaux médaillés sur les mondes fixes', () => {
     const instance = {
       id: 'p1',
       competencesChoisies: ['suite-numerique'],
       resultats: { [cleNiveau('campagne', 1)]: { medaille: 'or' }, [cleNiveau('campagne', 2)]: { medaille: 'bronze' } },
     }
-    // 2 niveaux médaillés sur 55 (5 mondes × 11 niveaux, château compris).
-    expect(progressionAventure(instance, MATIERES.maths)).toBeCloseTo(2 / 55)
+    // 2 niveaux médaillés sur 49 (7 mondes × 7 niveaux, château compris).
+    expect(progressionAventure(instance, MATIERES.maths)).toBeCloseTo(2 / 49)
   })
 })
 

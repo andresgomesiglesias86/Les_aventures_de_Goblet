@@ -28,7 +28,7 @@ export default function Resultat() {
     estAventure && !aventureTerminee && niveauSuivant <= LONGUEURS.niveauxParMonde + 1 && Boolean(medaille)
 
   const titre = aventureTerminee
-    ? 'Les 5 royaumes sont libres !'
+    ? 'Tous les royaumes sont libres !'
     : !reussi
       ? 'Presque !'
       : medaille === 'or'
@@ -57,7 +57,7 @@ export default function Resultat() {
           <h1 className="text-[34px] font-black leading-tight">{titre}</h1>
           {aventureTerminee && (
             <p className="mt-1 text-[16px] font-extrabold leading-snug text-doux">
-              Tu as terminé les 5 mondes de cette aventure. Bravo, Goblet est fière de toi !
+              Tu as terminé tous les mondes de cette aventure. Bravo, Goblet est fière de toi !
             </p>
           )}
         </header>
@@ -131,7 +131,7 @@ export default function Resultat() {
               <LigneGain libelle="Premier test blanc terminé" montant={resultat.bonusTestBlanc} />
             )}
             {resultat.bonusAventureTerminee > 0 && (
-              <LigneGain libelle="Les 5 mondes terminés !" montant={resultat.bonusAventureTerminee} />
+              <LigneGain libelle="Tous les mondes terminés !" montant={resultat.bonusAventureTerminee} />
             )}
           </div>
           <div className="mt-3 flex items-center justify-between border-t-2 border-sable pt-3">

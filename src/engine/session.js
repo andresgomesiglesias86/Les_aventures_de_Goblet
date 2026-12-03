@@ -74,15 +74,18 @@ export function repondre(session, question, reponseDonnee) {
 
   // Réponse fausse : on casse le combo, on ne retire jamais de pièces.
   const peutRessayer = autoriseIndice(session) && essais < 3
+  // L'indice n'apparaît qu'à la 3e faute, pour laisser l'enfant chercher par
+  // elle-même sur les deux premiers essais.
+  const montreIndice = peutRessayer && essais >= 2
 
   if (peutRessayer) {
     return {
-      session: { ...session, combo: 1, essais, indiceAffiche: true },
+      session: { ...session, combo: 1, essais, indiceAffiche: montreIndice },
       correcte: false,
       statut: null,
       points: 0,
       pieces: 0,
-      montreIndice: true,
+      montreIndice,
       questionTerminee: false,
     }
   }

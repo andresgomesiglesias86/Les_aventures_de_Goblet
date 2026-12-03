@@ -110,6 +110,29 @@ export function compterBlocs(difficulte, options = {}) {
   }
 }
 
+/** Dénombrer des blocs de base 10, en QCM cette fois (pour varier la saisie). */
+export function compterBlocsQcm(difficulte, options = {}) {
+  const max = plafond(difficulte)
+  const dizaines = entre(difficulte <= 2 ? 1 : 2, Math.max(1, Math.floor(max / 10)))
+  const unites = entre(0, 9)
+  const reponse = Math.min(dizaines * 10 + unites, 100)
+  const d = Math.floor(reponse / 10)
+  const u = reponse % 10
+  const leurres = leurresNombre(reponse, { max: 100 })
+
+  return {
+    competence: 'dizaines-unites',
+    difficulte,
+    consigne: 'Combien y a-t-il en tout ?',
+    affichage: { type: 'blocs', dizaines: d, unites: u },
+    saisie: 'qcm',
+    choix: propositions(reponse, leurres, 4),
+    reponse,
+    indice: `Compte les barres de 10 : ${d} barres = ${d * 10}. Ajoute ensuite les ${u} petits cubes.`,
+    explication: `${d} dizaine${d > 1 ? 's' : ''} et ${u} unité${u > 1 ? 's' : ''}, ça fait ${reponse} (${nombreEnLettres(reponse, options)}).`,
+  }
+}
+
 /** Décomposer un nombre en dizaines et unités. */
 export function decomposer(difficulte, options = {}) {
   const max = Math.max(20, plafond(difficulte))
@@ -328,6 +351,30 @@ export function bonds(difficulte, options = {}) {
   }
 }
 
+/** Bonds en sens inverse : compter à rebours (en QCM pour varier la saisie). */
+export function bondsArriere(difficulte, options = {}) {
+  const max = plafond(difficulte)
+  const pas = options.pas ?? (difficulte <= 1 ? parmi([10, 2]) : parmi([2, 5, 10]))
+  const longueur = 4
+  const minDepart = pas * (longueur - 1)
+  const depart = entre(Math.ceil(minDepart / pas), Math.max(Math.ceil(minDepart / pas), Math.floor(max / pas))) * pas
+  const suite = Array.from({ length: longueur }, (_, i) => depart - i * pas)
+  const reponse = suite[longueur - 1]
+  const leurres = [reponse + pas, reponse - pas, reponse + 1, reponse - 1].filter((v) => v >= 0 && v !== reponse)
+
+  return {
+    competence: `bonds-${pas}`,
+    difficulte,
+    consigne: `Compte à rebours de ${pas} en ${pas}. Quel nombre vient après ${suite[longueur - 2]} ?`,
+    affichage: { type: 'suite', cases: [...suite.slice(0, -1), null], pas },
+    saisie: 'qcm',
+    choix: propositions(reponse, leurres, 4),
+    reponse,
+    indice: `Tu recules de ${pas} à chaque fois. ${suite[longueur - 2]} − ${pas} = … ?`,
+    explication: `En reculant de ${pas} en ${pas} : ${suite.join(', ')}.`,
+  }
+}
+
 // ───────────────────────── 5. Calculs ─────────────────────────
 
 /** Résultat maximal d'une addition : on reste à deux chiffres, jamais 100. */
@@ -395,6 +442,62 @@ export function calcul(difficulte, options = {}) {
       retire >= 10
         ? `Enlève d'abord les dizaines : ${total} − ${Math.floor(retire / 10) * 10} = ${total - Math.floor(retire / 10) * 10}.`
         : `Pars de ${total} et recule de ${retire}.`,
+    explication: `${total} − ${retire} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
+  }
+}
+
+/** Petits problèmes racontés (même calcul que `calcul`, présenté en phrase plutôt qu'en chiffres). */
+const HISTOIRES_ADDITION = [
+  (a, b) => `Goblet a ${a} billes. Elle en trouve ${b} de plus. Combien en a-t-elle en tout ?`,
+  (a, b) => `Il y a ${a} moutons dans le pré. ${b} autres moutons arrivent. Combien y a-t-il de moutons en tout ?`,
+  (a, b) => `Dans le panier, il y a ${a} pommes. On en ajoute ${b}. Combien y a-t-il de pommes maintenant ?`,
+]
+const HISTOIRES_SOUSTRACTION = [
+  (total, retire) => `Goblet a ${total} bonbons. Elle en mange ${retire}. Combien lui en reste-t-il ?`,
+  (total, retire) => `Il y avait ${total} oiseaux sur la branche. ${retire} s’envolent. Combien en reste-t-il ?`,
+  (total, retire) => `Dans la boîte, il y a ${total} crayons. On en sort ${retire}. Combien en reste-t-il dans la boîte ?`,
+]
+
+export function probleme(difficulte, options = {}) {
+  const addition = options.operation ? options.operation === 'addition' : Math.random() < 0.55
+  const max = Math.min(plafond(difficulte), addition ? MAX_ADDITION : MAX_SOUSTRACTION)
+
+  let a
+  let b
+  if (difficulte <= 2 || max <= 20) {
+    a = entre(2, Math.max(3, Math.min(max - 2, 18)))
+    b = entre(1, Math.min(9, Math.max(1, max - a)))
+  } else {
+    a = entre(10, Math.max(11, max - 10))
+    b = entre(2, Math.min(19, Math.max(2, max - a)))
+  }
+
+  if (addition) {
+    const reponse = Math.min(a + b, MAX_ADDITION)
+    const vraiB = reponse - a
+    return {
+      competence: 'addition',
+      difficulte,
+      consigne: parmi(HISTOIRES_ADDITION)(a, vraiB),
+      affichage: { type: 'calcul', gauche: a, operateur: '+', droite: vraiB },
+      saisie: 'pave',
+      reponse,
+      indice: `C'est une addition : ${a} + ${vraiB} = … ?`,
+      explication: `${a} + ${vraiB} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
+    }
+  }
+
+  const total = Math.min(a + b, MAX_SOUSTRACTION)
+  const retire = Math.min(b, total)
+  const reponse = total - retire
+  return {
+    competence: 'soustraction',
+    difficulte,
+    consigne: parmi(HISTOIRES_SOUSTRACTION)(total, retire),
+    affichage: { type: 'calcul', gauche: total, operateur: '−', droite: retire },
+    saisie: 'pave',
+    reponse,
+    indice: `C'est une soustraction : ${total} − ${retire} = … ?`,
     explication: `${total} − ${retire} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
   }
 }

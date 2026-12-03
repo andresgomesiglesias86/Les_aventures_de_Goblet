@@ -89,9 +89,11 @@ describe('bonds — respecte toujours le pas annoncé', () => {
           const { cases, pas } = q.affichage
           // La compétence impose son pas : « de 5 en 5 » ne sort jamais un bond de 10.
           expect(pas).toBe(pasVoulu)
+          // `bonds` avance, `bondsArriere` recule : seul l'écart absolu entre
+          // cases voisines est garanti égal au pas annoncé.
           const complete = cases.map((c) => (c === null ? q.reponse : c))
           for (let k = 1; k < complete.length; k += 1) {
-            expect(complete[k] - complete[k - 1]).toBe(pas)
+            expect(Math.abs(complete[k] - complete[k - 1])).toBe(pas)
           }
           expect(complete.every((v) => v >= 0 && v <= 100)).toBe(true)
         }
