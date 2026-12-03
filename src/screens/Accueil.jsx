@@ -1,28 +1,45 @@
-import { useStore, MATIERES, compterMedaillesParType, devoirsTries } from '../state/store.js'
+import { useEffect } from 'react'
+import { useStore, MATIERES, compterMedaillesTotal, devoirsTries } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
 import FondEcran from '../components/FondEcran.jsx'
 import { objetParId } from '../config/boutique.js'
-import { Page, CompteurPieces, CompteurMedaillesParType, CompteurCoeurs, Bulle, Tuile, Legende } from '../components/Ui.jsx'
-import { Parent, TuileAventure, TuileExercice, TuileDevoir, TuileClasse } from '../components/Icones.jsx'
+import { Page, CompteurPieces, CompteurMedailles, CompteurCoeurs, Bulle, Tuile, Legende } from '../components/Ui.jsx'
+import {
+  Parent,
+  TuileAventure,
+  TuileExercice,
+  TuileExerciceJournalier,
+  TuileDevoir,
+  TuileClasse,
+} from '../components/Icones.jsx'
 
 export default function Accueil() {
   const donnees = useStore((e) => e.donnees)
   const matiereActive = useStore((e) => e.matiereActive)
   const aller = useStore((e) => e.aller)
   const choisirMatiere = useStore((e) => e.choisirMatiere)
+  const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
 
-  const medailles = compterMedaillesParType(donnees)
+  // L'accueil remonte à chaque retour dessus (voir `key={ecran}` dans App.jsx) :
+  // on en profite pour relire les pièces/cœurs reçus pendant qu'on jouait sur un
+  // autre écran, sans attendre un rechargement complet de la page (App.jsx ne le
+  // fait qu'une fois, au tout premier chargement).
+  useEffect(() => {
+    synchroniserPersonnageMaintenant()
+  }, [synchroniserPersonnageMaintenant])
+
+  const medailles = compterMedaillesTotal(donnees)
   const prochain = devoirsTries(donnees)[0]
   const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
   const fondBanniere = objetParId(donnees.objets.equipes.banniere)
 
   return (
     <Page>
-      {/* Barre du haut : pièces, médailles, réglages */}
+      {/* Barre du haut : pièces, médailles, réglages. */}
       <header className="flex items-center justify-between gap-2">
         <div className="flex gap-2">
           <CompteurPieces pieces={donnees.pieces} />
-          <CompteurMedaillesParType parType={medailles} />
+          <CompteurMedailles medailles={medailles} />
           <CompteurCoeurs coeurs={donnees.coeursRecus} />
         </div>
         <button
@@ -128,6 +145,23 @@ export default function Accueil() {
           })}
         </div>
       </div>
+
+      {/* Exercice journalier : bientôt disponible */}
+      <button
+        type="button"
+        disabled
+        aria-label="Bientôt : Exercice journalier"
+        className="flex h-20 cursor-not-allowed items-center gap-3 rounded-4xl px-4"
+        style={{ background: '#EFE7DC', boxShadow: '0 6px 0 #E0D5C6' }}
+      >
+        <span className="opacity-40 grayscale">
+          <TuileExerciceJournalier taille={48} />
+        </span>
+        <span className="flex flex-1 flex-col items-start text-left">
+          <span className="text-[19px] font-black text-doux">Exercice journalier</span>
+          <span className="text-[14px] font-extrabold text-doux">bientôt</span>
+        </span>
+      </button>
 
       {/* Les 4 tuiles, 2×2 sur tous les formats */}
       <div className="grid grid-cols-2 gap-3.5">

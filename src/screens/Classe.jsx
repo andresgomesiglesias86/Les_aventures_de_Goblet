@@ -4,7 +4,7 @@ import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
 import { PROPOSITIONS_TABLEAU, propositionParId } from '../config/tableauClasse.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces, Modale } from '../components/Ui.jsx'
-import { Boutique as IconeBoutique, Panier, Plus, Parent, Etoile, Coeur } from '../components/Icones.jsx'
+import { Panier, Plus, Parent, Etoile, Coeur } from '../components/Icones.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
 import GalerieCamarades from '../components/GalerieCamarades.jsx'
 
@@ -121,6 +121,17 @@ export default function Classe() {
         </button>
       </div>
 
+      {/* Achat et équipement vivent dans un seul écran désormais (voir MesObjets.jsx) */}
+      <button
+        type="button"
+        className="flex w-full items-center justify-center gap-2 rounded-3xl bg-corail text-white transition-transform active:translate-y-0.5"
+        style={{ minHeight: 48, boxShadow: '0 4px 0 #C2413B' }}
+        onClick={() => aller('objets')}
+      >
+        <Panier taille={18} />
+        <span className="text-[15px] font-black">Mes objets</span>
+      </button>
+
       {onglet === 'camarades' && <GalerieCamarades />}
 
       {/* La scène garde ses proportions sur tous les écrans */}
@@ -189,7 +200,7 @@ export default function Classe() {
                 {objet ? (
                   <button
                     type="button"
-                    onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                    onClick={() => aller('objets', { emplacementBoutique: emplacement.id })}
                     aria-label={`${objet.nom}, touche pour changer`}
                     className="block h-full w-full transition-transform active:translate-y-0.5"
                   >
@@ -198,7 +209,7 @@ export default function Classe() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                    onClick={() => aller('objets', { emplacementBoutique: emplacement.id })}
                     aria-label={`Placer un objet : ${emplacement.nom ?? emplacement.id}`}
                     className="flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-dashed border-craie bg-white/35 text-encre/60 transition-transform active:translate-y-0.5"
                   >
@@ -228,7 +239,7 @@ export default function Classe() {
               {objet ? (
                 <button
                   type="button"
-                  onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                  onClick={() => aller('objets', { emplacementBoutique: emplacement.id })}
                   aria-label={`${objet.nom}, touche pour changer`}
                   // `block` : un <svg> inline garde un espace de baseline sous lui,
                   // ce qui décollait les objets posés (bureau/étagère) du meuble.
@@ -239,7 +250,7 @@ export default function Classe() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => aller('boutique', { emplacementBoutique: emplacement.id })}
+                  onClick={() => aller('objets', { emplacementBoutique: emplacement.id })}
                   aria-label={`Placer un objet : ${emplacement.nom ?? emplacement.id}`}
                   className="flex items-center justify-center rounded-full border-[3px] border-dashed border-craie bg-white/35 text-encre/60 transition-transform active:translate-y-0.5"
                   style={{ width: surMeuble ? 48 : 62, height: surMeuble ? 48 : 62 }}
@@ -278,28 +289,6 @@ export default function Classe() {
           }`}
         >
           Garçon
-        </button>
-      </div>
-
-      {/* Les deux gros boutons */}
-      <div className="mt-auto grid grid-cols-2 gap-3 pt-2">
-        <button
-          type="button"
-          className="flex flex-col items-center justify-center gap-1.5 rounded-4xl bg-corail text-white transition-transform active:translate-y-1"
-          style={{ minHeight: 96, boxShadow: '0 6px 0 #C2413B' }}
-          onClick={() => aller('boutique')}
-        >
-          <IconeBoutique />
-          <span className="text-[20px] font-black">Boutique</span>
-        </button>
-        <button
-          type="button"
-          className="flex flex-col items-center justify-center gap-1.5 rounded-4xl bg-jaune text-encre transition-transform active:translate-y-1"
-          style={{ minHeight: 96, boxShadow: '0 6px 0 #F0CB63' }}
-          onClick={() => aller('objets')}
-        >
-          <Panier />
-          <span className="text-[20px] font-black">Mes objets</span>
         </button>
       </div>
 

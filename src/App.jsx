@@ -12,7 +12,6 @@ import Exercice from './screens/Exercice.jsx'
 import FicheDetail from './screens/FicheDetail.jsx'
 import Devoir from './screens/Devoir.jsx'
 import Classe from './screens/Classe.jsx'
-import Boutique from './screens/Boutique.jsx'
 import MesObjets from './screens/MesObjets.jsx'
 import Parents from './screens/Parents.jsx'
 import AnimationCoeurRecu from './components/AnimationCoeurRecu.jsx'
@@ -30,7 +29,9 @@ const ECRANS = {
   fiche: FicheDetail,
   devoir: Devoir,
   classe: Classe,
-  boutique: Boutique,
+  // « boutique » reste routée vers le même écran fusionné, pour toute ancienne
+  // référence (ex. liens restés en mémoire côté installation PWA déjà ouverte).
+  boutique: MesObjets,
   objets: MesObjets,
   parents: Parents,
 }

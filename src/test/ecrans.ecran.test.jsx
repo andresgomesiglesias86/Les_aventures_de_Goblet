@@ -10,7 +10,7 @@ vi.mock('../services/classe.js', async (importOriginal) => {
   const reel = await importOriginal()
   return {
     ...reel,
-    trouverCamaradeParPrenom: vi.fn().mockResolvedValue(null),
+    trouverCamarade: vi.fn().mockResolvedValue(null),
     synchroniserPersonnage: vi.fn().mockResolvedValue(undefined),
     monPersonnage: vi.fn().mockResolvedValue({ ok: false }),
     chargerCadeauxNonVus: vi.fn().mockResolvedValue({ ok: false }),
@@ -46,7 +46,7 @@ function remettreAZero(extra = {}) {
       erreurs: {},
       objets: { possedes: [], equipes: {} },
       testsBlancsTermines: [],
-      profil: { prenom: 'Zoé', creeLe: new Date().toISOString() },
+      profil: { prenom: 'Zoé', nom: 'goblet', creeLe: new Date().toISOString() },
       reglages: { huitante: true },
       aventures: [aventureEssai()],
     },
@@ -144,7 +144,7 @@ describe('navigation', () => {
     const u = userEvent.setup()
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Parents' }))
-    expect(screen.getByText('Prénom de l’enfant')).toBeTruthy()
+    expect(screen.getByText('Nom et prénom de l’enfant')).toBeTruthy()
     expect(screen.getByText('Futurs tests')).toBeTruthy()
   })
 })
@@ -503,24 +503,24 @@ describe('Devoir', () => {
   })
 })
 
-describe('Classe, Boutique et Mes objets', () => {
-  it('la classe mène à la boutique et aux objets', async () => {
+describe('Classe et Mes objets', () => {
+  it('la classe mène à Mes objets, achat et équipement compris', async () => {
     const u = userEvent.setup()
     // La tuile de l'accueil est grisée : on ouvre l'écran par le store.
     useStore.setState({ ecran: 'classe' })
     render(<App />)
-    await u.click(screen.getByRole('button', { name: 'Boutique' }))
-    expect(screen.getAllByText('Boutique').length).toBeGreaterThan(0)
+    await u.click(screen.getByRole('button', { name: 'Mes objets' }))
+    expect(screen.getAllByText('Mes objets').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Chapeaux' })).toBeTruthy()
     expect(screen.getByText('Bonnet à pompon')).toBeTruthy()
     await u.click(screen.getByRole('button', { name: 'Tenues' }))
     expect(screen.getAllByText('Écharpe rayée').length).toBeGreaterThan(0)
   })
 
-  it('un achat débite les pièces et l’objet devient équipable', async () => {
+  it('un achat débite les pièces et l’objet devient équipé', async () => {
     const u = userEvent.setup()
     useStore.getState().modifier((d) => ({ ...d, pieces: 500 }))
-    useStore.setState({ ecran: 'boutique' })
+    useStore.setState({ ecran: 'objets' })
     render(<App />)
 
     await u.click(screen.getByRole('button', { name: 'Tenues' }))
@@ -541,7 +541,7 @@ describe('Classe, Boutique et Mes objets', () => {
     expect(useStore.getState().donnees.objets.possedes.length).toBe(1)
   })
 
-  it('mes objets permet d’équiper et de déséquiper', async () => {
+  it('mes objets permet d’équiper et de déséquiper un objet déjà acheté', async () => {
     const u = userEvent.setup()
     useStore.getState().modifier((d) => ({
       ...d,
@@ -551,17 +551,21 @@ describe('Classe, Boutique et Mes objets', () => {
     useStore.setState({ ecran: 'objets' })
     render(<App />)
 
-    expect(screen.getByText('Mes objets')).toBeTruthy()
+    expect(screen.getAllByText('Mes objets').length).toBeGreaterThan(0)
+    await u.click(screen.getByRole('button', { name: 'Tenues' }))
+
+    // Choisir l'objet dans la grille l'amène en aperçu, puis le bouton du bas l'équipe.
     await u.click(screen.getByRole('button', { name: /Écharpe rayée/ }))
+    await u.click(screen.getByRole('button', { name: 'Porter cet objet' }))
     expect(useStore.getState().donnees.objets.equipes.cou).toBe('echarpe-rayee')
 
-    await u.click(screen.getByRole('button', { name: /Écharpe rayée/ }))
+    await u.click(screen.getByRole('button', { name: 'Enlever' }))
     expect(useStore.getState().donnees.objets.equipes.cou).toBeUndefined()
   })
 
   it('les objets rares montrent leur condition en médailles d’or', async () => {
     const u = userEvent.setup()
-    useStore.setState({ ecran: 'boutique' })
+    useStore.setState({ ecran: 'objets' })
     render(<App />)
     await u.click(screen.getByRole('button', { name: 'Tenues' }))
     expect(screen.getAllByText(/5 médailles d’or/).length).toBeGreaterThan(0)
@@ -604,47 +608,58 @@ describe('Parents', () => {
     useStore.getState().reglerSujetExercice('addition', true)
   })
 
-  it('change le prénom', async () => {
+  it('demande confirmation puis crée un nouveau personnage à zéro si le nom n’existe pas', async () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
+    useStore.getState().modifier((d) => ({ ...d, pieces: 250 }))
     render(<App />)
-    const champ = screen.getByLabelText('Prénom de l’enfant')
-    await u.clear(champ)
-    await u.type(champ, 'Lina')
-    await u.click(screen.getByRole('button', { name: 'Valider' }))
+    const champNom = screen.getByLabelText('Nom de l’enfant')
+    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champNom)
+    await u.type(champNom, 'dupont')
+    await u.clear(champPrenom)
+    await u.type(champPrenom, 'LINA')
+    await u.click(screen.getByRole('button', { name: 'Changer de personnage' }))
+
+    // Aucun camarade ne porte ce nom : une confirmation est demandée avant de créer
+    // un nouveau personnage, plutôt que de renommer silencieusement l'existant.
+    await screen.findByText('Le personnage n’existe pas, veux-tu le créer ?')
+    expect(useStore.getState().donnees.profil.prenom).not.toBe('Lina')
+
+    await u.click(screen.getByRole('button', { name: 'Oui, créer' }))
+
     await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('Lina'))
+    expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
+    // Nouveau personnage : tout repart à zéro, pas de fusion avec la progression précédente.
+    expect(useStore.getState().donnees.pieces).toBe(0)
+    expect(await screen.findByRole('status')).toBeTruthy()
   })
 
-  it('refuse un prénom déjà utilisé par un·e camarade', async () => {
-    const classe = await import('../services/classe.js')
-    classe.trouverCamaradeParPrenom.mockResolvedValueOnce({
-      deviceId: 'camarade-1',
-      prenom: 'Léa',
-      sexe: 'fille',
-      equipes: {},
-      pieces: 42,
-    })
-
+  it('annule la création sans toucher au personnage actuel', async () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
+    const identiteDepart = { nom: useStore.getState().donnees.profil.nom, prenom: useStore.getState().donnees.profil.prenom }
     render(<App />)
-    const champ = screen.getByLabelText('Prénom de l’enfant')
-    const prenomDepart = useStore.getState().donnees.profil.prenom
-    await u.clear(champ)
-    await u.type(champ, 'Léa')
-    await u.click(screen.getByRole('button', { name: 'Valider' }))
+    const champNom = screen.getByLabelText('Nom de l’enfant')
+    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champNom)
+    await u.type(champNom, 'Inconnu')
+    await u.clear(champPrenom)
+    await u.type(champPrenom, 'Personne')
+    await u.click(screen.getByRole('button', { name: 'Changer de personnage' }))
 
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toMatch(/déjà utilisé/),
-    )
-    expect(useStore.getState().donnees.profil.prenom).toBe(prenomDepart)
+    await u.click(await screen.findByRole('button', { name: 'Annuler' }))
+
+    expect(useStore.getState().donnees.profil.nom).toBe(identiteDepart.nom)
+    expect(useStore.getState().donnees.profil.prenom).toBe(identiteDepart.prenom)
   })
 
-  it('propose de charger le personnage du camarade homonyme et reprend ses pièces/apparence', async () => {
+  it('change de personnage en un seul geste et confirme par une notification', async () => {
     const classe = await import('../services/classe.js')
-    classe.trouverCamaradeParPrenom.mockResolvedValueOnce({
+    classe.trouverCamarade.mockResolvedValueOnce({
       deviceId: 'camarade-1',
-      prenom: 'Léa',
+      nom: 'martin',
+      prenom: 'léa',
       sexe: 'garcon',
       equipes: { tete: 'bonnet-ciel' },
       pieces: 42,
@@ -653,19 +668,30 @@ describe('Parents', () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
     render(<App />)
-    const champ = screen.getByLabelText('Prénom de l’enfant')
-    await u.clear(champ)
-    await u.type(champ, 'Léa')
-    await u.click(screen.getByRole('button', { name: 'Valider' }))
+    const champNom = screen.getByLabelText('Nom de l’enfant')
+    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champNom)
+    await u.type(champNom, 'Martin')
+    await u.clear(champPrenom)
+    await u.type(champPrenom, 'Léa')
 
-    await u.click(await screen.findByRole('button', { name: 'Charger ce personnage' }))
-    await u.click(await screen.findByRole('button', { name: 'Oui, charger' }))
+    // Un seul bouton effectue toute l'opération : recherche puis changement,
+    // sans étape intermédiaire ni fenêtre de confirmation.
+    await u.click(screen.getByRole('button', { name: 'Changer de personnage' }))
 
-    await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('Léa'))
+    await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('léa'))
+    expect(useStore.getState().donnees.profil.nom).toBe('martin')
     expect(useStore.getState().donnees.pieces).toBe(42)
     expect(useStore.getState().donnees.reglages.sexe).toBe('garcon')
     expect(useStore.getState().donnees.objets.equipes.tete).toBe('bonnet-ciel')
     expect(useStore.getState().donnees.objets.possedes).toContain('bonnet-ciel')
+    // Sans reprendre aussi le deviceId du camarade, revenir ensuite à l'ancien
+    // profil écraserait ses pièces en ligne (synchronisation sous le même id).
+    expect(useStore.getState().donnees.deviceId).toBe('camarade-1')
+
+    // Une notification confirme le changement une fois effectué.
+    const notif = await screen.findByRole('status')
+    expect(notif.textContent).toMatch(/léa/)
   })
 
   it('affiche le tableau de progression avec le niveau réel', async () => {

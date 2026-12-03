@@ -15,7 +15,7 @@ const {
   niveauDebloque,
   niveauEnCours,
   compterMedailles,
-  compterMedaillesOr,
+  compterMedaillesTotal,
   joursRestants,
   devoirsTries,
   progressionDevoir,
@@ -26,6 +26,7 @@ const {
 } = await import('./store.js')
 const { questionsDe, DIFFICULTES } = await import('../data/fiches.js')
 const { cleQuestion } = await import('../engine/banque.js')
+const storage = await import('../storage/index.js')
 
 /** Répond juste à toute la session en cours. */
 function jouerToutJuste() {
@@ -97,6 +98,7 @@ beforeEach(() => {
     donnees: {
       ...base,
       pieces: 0,
+      medaillesTotal: 0,
       resultats: {},
       maitrise: {},
       erreurs: {},
@@ -111,6 +113,7 @@ beforeEach(() => {
     resultatSession: null,
     aventureActive: 'aventure-essai',
     ecran: 'accueil',
+    archives: [],
   })
 })
 
@@ -642,13 +645,8 @@ describe('boutique', () => {
     expect(r.raison).toContain('médailles d’or')
 
     // Avec assez d'or, l'achat passe.
-    const resultats = {}
-    for (let i = 1; i <= 15; i += 1) resultats[cleNiveau('campagne', i)] = { medaille: 'or', meilleurScore: 1500, bonusVerses: [], parties: 1 }
-    useStore.getState().modifier((d) => ({
-      ...d,
-      aventures: d.aventures.map((a) => (a.id === 'aventure-essai' ? { ...a, resultats } : a)),
-    }))
-    expect(compterMedaillesOr(useStore.getState().donnees)).toBe(15)
+    useStore.getState().modifier((d) => ({ ...d, medaillesTotal: 15 }))
+    expect(compterMedaillesTotal(useStore.getState().donnees)).toBe(15)
     expect(useStore.getState().acheter('cape-champions').ok).toBe(true)
   })
 
@@ -687,6 +685,45 @@ describe('paramètres', () => {
     useStore.getState().reinitialiser()
     expect(useStore.getState().donnees.pieces).toBe(0)
     expect(useStore.getState().ecran).toBe('accueil')
+  })
+})
+
+describe('création d’un nouveau personnage', () => {
+  it('ne garde pas la partie précédente : pièces et progression repartent à zéro', () => {
+    useStore.getState().modifier((d) => ({ ...d, pieces: 42, profil: { ...d.profil, prenom: 'Andres' } }))
+
+    useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
+
+    expect(useStore.getState().donnees.profil.prenom).toBe('Jean')
+    expect(useStore.getState().donnees.pieces).toBe(0)
+  })
+
+  it('donne un nouveau deviceId au nouveau personnage, pour ne pas écraser l’ancien sur Supabase', () => {
+    const deviceId = useStore.getState().donnees.deviceId
+    useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
+    expect(useStore.getState().donnees.deviceId).not.toBe(deviceId)
+  })
+
+  it('reprendre une archive existante restaure sa partie', () => {
+    const archive = storage.archiver({ ...useStore.getState().donnees, pieces: 42, profil: { ...useStore.getState().donnees.profil, prenom: 'Andres' } })
+    useStore.setState({ archives: storage.listerArchives() })
+
+    useStore.getState().restaurerArchive(archive.id)
+
+    expect(useStore.getState().donnees.profil.prenom).toBe('Andres')
+    expect(useStore.getState().donnees.pieces).toBe(42)
+    expect(useStore.getState().archives.find((a) => a.id === archive.id)).toBeUndefined()
+  })
+
+  it('supprimerArchivePersonnage retire l’archive sans toucher à la partie active', () => {
+    const archive = storage.archiver({ ...useStore.getState().donnees, pieces: 42, profil: { ...useStore.getState().donnees.profil, prenom: 'Andres' } })
+    useStore.setState({ archives: storage.listerArchives() })
+    const prenomActif = useStore.getState().donnees.profil.prenom
+
+    useStore.getState().supprimerArchivePersonnage(archive.id)
+
+    expect(useStore.getState().archives.find((a) => a.id === archive.id)).toBeUndefined()
+    expect(useStore.getState().donnees.profil.prenom).toBe(prenomActif)
   })
 })
 
@@ -892,7 +929,7 @@ describe('instances d’aventure', () => {
     expect(Object.keys(b.resultats)).toHaveLength(0)
   })
 
-  it('compterMedailles et compterMedaillesOr somment sur toutes les instances', () => {
+  it('compterMedailles somme le détail par niveau sur toutes les instances', () => {
     useStore.getState().modifier((d) => ({
       ...d,
       aventures: [
@@ -901,7 +938,11 @@ describe('instances d’aventure', () => {
       ],
     }))
     expect(compterMedailles(useStore.getState().donnees)).toBe(2)
-    expect(compterMedaillesOr(useStore.getState().donnees)).toBe(1)
+  })
+
+  it('compterMedaillesTotal lit le solde dépensable, indépendant du détail par niveau', () => {
+    useStore.getState().modifier((d) => ({ ...d, medaillesTotal: 7 }))
+    expect(compterMedaillesTotal(useStore.getState().donnees)).toBe(7)
   })
 
   it('progressionAventure donne la fraction de niveaux médaillés sur les mondes fixes', () => {

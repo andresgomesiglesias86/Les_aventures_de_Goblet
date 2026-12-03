@@ -63,11 +63,11 @@ export function CompteurMedailles({ medailles }) {
   )
 }
 
-/** Compteur détaillé : une pastille pour la médaille d'or (seule affichée). */
-export function CompteurMedaillesParType({ parType }) {
+/** Compteur détaillé : une pastille par médaille demandée (par défaut or, argent, bronze). */
+export function CompteurMedaillesParType({ parType, types = ['or', 'argent', 'bronze'] }) {
   return (
     <div className="flex gap-2">
-      {['or'].map((type) => (
+      {types.map((type) => (
         <div key={type} className="pastille" aria-label={`${parType[type]} médailles ${type}`}>
           <PastilleMedaille type={type} taille={20} />
           <span>{parType[type]}</span>

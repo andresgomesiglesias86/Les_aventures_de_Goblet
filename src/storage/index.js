@@ -1,7 +1,7 @@
 // Couche d'accès aux données, isolée pour pouvoir brancher plus tard une API Django
 // sans toucher aux composants. Contrat : load, save, exporter, importer.
 
-import { VERSION, sauvegardeInitiale, migrer, resumer } from './schema.js'
+import { VERSION, sauvegardeInitiale, migrer, resumer, nouveauDeviceId } from './schema.js'
 
 const CLE = 'goblet.sauvegarde.v1'
 
@@ -9,6 +9,11 @@ const CLE = 'goblet.sauvegarde.v1'
 // sous l'ancienne clé. On continue de la lire pour ne perdre ni les pièces ni
 // les médailles ; le prochain enregistrement les recopie sous la nouvelle.
 const ANCIENNE_CLE = 'globlet.sauvegarde.v1'
+
+// Personnages remplacés par « Créer un nouveau personnage » : l'appareil ne
+// garde qu'une seule partie active à la fois (clé `CLE`), donc avant de
+// l'écraser on range une copie ici pour pouvoir la reprendre plus tard.
+const CLE_ARCHIVES = 'goblet.archives.v1'
 
 /** Charge la sauvegarde locale, migrée à la version courante. */
 export function load() {
@@ -44,6 +49,51 @@ export function effacer() {
     console.warn('Impossible d’effacer la partie.', erreur)
   }
   return sauvegardeInitiale()
+}
+
+// ───────────────────────── Archives de personnages ─────────────────────────
+
+/** Lit la liste des personnages archivés (plus récent en premier). */
+export function listerArchives() {
+  try {
+    const brut = localStorage.getItem(CLE_ARCHIVES)
+    const liste = brut ? JSON.parse(brut) : []
+    return Array.isArray(liste) ? liste : []
+  } catch (erreur) {
+    console.warn('Archives illisibles, liste vide.', erreur)
+    return []
+  }
+}
+
+/**
+ * Range une copie de `donnees` dans les archives avant qu'elle ne soit
+ * écrasée par un nouveau personnage, pour pouvoir la reprendre plus tard.
+ * Bornée à 10 entrées (les plus anciennes tombent en premier).
+ */
+export function archiver(donnees) {
+  try {
+    const archive = {
+      id: `archive-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      archiveLe: new Date().toISOString(),
+      donnees,
+    }
+    const suivantes = [archive, ...listerArchives()].slice(0, 10)
+    localStorage.setItem(CLE_ARCHIVES, JSON.stringify(suivantes))
+    return archive
+  } catch (erreur) {
+    console.warn('Impossible d’archiver ce personnage.', erreur)
+    return null
+  }
+}
+
+/** Retire une archive de la liste (après restauration ou suppression). */
+export function supprimerArchive(id) {
+  try {
+    const suivantes = listerArchives().filter((a) => a.id !== id)
+    localStorage.setItem(CLE_ARCHIVES, JSON.stringify(suivantes))
+  } catch (erreur) {
+    console.warn('Impossible de retirer cette archive.', erreur)
+  }
 }
 
 // ───────────────────────── Export ─────────────────────────
@@ -142,4 +192,4 @@ export function importer(donnees) {
   return save(migrer(donnees))
 }
 
-export { resumer, sauvegardeInitiale, VERSION }
+export { migrer, resumer, sauvegardeInitiale, nouveauDeviceId, VERSION }

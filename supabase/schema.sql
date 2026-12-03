@@ -8,6 +8,11 @@ create table if not exists personnages (
   device_id text primary key,
   classe_id text not null default 'classe-unique',
   prenom text not null,
+  -- Nom de famille : avec le prénom, identifie l'enfant de façon unique dans
+  -- la classe (deux « Emma » de familles différentes sont deux profils
+  -- distincts). Normalisé côté client avec une majuscule initiale ; la
+  -- comparaison d'identité (voir `trouverCamarade`) reste insensible à la casse.
+  nom text not null default 'Goblet',
   sexe text not null default 'fille' check (sexe in ('fille', 'garcon')),
   equipes jsonb not null default '{}'::jsonb,
   pieces integer not null default 0,
@@ -17,6 +22,11 @@ create table if not exists personnages (
   -- solde gagné en jouant : un don ajoute aussi à `pieces` côté bénéficiaire,
   -- ce compteur ne sert qu'à l'affichage « reçu de la classe »).
   pieces_recues integer not null default 0,
+  -- Détail de progression (aventures, maîtrise par compétence, erreurs
+  -- fréquentes, tests blancs faits) : permet de reprendre son personnage sur
+  -- un autre appareil sans perdre les niveaux déjà joués. Fusionné (jamais
+  -- écrasé) côté client à chaque synchronisation, voir `engine/fusion.js`.
+  progression jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -39,9 +49,14 @@ alter table personnages add column if not exists pieces_recues integer not null 
 alter table personnages add column if not exists sexe text not null default 'fille';
 alter table personnages drop constraint if exists personnages_sexe_check;
 alter table personnages add constraint personnages_sexe_check check (sexe in ('fille', 'garcon'));
+alter table personnages add column if not exists nom text not null default 'Goblet';
+alter table personnages add column if not exists progression jsonb not null default '{}'::jsonb;
 drop function if exists incrementer_coeurs_recus(text);
 
 create index if not exists personnages_classe_id_idx on personnages (classe_id);
+-- Un (nom, prénom) identifie l'enfant : utilisé pour détecter un profil
+-- existant à reprendre plutôt que de créer un doublon.
+create index if not exists personnages_identite_idx on personnages (classe_id, nom, prenom);
 
 -- Cadeaux envoyés d'un enfant à un autre : un cœur ou un don de pièces. Un
 -- enfant ne peut envoyer qu'un cadeau d'un type donné par jour à un même
@@ -62,6 +77,12 @@ create table if not exists cadeaux_envoyes (
 create index if not exists cadeaux_envoyes_vers_idx on cadeaux_envoyes (device_id_vers, vu);
 
 alter table personnages enable row level security;
+
+-- `create policy` n'a pas de `if not exists` : on supprime d'abord l'ancienne
+-- version pour pouvoir rejouer ce script sans erreur « already exists ».
+drop policy if exists "Lecture publique des personnages" on personnages;
+drop policy if exists "Écriture publique des personnages" on personnages;
+drop policy if exists "Mise à jour publique des personnages" on personnages;
 
 -- Lecture publique : la galerie doit afficher tous les camarades de la classe.
 create policy "Lecture publique des personnages"
@@ -88,6 +109,10 @@ grant select, insert, update on public.personnages to anon;
 grant select, insert, update, delete on public.personnages to service_role;
 
 alter table cadeaux_envoyes enable row level security;
+
+drop policy if exists "Lecture publique des cadeaux" on cadeaux_envoyes;
+drop policy if exists "Écriture publique des cadeaux" on cadeaux_envoyes;
+drop policy if exists "Mise à jour publique des cadeaux" on cadeaux_envoyes;
 
 -- Lecture publique : chaque enfant doit pouvoir lire les cadeaux qui lui sont
 -- destinés (pas de compte, donc pas de filtre serveur par identité).

@@ -15,6 +15,7 @@ import {
 } from '../engine/adaptatif.js'
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
+import { fusionnerProgression } from '../engine/fusion.js'
 import { difficultePourNiveau } from '../data/fiches.js'
 import {
   synchroniserPersonnage,
@@ -37,15 +38,28 @@ export function cleNiveau(idMonde, numeroNiveau) {
   return `${idMonde}/${numeroNiveau}`
 }
 
+/** Met la première lettre en majuscule, le reste en minuscules (ex. « andres »). */
+function capitaliser(texte) {
+  const propre = texte.trim().toLowerCase()
+  return propre.charAt(0).toUpperCase() + propre.slice(1)
+}
+
 export const useStore = create((set, get) => ({
   // ───────────────────────── Données persistées ─────────────────────────
   donnees: donneesInitiales,
 
   /**
-   * Au chargement de l'app : relit d'abord son propre personnage sur Supabase,
-   * qui fait foi pour les pièces et les cœurs reçus (cadeaux reçus pendant que
-   * l'app était fermée, mais aussi une correction faite directement en base) ;
-   * pousse ensuite l'état courant pour rester à jour partout.
+   * Au chargement de l'app : relit d'abord son propre personnage sur
+   * Supabase, qui fait foi pour tout ce qu'un tiers peut modifier pendant que
+   * l'app est fermée (cœurs et pièces reçus en cadeau) ou qu'on corrige à la
+   * main dans la table (pièces, médailles, prénom/nom, apparence) ; pousse
+   * ensuite l'état courant pour rester à jour partout.
+   *
+   * Le détail de progression par niveau d'Aventure (`aventures`, `maitrise`,
+   * `erreurs`, `testsBlancsTermines`) est FUSIONNÉ avec celui de Supabase
+   * (voir `engine/fusion.js`), jamais remplacé : si ce personnage a aussi
+   * joué hors ligne sur un autre appareil, ses niveaux et sa maîtrise ne
+   * doivent jamais être perdus, seulement complétés par le meilleur des deux.
    */
   async synchroniserPersonnageMaintenant() {
     const resultat = await monPersonnage(get().donnees.deviceId)
@@ -54,6 +68,11 @@ export const useStore = create((set, get) => ({
         ...d,
         pieces: resultat.pieces,
         coeursRecus: resultat.coeursRecus,
+        medaillesTotal: resultat.medailles,
+        profil: { ...d.profil, prenom: resultat.prenom, nom: resultat.nom },
+        reglages: { ...d.reglages, sexe: resultat.sexe },
+        objets: { ...d.objets, equipes: resultat.equipes },
+        ...fusionnerProgression(d, resultat.progression),
       }))
     }
     synchroniserPersonnage(get().donnees)
@@ -66,14 +85,19 @@ export const useStore = create((set, get) => ({
     const enregistrees = storage.save(suivantes)
     set({ donnees: enregistrees })
 
-    // Le personnage (prénom, apparence, pièces, médailles) part vers la
-    // galerie de classe dès qu'un de ces champs change.
+    // Le personnage (prénom, apparence, pièces, médailles, progression) part
+    // vers la galerie de classe dès qu'un de ces champs change.
     const prenomChange = enregistrees.profil.prenom !== actuelles.profil.prenom
     const equipesChangees = enregistrees.objets.equipes !== actuelles.objets.equipes
     const sexeChange = enregistrees.reglages.sexe !== actuelles.reglages.sexe
     const piecesChangees = enregistrees.pieces !== actuelles.pieces
     const medaillesChangees = compterMedailles(enregistrees) !== compterMedailles(actuelles)
-    if (prenomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees) {
+    const progressionChangee =
+      enregistrees.aventures !== actuelles.aventures ||
+      enregistrees.maitrise !== actuelles.maitrise ||
+      enregistrees.erreurs !== actuelles.erreurs ||
+      enregistrees.testsBlancsTermines !== actuelles.testsBlancsTermines
+    if (prenomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees || progressionChangee) {
       synchroniserPersonnage(enregistrees)
     }
 
@@ -293,6 +317,11 @@ export const useStore = create((set, get) => ({
           meilleurScoreBattu = b.score > precedent.meilleurScore
           const meilleureMedaille = meilleureDesDeux(precedent.medaille, b.medaille)
           medailleAmelioree = meilleureMedaille !== precedent.medaille
+          // Une médaille gagnée pour la première fois sur ce niveau (et non
+          // une simple amélioration bronze→argent, qui ne change pas le
+          // total) crédite le solde dépensable (voir `medaillesTotal`,
+          // utilisé pour acheter les costumes Héros).
+          const medailleGagnee = medailleAmelioree && !precedent.medaille
 
           const resultatsSuivants = {
             ...instance.resultats,
@@ -338,6 +367,7 @@ export const useStore = create((set, get) => ({
             termineeLe: instance.terminee ? instance.termineeLe : vientDeFinir ? new Date().toISOString() : null,
           }
           suivant.aventures = aventuresSuivantes
+          if (medailleGagnee) suivant.medaillesTotal = d.medaillesTotal + 1
         }
       }
 
@@ -563,21 +593,30 @@ export const useStore = create((set, get) => ({
     const { donnees } = get()
     if (donnees.objets.possedes.includes(idObjet)) return { ok: false, raison: 'Déjà acheté.' }
 
-    const { disponible, raison } = disponibilite(objet, compterMedaillesOr(donnees))
+    const { disponible, raison } = disponibilite(objet, compterMedaillesTotal(donnees))
     if (!disponible) return { ok: false, raison: `Il te faut ${raison}.` }
 
-    // Les fonds d'écran se payent en cœurs reçus des camarades, pas en pièces
-    // gagnées en jouant (voir `monnaie` dans config/boutique.js).
-    const enCoeurs = objet.monnaie === 'coeurs'
+    // Les fonds d'écran se payent en cœurs reçus des camarades, les costumes
+    // Héros en médailles, le reste en pièces gagnées en jouant (voir
+    // `monnaie` dans config/boutique.js).
     const prix = prixAffiche(objet)
-    if (enCoeurs ? donnees.coeursRecus < prix : donnees.pieces < prix) {
-      return { ok: false, raison: enCoeurs ? 'Il te manque des cœurs.' : 'Il te manque des pièces.' }
+    const solde =
+      objet.monnaie === 'coeurs'
+        ? donnees.coeursRecus
+        : objet.monnaie === 'medailles'
+          ? compterMedaillesTotal(donnees)
+          : donnees.pieces
+    if (solde < prix) {
+      const manque =
+        objet.monnaie === 'coeurs' ? 'cœurs' : objet.monnaie === 'medailles' ? 'médailles' : 'pièces'
+      return { ok: false, raison: `Il te manque des ${manque}.` }
     }
 
     get().modifier((d) => ({
       ...d,
-      pieces: enCoeurs ? d.pieces : d.pieces - prix,
-      coeursRecus: enCoeurs ? d.coeursRecus - prix : d.coeursRecus,
+      pieces: objet.monnaie === 'pieces' || !objet.monnaie ? d.pieces - prix : d.pieces,
+      coeursRecus: objet.monnaie === 'coeurs' ? d.coeursRecus - prix : d.coeursRecus,
+      medaillesTotal: objet.monnaie === 'medailles' ? d.medaillesTotal - prix : d.medaillesTotal,
       objets: {
         ...d.objets,
         possedes: [...d.objets.possedes, idObjet],
@@ -613,25 +652,102 @@ export const useStore = create((set, get) => ({
     get().modifier((d) => ({ ...d, profil: { ...d.profil, prenom } }))
   },
 
+  /** Règle le nom et le prénom ensemble, chacun avec une majuscule initiale. */
+  reglerIdentite(nom, prenom) {
+    get().modifier((d) => ({
+      ...d,
+      profil: { ...d.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
+    }))
+  },
+
   /**
-   * Reprend le prénom, le sexe, les pièces et les objets équipés d'un
-   * camarade trouvé dans la galerie de classe (prénom en doublon). La
-   * progression (compétences maîtrisées, médailles) reste celle de cet
-   * appareil : Supabase ne la stocke pas, il n'y a rien à reprendre.
-   * @param {{prenom, sexe, equipes, pieces}} camarade
+   * Reprend le nom, le prénom, le sexe, les pièces, les objets équipés, le
+   * total de médailles et le détail de progression (aventures, maîtrise,
+   * erreurs, tests blancs) d'un camarade trouvé dans la galerie de classe
+   * (même nom + prénom, sur un autre appareil) : cet appareil n'a jamais
+   * joué sous cette identité, donc sa propre progression locale appartient
+   * au personnage d'avant et ne doit pas se mélanger avec celle du camarade
+   * repris — on la REMPLACE, on ne la fusionne pas (contrairement à
+   * `synchroniserPersonnageMaintenant`, qui ne fait que resynchroniser le
+   * même personnage déjà actif ici).
+   *
+   * Reprend aussi son `deviceId` : sans ça, la prochaine sauvegarde
+   * synchroniserait ses pièces sous l'ancien `deviceId` de cet appareil,
+   * écrasant en ligne le personnage précédent au lieu de mettre à jour celui
+   * du camarade repris (et, au retour sur l'ancien profil, ses pièces seraient
+   * perdues).
+   * @param {{deviceId, nom, prenom, sexe, equipes, pieces, medailles, progression}} camarade
    */
   reprendrePersonnageCamarade(camarade) {
     get().modifier((d) => {
       const idsEquipes = Object.values(camarade.equipes).filter(Boolean)
       const possedes = [...new Set([...d.objets.possedes, ...idsEquipes])]
+      const progression = camarade.progression ?? {}
       return {
         ...d,
-        profil: { ...d.profil, prenom: camarade.prenom },
+        deviceId: camarade.deviceId,
+        profil: { ...d.profil, nom: camarade.nom, prenom: camarade.prenom },
         reglages: { ...d.reglages, sexe: camarade.sexe },
         pieces: camarade.pieces,
-        objets: { ...d.objets, possedes, equipes: { ...d.objets.equipes, ...camarade.equipes } },
+        medaillesTotal: camarade.medailles ?? 0,
+        aventures: progression.aventures ?? [],
+        maitrise: progression.maitrise ?? {},
+        erreurs: progression.erreurs ?? {},
+        testsBlancsTermines: progression.testsBlancsTermines ?? [],
+        // Remplace l'équipement (pas de fusion) : un emplacement que le
+        // camarade ne porte pas doit redevenir vide, pas garder l'ancien objet.
+        objets: { ...d.objets, possedes, equipes: { ...camarade.equipes } },
       }
     })
+  },
+
+  /**
+   * Crée un nouveau personnage sur cet appareil : aucun camarade existant ne
+   * porte ce nom + prénom, donc on repart d'une partie neuve (pièces,
+   * médailles, objets, progression à zéro) plutôt que de renommer le
+   * personnage actuel par-dessus sa progression.
+   *
+   * Prend un nouveau `deviceId` (pas celui de l'appareil) : Supabase identifie
+   * chaque personnage par son `deviceId`, donc garder celui de l'appareil
+   * ferait que la synchronisation du nouveau personnage écraserait en ligne
+   * la ligne de l'ancien (même sort que son profil local, mais côté serveur).
+   * Avec un `deviceId` neuf, sa ligne Supabase reste intacte sous l'ancien.
+   */
+  creerNouveauPersonnage(nom, prenom) {
+    const neuve = storage.sauvegardeInitiale()
+    get().modifier(() => ({
+      ...neuve,
+      deviceId: storage.nouveauDeviceId(),
+      profil: { ...neuve.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
+    }))
+  },
+
+  /** Liste des personnages archivés sur cet appareil (plus récent en premier). */
+  archives: storage.listerArchives(),
+
+  /**
+   * Reprend un personnage archivé comme partie active : l'archive redevient
+   * la sauvegarde courante (migrée si besoin, avec son propre `deviceId`
+   * d'origine). La partie du personnage actif avant la reprise est
+   * définitivement remplacée.
+   */
+  restaurerArchive(id) {
+    const archives = get().archives
+    const archive = archives.find((a) => a.id === id)
+    if (!archive) return
+
+    storage.supprimerArchive(id)
+
+    const restaurees = storage.migrer(archive.donnees)
+    const enregistrees = storage.save(restaurees)
+    set({ donnees: enregistrees, archives: storage.listerArchives() })
+    synchroniserPersonnage(enregistrees)
+  },
+
+  /** Supprime définitivement un personnage archivé (pas de retour en arrière). */
+  supprimerArchivePersonnage(id) {
+    storage.supprimerArchive(id)
+    set({ archives: storage.listerArchives() })
   },
 
   reglerHuitante(huitante) {
@@ -744,7 +860,7 @@ export const useStore = create((set, get) => ({
 
 // ───────────────────────── Sélecteurs ─────────────────────────
 
-/** Nombre total de médailles obtenues, toutes aventures confondues. */
+/** Nombre total de médailles obtenues, calcul local brut (détail par niveau dans `aventures`). */
 export function compterMedailles(donnees) {
   return (donnees.aventures ?? []).reduce(
     (total, a) => total + Object.values(a.resultats).filter((r) => r.medaille).length,
@@ -752,23 +868,19 @@ export function compterMedailles(donnees) {
   )
 }
 
-/** Nombre de médailles d'or, toutes aventures confondues, pour débloquer les objets rares. */
-export function compterMedaillesOr(donnees) {
-  return (donnees.aventures ?? []).reduce(
-    (total, a) => total + Object.values(a.resultats).filter((r) => r.medaille === 'or').length,
-    0,
-  )
-}
-
-/** Nombre de médailles par type (or, argent, bronze), toutes aventures confondues. */
-export function compterMedaillesParType(donnees) {
-  const total = { or: 0, argent: 0, bronze: 0 }
-  for (const a of donnees.aventures ?? []) {
-    for (const r of Object.values(a.resultats)) {
-      if (r.medaille && total[r.medaille] !== undefined) total[r.medaille] += 1
-    }
-  }
-  return total
+/**
+ * Solde de médailles dépensable, affiché à l'enfant, utilisé pour débloquer
+ * les objets rares (`conditionOr`) et pour payer les costumes Héros
+ * (`monnaie: 'medailles'`, voir `config/boutique.js`). Contrairement à
+ * `compterMedailles` (calcul brut, ne baisse jamais, sert à détecter un
+ * changement à synchroniser), ce solde baisse réellement à l'achat — exactement
+ * comme `pieces`. Initialisé à la migration et relu depuis Supabase au
+ * démarrage (voir `synchroniserPersonnageMaintenant`) : si Supabase a été
+ * corrigé à la main, ou si l'appareil a perdu ses données locales, ce total
+ * fait foi.
+ */
+export function compterMedaillesTotal(donnees) {
+  return donnees.medaillesTotal ?? 0
 }
 
 /** Un niveau est débloqué si le précédent a au moins le bronze. */

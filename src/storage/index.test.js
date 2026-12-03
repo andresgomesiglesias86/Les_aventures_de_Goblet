@@ -9,7 +9,7 @@ vi.stubGlobal('localStorage', {
   clear: () => memoire.clear(),
 })
 
-const { load, save, effacer, nomFichier } = await import('./index.js')
+const { load, save, effacer, nomFichier, archiver, listerArchives, supprimerArchive } = await import('./index.js')
 
 const CLE = 'goblet.sauvegarde.v1'
 const ANCIENNE_CLE = 'globlet.sauvegarde.v1'
@@ -84,5 +84,40 @@ describe('changement de nom : Globlet → Goblet', () => {
 describe('nom du fichier exporté', () => {
   it('porte le nouveau nom et la date du jour', () => {
     expect(nomFichier(new Date(2026, 11, 1))).toBe('goblet-sauvegarde-2026-12-01.json')
+  })
+})
+
+describe('archives de personnages', () => {
+  it('ne contient rien au départ', () => {
+    expect(listerArchives()).toEqual([])
+  })
+
+  it('range une copie du personnage, la plus récente en premier', () => {
+    archiver(JSON.parse(partieAvancee(10)))
+    archiver(JSON.parse(partieAvancee(20)))
+
+    const archives = listerArchives()
+    expect(archives).toHaveLength(2)
+    expect(archives[0].donnees.pieces).toBe(20)
+    expect(archives[1].donnees.pieces).toBe(10)
+    expect(archives[0].id).not.toBe(archives[1].id)
+  })
+
+  it('ne garde que les 10 dernières archives', () => {
+    for (let i = 0; i < 12; i++) archiver(JSON.parse(partieAvancee(i)))
+    expect(listerArchives()).toHaveLength(10)
+    expect(listerArchives()[0].donnees.pieces).toBe(11)
+  })
+
+  it('retire une archive précise sans toucher aux autres', () => {
+    archiver(JSON.parse(partieAvancee(1)))
+    archiver(JSON.parse(partieAvancee(2)))
+    const [aGarder, aSupprimer] = listerArchives()
+
+    supprimerArchive(aSupprimer.id)
+
+    const restantes = listerArchives()
+    expect(restantes).toHaveLength(1)
+    expect(restantes[0].id).toBe(aGarder.id)
   })
 })

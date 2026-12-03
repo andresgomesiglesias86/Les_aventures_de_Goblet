@@ -15,18 +15,23 @@ describe('catalogue', () => {
     expect(gratuits.length).toBeGreaterThanOrEqual(10)
   })
 
-  it('les objets rares demandent peu de médailles d’or (seuil bas), sauf les héros (seuil haut)', () => {
-    const rares = objets.filter((o) => o.rarete === 'rare')
+  it('les objets rares demandent peu de médailles d’or (seuil bas), sauf les héros (payés en médailles)', () => {
+    const rares = objets.filter((o) => o.rarete === 'rare' && o.categorie !== 'heros')
     for (const objet of rares) {
-      expect(objet.conditionOr).toBeLessThanOrEqual(objet.categorie === 'heros' ? 20 : 5)
+      expect(objet.conditionOr).toBeLessThanOrEqual(5)
     }
   })
 
-  it('tous les objets rares se méritent avec des médailles d’or', () => {
+  it('tous les objets rares se méritent avec des médailles, en seuil ou en prix direct', () => {
     const rares = objets.filter((o) => o.rarete === 'rare')
     expect(rares.length).toBeGreaterThan(0)
     for (const objet of rares) {
-      expect(objet.conditionOr).toBeGreaterThan(0)
+      if (objet.categorie === 'heros') {
+        expect(objet.monnaie).toBe('medailles')
+        expect(objet.prix).toBeGreaterThan(0)
+      } else {
+        expect(objet.conditionOr).toBeGreaterThan(0)
+      }
     }
   })
 

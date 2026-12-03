@@ -382,6 +382,23 @@ export function TuileClasse({ taille = 72 }) {
   )
 }
 
+export function TuileExerciceJournalier({ taille = 72 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="12" y="14" width="40" height="38" rx="8" fill="#FFFFFF" stroke="#3A2E39" strokeWidth="3" />
+      <path d="M12 24 H52" stroke="#3A2E39" strokeWidth="3" />
+      <path d="M22 10 V18 M42 10 V18" stroke="#3A2E39" strokeWidth="3" strokeLinecap="round" />
+      <path
+        d="M32 29 L34.2 34.2 L40 34.9 L35.6 38.6 L37 44.2 L32 41.2 L27 44.2 L28.4 38.6 L24 34.9 L29.8 34.2 Z"
+        fill="#F2B632"
+        stroke="#3A2E39"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 // ───────────────────────── Médailles ─────────────────────────
 
 const COULEURS_MEDAILLE = {

@@ -5,13 +5,27 @@
 // l'app reste utilisable hors ligne, aucune de ces fonctions ne doit bloquer l'UI.
 
 import { supabase } from './supabase.js'
-import { compterMedailles } from '../state/store.js'
+import { compterMedaillesTotal } from '../state/store.js'
 
 const CLASSE_ID = 'classe-unique'
 
 // Comptes de test/système créés côté Supabase : jamais de vrais camarades,
 // à ne jamais montrer dans la galerie de classe.
 const PRENOMS_CACHES = ['Modérateur', 'Invité']
+
+/**
+ * Détail de progression à synchroniser (voir `engine/fusion.js`) : aventures,
+ * maîtrise par compétence, erreurs fréquentes, tests blancs faits. Tout le
+ * reste (devoirs, réglages parent…) reste propre à l'appareil, comme avant.
+ */
+function extraireProgression(donnees) {
+  return {
+    aventures: donnees.aventures,
+    maitrise: donnees.maitrise,
+    erreurs: donnees.erreurs,
+    testsBlancsTermines: donnees.testsBlancsTermines,
+  }
+}
 
 /** Envoie le personnage courant vers Supabase. Silencieux en cas d'échec. */
 export async function synchroniserPersonnage(donnees) {
@@ -24,10 +38,12 @@ export async function synchroniserPersonnage(donnees) {
       device_id: donnees.deviceId,
       classe_id: CLASSE_ID,
       prenom: donnees.profil.prenom,
+      nom: donnees.profil.nom || 'Goblet',
       sexe: donnees.reglages.sexe ?? 'fille',
       equipes: donnees.objets.equipes,
       pieces: donnees.pieces,
-      nombre_medailles: compterMedailles(donnees),
+      nombre_medailles: compterMedaillesTotal(donnees),
+      progression: extraireProgression(donnees),
       updated_at: new Date().toISOString(),
     })
   } catch (erreur) {
@@ -36,26 +52,45 @@ export async function synchroniserPersonnage(donnees) {
 }
 
 /**
- * Relit son propre personnage sur Supabase : source de vérité pour les
- * compteurs qu'un tiers peut modifier pendant que l'app est fermée (cœurs et
- * pièces reçus en cadeau, via `appliquer_cadeau`). Sans ça, rouvrir l'app
- * pousserait l'ancien état local et écraserait silencieusement le cadeau reçu.
+ * Relit son propre personnage sur Supabase : source de vérité au chargement
+ * de l'app pour tout ce qui peut être changé ailleurs que sur cet appareil —
+ * soit par un tiers pendant que l'app est fermée (cœurs et pièces reçus en
+ * cadeau, via `appliquer_cadeau`), soit par une correction directe dans la
+ * table (ex. ajuster le nombre de médailles ou l'apparence à la main), soit
+ * par une partie jouée hors ligne sur un autre appareil sous ce même
+ * personnage. Sans ça, rouvrir l'app pousserait l'ancien état local et
+ * écraserait silencieusement ces changements.
+ *
+ * `progression` (aventures, maîtrise, erreurs, tests blancs) doit être
+ * fusionnée avec la version locale (voir `engine/fusion.js`), jamais
+ * remplacée : un appareil peut avoir progressé hors ligne depuis la
+ * dernière synchronisation.
  * @param {string} deviceId
- * @returns {Promise<{ ok: true, pieces, coeursRecus } | { ok: false }>}
+ * @returns {Promise<{ ok: true, pieces, coeursRecus, medailles, prenom, nom, sexe, equipes, progression } | { ok: false }>}
  */
 export async function monPersonnage(deviceId) {
   if (!supabase) return { ok: false }
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('pieces, coeurs_recus')
+      .select('pieces, coeurs_recus, nombre_medailles, prenom, nom, sexe, equipes, progression')
       .eq('device_id', deviceId)
       .maybeSingle()
 
     if (error) throw error
     if (!data) return { ok: false }
 
-    return { ok: true, pieces: data.pieces ?? 0, coeursRecus: data.coeurs_recus ?? 0 }
+    return {
+      ok: true,
+      pieces: data.pieces ?? 0,
+      coeursRecus: data.coeurs_recus ?? 0,
+      medailles: data.nombre_medailles ?? 0,
+      prenom: data.prenom,
+      nom: data.nom ?? 'Goblet',
+      sexe: data.sexe ?? 'fille',
+      equipes: data.equipes ?? {},
+      progression: data.progression ?? {},
+    }
   } catch (erreur) {
     console.warn('Lecture du personnage impossible.', erreur)
     return { ok: false }
@@ -71,7 +106,7 @@ export async function chargerCamarades() {
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, sexe, equipes, pieces, nombre_medailles, coeurs_recus')
+      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, coeurs_recus')
       .eq('classe_id', CLASSE_ID)
       .order('prenom', { ascending: true })
 
@@ -84,6 +119,7 @@ export async function chargerCamarades() {
         .map((ligne) => ({
           deviceId: ligne.device_id,
           prenom: ligne.prenom,
+          nom: ligne.nom ?? 'Goblet',
           sexe: ligne.sexe ?? 'fille',
           equipes: ligne.equipes ?? {},
           pieces: ligne.pieces ?? 0,
@@ -98,52 +134,47 @@ export async function chargerCamarades() {
 }
 
 /**
- * Vérifie si un prénom est déjà utilisé par un autre personnage de la classe
- * (comparaison insensible à la casse et aux espaces). Best-effort : si
- * Supabase est indisponible, on considère le prénom libre plutôt que de
- * bloquer l'enfant hors ligne.
+ * Cherche le personnage d'un autre camarade de la classe portant ce nom et ce
+ * prénom (comparaison insensible à la casse et aux espaces : la paire est
+ * normalisée en minuscules). Deux enfants de même prénom mais de nom
+ * différent ne sont pas un doublon. Best-effort : si Supabase est
+ * indisponible, on considère qu'il n'y a pas de profil existant.
+ * @param {string} nom
  * @param {string} prenom
  * @param {string} deviceId le sien, à exclure de la comparaison
- * @returns {Promise<boolean>}
+ * @returns {Promise<{deviceId, nom, prenom, sexe, equipes, pieces, medailles, progression} | null>}
  */
-export async function prenomDejaUtilise(prenom, deviceId) {
-  const trouve = await trouverCamaradeParPrenom(prenom, deviceId)
-  return trouve !== null
-}
-
-/**
- * Cherche le personnage d'un autre camarade de la classe portant ce prénom
- * (comparaison insensible à la casse et aux espaces). Best-effort : si
- * Supabase est indisponible, on considère qu'il n'y a pas de doublon.
- * @param {string} prenom
- * @param {string} deviceId le sien, à exclure de la comparaison
- * @returns {Promise<{deviceId, prenom, sexe, equipes, pieces} | null>}
- */
-export async function trouverCamaradeParPrenom(prenom, deviceId) {
+export async function trouverCamarade(nom, prenom, deviceId) {
   if (!supabase) return null
-  const cherche = prenom.trim().toLowerCase()
-  if (!cherche) return null
+  const nomCherche = nom.trim().toLowerCase()
+  const prenomCherche = prenom.trim().toLowerCase()
+  if (!nomCherche || !prenomCherche) return null
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, sexe, equipes, pieces')
+      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, progression')
       .eq('classe_id', CLASSE_ID)
       .neq('device_id', deviceId)
 
     if (error) throw error
 
-    const ligne = data.find((l) => l.prenom.trim().toLowerCase() === cherche)
+    const ligne = data.find(
+      (l) => (l.nom ?? 'Goblet').trim().toLowerCase() === nomCherche && l.prenom.trim().toLowerCase() === prenomCherche,
+    )
     if (!ligne) return null
 
     return {
       deviceId: ligne.device_id,
+      nom: ligne.nom ?? 'Goblet',
       prenom: ligne.prenom,
       sexe: ligne.sexe ?? 'fille',
       equipes: ligne.equipes ?? {},
       pieces: ligne.pieces ?? 0,
+      medailles: ligne.nombre_medailles ?? 0,
+      progression: ligne.progression ?? {},
     }
   } catch (erreur) {
-    console.warn('Vérification du prénom impossible.', erreur)
+    console.warn('Vérification du profil impossible.', erreur)
     return null
   }
 }

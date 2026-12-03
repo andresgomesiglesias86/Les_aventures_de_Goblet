@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 8
+export const VERSION = 9
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -82,6 +82,11 @@ export function sauvegardeInitiale() {
     // Modèle Profil
     profil: {
       prenom: 'Invité',
+      // Nom de famille : sert avec le prénom à identifier l'enfant de façon
+      // unique dans la galerie de classe (deux « Emma » de familles
+      // différentes ne sont pas le même profil). Toujours avec une
+      // majuscule initiale (voir `capitaliser` dans `state/store.js`).
+      nom: 'Goblet',
       creeLe: new Date().toISOString(),
     },
 
@@ -101,6 +106,12 @@ export function sauvegardeInitiale() {
     // rejouer l'animation de réception deux fois.
     coeursRecus: 0,
     coeursVusIds: [],
+
+    // Total de médailles relu depuis Supabase (voir `coeursRecus` ci-dessus) :
+    // si une correction est faite directement dans la table, ou si l'appareil
+    // perd son détail local (`aventures`), ce total fait foi pour l'affichage
+    // et le déblocage des objets rares (voir `compterMedaillesTotal`).
+    medaillesTotal: 0,
 
     // Modèle Résultat global, hérité d'avant les instances d'aventure : plus
     // alimenté (voir `aventures` ci-dessous), gardé tel quel pour ne rien casser.
@@ -248,6 +259,20 @@ const MIGRATIONS = {
     coeursRecus: Number.isFinite(donnees.coeursRecus) ? donnees.coeursRecus : 0,
     coeursVusIds: Array.isArray(donnees.coeursVusIds) ? donnees.coeursVusIds : [],
   }),
+
+  // v8 → v9 : ajout du solde dépensable de médailles (voir `medaillesTotal`
+  // ci-dessus). Initialisé au total déjà gagné (pas à zéro) pour ne priver
+  // personne des médailles acquises avant ce changement.
+  8: (donnees) => ({
+    ...donnees,
+    version: 9,
+    medaillesTotal: Number.isFinite(donnees.medaillesTotal)
+      ? donnees.medaillesTotal
+      : (donnees.aventures ?? []).reduce(
+          (total, a) => total + Object.values(a.resultats ?? {}).filter((r) => r.medaille).length,
+          0,
+        ),
+  }),
 }
 
 /**
@@ -368,6 +393,7 @@ export function migrer(donnees) {
     pieces: Number.isFinite(courant.pieces) ? courant.pieces : 0,
     coeursRecus: Number.isFinite(courant.coeursRecus) ? courant.coeursRecus : 0,
     coeursVusIds: Array.isArray(courant.coeursVusIds) ? courant.coeursVusIds : [],
+    medaillesTotal: Number.isFinite(courant.medaillesTotal) ? courant.medaillesTotal : 0,
     deviceId: courant.deviceId || base.deviceId,
   }
 }
