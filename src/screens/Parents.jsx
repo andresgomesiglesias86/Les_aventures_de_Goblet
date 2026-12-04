@@ -15,6 +15,7 @@ export default function Parents() {
   const aller = useStore((e) => e.aller)
   const reprendrePersonnageCamarade = useStore((e) => e.reprendrePersonnageCamarade)
   const creerNouveauPersonnage = useStore((e) => e.creerNouveauPersonnage)
+  const renommerPersonnageActuel = useStore((e) => e.renommerPersonnageActuel)
   const archives = useStore((e) => e.archives)
   const restaurerArchive = useStore((e) => e.restaurerArchive)
   const supprimerArchivePersonnage = useStore((e) => e.supprimerArchivePersonnage)
@@ -25,14 +26,16 @@ export default function Parents() {
   const sujetsMasques = donnees.reglages.sujetsExerciceMasques ?? []
 
   const [confirmeReset, setConfirmeReset] = useState(false)
-  // Brouillon local du nom et du prénom : on ne les enregistre qu'après vérification.
-  const [brouillonNom, setBrouillonNom] = useState(donnees.profil.nom)
-  const [brouillonPrenom, setBrouillonPrenom] = useState(donnees.profil.prenom)
+  // Action en cours sur le personnage : 'charger' | 'modifier' | 'creer' | null
+  // (fenêtre fermée). Chacune ouvre la même fenêtre de saisie du nom, mais
+  // avec un texte et une suite différents.
+  const [actionPersonnage, setActionPersonnage] = useState(null)
+  // Brouillon local du nom et du prénom, propre à la fenêtre ouverte.
+  const [brouillonNom, setBrouillonNom] = useState('')
+  const [brouillonPrenom, setBrouillonPrenom] = useState('')
   const [validationEnCours, setValidationEnCours] = useState(false)
-  // Nom + prénom tapés qui ne correspondent à aucun camarade existant : avant de
-  // créer un nouveau personnage (et de perdre la progression actuelle), on demande
-  // confirmation (null = pas de confirmation en attente).
-  const [nouveauAConfirmer, setNouveauAConfirmer] = useState(null)
+  // Message d'erreur affiché dans la fenêtre (nom introuvable, ou déjà pris).
+  const [erreurPersonnage, setErreurPersonnage] = useState(null)
   // Notification brève confirmant un changement de personnage réussi (null = masquée).
   const [notification, setNotification] = useState(null)
   // Archive dont la suppression définitive est à confirmer (null = pas de confirmation en attente).
@@ -83,65 +86,57 @@ export default function Parents() {
       </AnimatePresence>
 
       {/* ───── Nom et prénom ───── */}
-      <section className="carte flex flex-col gap-2 p-5">
+      <section className="carte flex flex-col gap-3 p-5">
         <div className="flex flex-col gap-0.5">
           <Legende>Nom et prénom de l’enfant</Legende>
           <span className="text-[12px] font-extrabold text-doux">
             Utilisés partout dans l’app, et pour retrouver le bon profil si l’enfant change de tablette.
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={brouillonNom}
-            onChange={(e) => setBrouillonNom(e.target.value)}
-            className="champ flex-1"
-            maxLength={20}
-            placeholder="Nom"
-            aria-label="Nom de l’enfant"
-          />
-          <input
-            type="text"
-            value={brouillonPrenom}
-            onChange={(e) => setBrouillonPrenom(e.target.value)}
-            className="champ flex-1"
-            maxLength={20}
-            placeholder="Prénom"
-            aria-label="Prénom de l’enfant"
-          />
+        <div className="rounded-3xl bg-creme px-4 py-3">
+          <span className="block text-[12px] font-extrabold text-doux">Personnage actif</span>
+          <span className="block text-[17px] font-black leading-tight">
+            {donnees.profil.prenom} {donnees.profil.nom}
+          </span>
         </div>
-        <button
-          type="button"
-          className="bouton-principal w-full"
-          disabled={
-            validationEnCours ||
-            brouillonNom.trim() === '' ||
-            brouillonPrenom.trim() === '' ||
-            (brouillonNom.trim().toLowerCase() === donnees.profil.nom.toLowerCase() &&
-              brouillonPrenom.trim().toLowerCase() === donnees.profil.prenom.toLowerCase())
-          }
-          onClick={async () => {
-            const nom = brouillonNom.trim()
-            const prenom = brouillonPrenom.trim()
-            setValidationEnCours(true)
-            const trouve = await trouverCamarade(nom, prenom, donnees.deviceId)
-            setValidationEnCours(false)
-            if (trouve) {
-              // Un camarade du même nom existe déjà : on reprend directement son
-              // personnage, en un seul geste (pas de fenêtre de confirmation).
-              reprendrePersonnageCamarade(trouve)
-              setBrouillonNom(trouve.nom)
-              setBrouillonPrenom(trouve.prenom)
-              setNotification(`Changement effectué : te voilà ${trouve.prenom} ${trouve.nom} !`)
-              return
-            }
-            // Aucun profil existant à ce nom : on ne renomme pas le personnage actuel
-            // par-dessus sa progression, on demande d'abord s'il faut en créer un neuf.
-            setNouveauAConfirmer({ nom, prenom })
-          }}
-        >
-          Changer ou créer un personnage
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="bouton-secondaire flex-1 px-2 text-[14px]"
+            onClick={() => {
+              setBrouillonNom('')
+              setBrouillonPrenom('')
+              setErreurPersonnage(null)
+              setActionPersonnage('charger')
+            }}
+          >
+            Charger
+          </button>
+          <button
+            type="button"
+            className="bouton-secondaire flex-1 px-2 text-[14px]"
+            onClick={() => {
+              setBrouillonNom(donnees.profil.nom)
+              setBrouillonPrenom(donnees.profil.prenom)
+              setErreurPersonnage(null)
+              setActionPersonnage('modifier')
+            }}
+          >
+            Modifier
+          </button>
+          <button
+            type="button"
+            className="bouton-secondaire flex-1 px-2 text-[14px]"
+            onClick={() => {
+              setBrouillonNom('')
+              setBrouillonPrenom('')
+              setErreurPersonnage(null)
+              setActionPersonnage('creer')
+            }}
+          >
+            Créer
+          </button>
+        </div>
       </section>
 
       {/* ───── Personnages précédents ───── */}
@@ -393,30 +388,101 @@ export default function Parents() {
 
       {/* ───── Modales ───── */}
       <Modale
-        ouverte={Boolean(nouveauAConfirmer)}
-        onFermer={() => setNouveauAConfirmer(null)}
-        titre="Le personnage n’existe pas, veux-tu le créer ?"
+        ouverte={Boolean(actionPersonnage)}
+        onFermer={() => setActionPersonnage(null)}
+        titre={
+          actionPersonnage === 'charger'
+            ? 'Charger un personnage'
+            : actionPersonnage === 'modifier'
+              ? 'Modifier le nom du personnage'
+              : 'Créer un nouveau personnage'
+        }
       >
-        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
-          Aucun personnage ne s’appelle {nouveauAConfirmer?.prenom} {nouveauAConfirmer?.nom} dans la classe. Un
-          nouveau personnage sera créé sur cet appareil, avec pièces, médailles et objets à zéro. La partie du
-          personnage actuel sera définitivement remplacée.
+        <p className="mb-4 text-[14px] font-extrabold leading-snug text-doux">
+          {actionPersonnage === 'charger' &&
+            'Tape le nom et le prénom d’un personnage déjà créé dans la classe pour reprendre sa partie sur cet appareil.'}
+          {actionPersonnage === 'modifier' &&
+            'Le personnage actif garde ses pièces, médailles et objets, seul son nom change.'}
+          {actionPersonnage === 'creer' &&
+            'Un personnage neuf est créé sur cet appareil, avec pièces, médailles et objets à zéro. La partie du personnage actif sera remplacée.'}
         </p>
+        <div className="mb-4 flex items-center gap-2">
+          <input
+            type="text"
+            value={brouillonNom}
+            onChange={(e) => {
+              setBrouillonNom(e.target.value)
+              setErreurPersonnage(null)
+            }}
+            className="champ flex-1"
+            maxLength={20}
+            placeholder="Nom"
+            aria-label="Nom de l’enfant"
+          />
+          <input
+            type="text"
+            value={brouillonPrenom}
+            onChange={(e) => {
+              setBrouillonPrenom(e.target.value)
+              setErreurPersonnage(null)
+            }}
+            className="champ flex-1"
+            maxLength={20}
+            placeholder="Prénom"
+            aria-label="Prénom de l’enfant"
+          />
+        </div>
+        {erreurPersonnage && (
+          <p className="mb-4 text-[14px] font-extrabold leading-snug text-corail-fonce">{erreurPersonnage}</p>
+        )}
         <div className="flex flex-col gap-2.5">
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setNouveauAConfirmer(null)}>
+          <button type="button" className="bouton-secondaire w-full" onClick={() => setActionPersonnage(null)}>
             Annuler
           </button>
           <button
             type="button"
             className="bouton-principal w-full"
-            onClick={() => {
-              const { nom, prenom } = nouveauAConfirmer
+            disabled={validationEnCours || brouillonNom.trim() === '' || brouillonPrenom.trim() === ''}
+            onClick={async () => {
+              const nom = brouillonNom.trim()
+              const prenom = brouillonPrenom.trim()
+              setValidationEnCours(true)
+              const trouve = await trouverCamarade(nom, prenom, donnees.deviceId)
+              setValidationEnCours(false)
+
+              if (actionPersonnage === 'charger') {
+                if (!trouve) {
+                  setErreurPersonnage(`Aucun personnage ne s’appelle ${prenom} ${nom} dans la classe.`)
+                  return
+                }
+                reprendrePersonnageCamarade(trouve)
+                setActionPersonnage(null)
+                setNotification(`Changement effectué : te voilà ${trouve.prenom} ${trouve.nom} !`)
+                return
+              }
+
+              if (actionPersonnage === 'modifier') {
+                if (trouve) {
+                  setErreurPersonnage(`${prenom} ${nom} existe déjà dans la classe. Utilise plutôt « Charger ».`)
+                  return
+                }
+                renommerPersonnageActuel(nom, prenom)
+                setActionPersonnage(null)
+                setNotification(`Nom mis à jour : te voilà ${prenom} ${nom} !`)
+                return
+              }
+
+              // actionPersonnage === 'creer'
+              if (trouve) {
+                setErreurPersonnage(`${prenom} ${nom} existe déjà dans la classe. Utilise plutôt « Charger ».`)
+                return
+              }
               creerNouveauPersonnage(nom, prenom)
+              setActionPersonnage(null)
               setNotification(`Nouveau personnage créé : bienvenue ${prenom} ${nom} !`)
-              setNouveauAConfirmer(null)
             }}
           >
-            Oui, créer
+            {actionPersonnage === 'charger' ? 'Charger' : actionPersonnage === 'modifier' ? 'Modifier' : 'Créer'}
           </button>
         </div>
       </Modale>

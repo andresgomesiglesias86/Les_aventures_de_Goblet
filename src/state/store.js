@@ -716,6 +716,24 @@ export const useStore = create((set, get) => ({
   },
 
   /**
+   * Renomme le personnage actif sur place (« Modifier ») : pièces, médailles,
+   * objets et progression restent ceux du personnage actuel, seul le nom et
+   * le prénom changent. À appeler seulement après avoir vérifié qu'aucun
+   * camarade ne porte déjà ce nom (sinon on mélangerait deux identités).
+   *
+   * Garde d'abord une copie de secours de l'état actuel (sous l'ancien nom),
+   * invisible dans « Personnages précédents » et non rechargeable depuis
+   * l'app : utile seulement en cas de souci, côté support.
+   */
+  renommerPersonnageActuel(nom, prenom) {
+    storage.archiverAvantRenommage(get().donnees)
+    get().modifier((d) => ({
+      ...d,
+      profil: { ...d.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
+    }))
+  },
+
+  /**
    * Reprend le nom, le prénom, le sexe, les pièces, les objets équipés, le
    * total de médailles et le détail de progression (aventures, maîtrise,
    * erreurs, tests blancs) d'un camarade trouvé dans la galerie de classe

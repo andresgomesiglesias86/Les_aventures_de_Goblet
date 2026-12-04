@@ -15,6 +15,13 @@ const ANCIENNE_CLE = 'globlet.sauvegarde.v1'
 // l'écraser on range une copie ici pour pouvoir la reprendre plus tard.
 const CLE_ARCHIVES = 'goblet.archives.v1'
 
+// Copies de secours prises avant un renommage (« Modifier »), qui écrase
+// l'identité du personnage actif sur place. Clé séparée de `CLE_ARCHIVES` :
+// ces copies ne doivent jamais apparaître dans « Personnages précédents » ni
+// pouvoir être rechargées depuis l'app (seulement utile en cas de souci,
+// côté support).
+const CLE_ARCHIVES_RENOMMAGE = 'goblet.archives-renommage.v1'
+
 /** Charge la sauvegarde locale, migrée à la version courante. */
 export function load() {
   try {
@@ -93,6 +100,23 @@ export function supprimerArchive(id) {
     localStorage.setItem(CLE_ARCHIVES, JSON.stringify(suivantes))
   } catch (erreur) {
     console.warn('Impossible de retirer cette archive.', erreur)
+  }
+}
+
+/**
+ * Range une copie de secours de `donnees` avant un renommage (« Modifier »),
+ * sous une clé que l'app ne relit jamais : invisible dans « Personnages
+ * précédents », non rechargeable depuis l'écran Parents. Bornée à 10 entrées.
+ */
+export function archiverAvantRenommage(donnees) {
+  try {
+    const brut = localStorage.getItem(CLE_ARCHIVES_RENOMMAGE)
+    const liste = brut ? JSON.parse(brut) : []
+    const archive = { id: `renommage-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, archiveLe: new Date().toISOString(), donnees }
+    const suivantes = [archive, ...(Array.isArray(liste) ? liste : [])].slice(0, 10)
+    localStorage.setItem(CLE_ARCHIVES_RENOMMAGE, JSON.stringify(suivantes))
+  } catch (erreur) {
+    console.warn('Impossible d’archiver ce personnage avant renommage.', erreur)
   }
 }
 

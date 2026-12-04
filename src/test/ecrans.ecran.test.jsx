@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
 import { useStore, dateDuJour } from '../state/store.js'
@@ -621,7 +621,7 @@ describe('Parents', () => {
     useStore.setState({ ecran: 'parents' })
     render(<App />)
     // Prénom, Transférer et Réinitialisation sont des sections fixes, toujours visibles.
-    expect(screen.getByLabelText('Prénom de l’enfant')).toBeTruthy()
+    expect(screen.getByText('Personnage actif')).toBeTruthy()
     expect(screen.getByText('Effacer toute la partie')).toBeTruthy()
     // Tests démarre ouverte.
     expect(screen.getAllByText(/TS Maths/).length).toBeGreaterThan(0)
@@ -652,25 +652,17 @@ describe('Parents', () => {
     useStore.getState().reglerSujetExercice('addition', true)
   })
 
-  it('demande confirmation puis crée un nouveau personnage à zéro si le nom n’existe pas', async () => {
+  it('Créer : crée un nouveau personnage à zéro si le nom n’existe pas', async () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
     useStore.getState().modifier((d) => ({ ...d, pieces: 250 }))
     render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Créer' }))
     const champNom = screen.getByLabelText('Nom de l’enfant')
     const champPrenom = screen.getByLabelText('Prénom de l’enfant')
-    await u.clear(champNom)
     await u.type(champNom, 'dupont')
-    await u.clear(champPrenom)
     await u.type(champPrenom, 'LINA')
-    await u.click(screen.getByRole('button', { name: 'Changer ou créer un personnage' }))
-
-    // Aucun camarade ne porte ce nom : une confirmation est demandée avant de créer
-    // un nouveau personnage, plutôt que de renommer silencieusement l'existant.
-    await screen.findByText('Le personnage n’existe pas, veux-tu le créer ?')
-    expect(useStore.getState().donnees.profil.prenom).not.toBe('Lina')
-
-    await u.click(screen.getByRole('button', { name: 'Oui, créer' }))
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Créer' }))
 
     await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('Lina'))
     expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
@@ -679,18 +671,39 @@ describe('Parents', () => {
     expect(await screen.findByRole('status')).toBeTruthy()
   })
 
-  it('annule la création sans toucher au personnage actuel', async () => {
+  it('Créer : bloque si le nom existe déjà dans la classe', async () => {
+    const classe = await import('../services/classe.js')
+    classe.trouverCamarade.mockResolvedValueOnce({
+      deviceId: 'camarade-1',
+      nom: 'martin',
+      prenom: 'léa',
+      sexe: 'garcon',
+      equipes: {},
+      pieces: 42,
+    })
+
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
     const identiteDepart = { nom: useStore.getState().donnees.profil.nom, prenom: useStore.getState().donnees.profil.prenom }
     render(<App />)
-    const champNom = screen.getByLabelText('Nom de l’enfant')
-    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
-    await u.clear(champNom)
-    await u.type(champNom, 'Inconnu')
-    await u.clear(champPrenom)
-    await u.type(champPrenom, 'Personne')
-    await u.click(screen.getByRole('button', { name: 'Changer ou créer un personnage' }))
+    await u.click(screen.getByRole('button', { name: 'Créer' }))
+    await u.type(screen.getByLabelText('Nom de l’enfant'), 'Martin')
+    await u.type(screen.getByLabelText('Prénom de l’enfant'), 'Léa')
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Créer' }))
+
+    await screen.findByText(/existe déjà dans la classe/)
+    expect(useStore.getState().donnees.profil.nom).toBe(identiteDepart.nom)
+    expect(useStore.getState().donnees.profil.prenom).toBe(identiteDepart.prenom)
+  })
+
+  it('annule l’action en cours sans toucher au personnage actuel', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    const identiteDepart = { nom: useStore.getState().donnees.profil.nom, prenom: useStore.getState().donnees.profil.prenom }
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Créer' }))
+    await u.type(screen.getByLabelText('Nom de l’enfant'), 'Inconnu')
+    await u.type(screen.getByLabelText('Prénom de l’enfant'), 'Personne')
 
     await u.click(await screen.findByRole('button', { name: 'Annuler' }))
 
@@ -698,7 +711,7 @@ describe('Parents', () => {
     expect(useStore.getState().donnees.profil.prenom).toBe(identiteDepart.prenom)
   })
 
-  it('change de personnage en un seul geste et confirme par une notification', async () => {
+  it('Charger : reprend directement un camarade existant et confirme par une notification', async () => {
     const classe = await import('../services/classe.js')
     classe.trouverCamarade.mockResolvedValueOnce({
       deviceId: 'camarade-1',
@@ -712,16 +725,10 @@ describe('Parents', () => {
     const u = userEvent.setup()
     useStore.setState({ ecran: 'parents' })
     render(<App />)
-    const champNom = screen.getByLabelText('Nom de l’enfant')
-    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
-    await u.clear(champNom)
-    await u.type(champNom, 'Martin')
-    await u.clear(champPrenom)
-    await u.type(champPrenom, 'Léa')
-
-    // Un seul bouton effectue toute l'opération : recherche puis changement,
-    // sans étape intermédiaire ni fenêtre de confirmation.
-    await u.click(screen.getByRole('button', { name: 'Changer ou créer un personnage' }))
+    await u.click(screen.getByRole('button', { name: 'Charger' }))
+    await u.type(screen.getByLabelText('Nom de l’enfant'), 'Martin')
+    await u.type(screen.getByLabelText('Prénom de l’enfant'), 'Léa')
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Charger' }))
 
     await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('léa'))
     expect(useStore.getState().donnees.profil.nom).toBe('martin')
@@ -736,6 +743,64 @@ describe('Parents', () => {
     // Une notification confirme le changement une fois effectué.
     const notif = await screen.findByRole('status')
     expect(notif.textContent).toMatch(/léa/)
+  })
+
+  it('Charger : affiche une erreur si le nom n’existe pas', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Charger' }))
+    await u.type(screen.getByLabelText('Nom de l’enfant'), 'Personne')
+    await u.type(screen.getByLabelText('Prénom de l’enfant'), 'Inconnue')
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Charger' }))
+
+    await screen.findByText(/Aucun personnage ne s’appelle/)
+  })
+
+  it('Modifier : renomme le personnage actif sur place, sans toucher à sa progression', async () => {
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    useStore.getState().modifier((d) => ({ ...d, pieces: 77 }))
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Modifier' }))
+    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champPrenom)
+    await u.type(champPrenom, 'Emma')
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Modifier' }))
+
+    await waitFor(() => expect(useStore.getState().donnees.profil.prenom).toBe('Emma'))
+    // Même progression, seul le nom change.
+    expect(useStore.getState().donnees.pieces).toBe(77)
+    expect(await screen.findByRole('status')).toBeTruthy()
+  })
+
+  it('Modifier : bloque si le nouveau nom existe déjà dans la classe', async () => {
+    const classe = await import('../services/classe.js')
+    classe.trouverCamarade.mockResolvedValueOnce({
+      deviceId: 'camarade-1',
+      nom: 'martin',
+      prenom: 'léa',
+      sexe: 'garcon',
+      equipes: {},
+      pieces: 42,
+    })
+
+    const u = userEvent.setup()
+    useStore.setState({ ecran: 'parents' })
+    const identiteDepart = { nom: useStore.getState().donnees.profil.nom, prenom: useStore.getState().donnees.profil.prenom }
+    render(<App />)
+    await u.click(screen.getByRole('button', { name: 'Modifier' }))
+    const champNom = screen.getByLabelText('Nom de l’enfant')
+    const champPrenom = screen.getByLabelText('Prénom de l’enfant')
+    await u.clear(champNom)
+    await u.type(champNom, 'Martin')
+    await u.clear(champPrenom)
+    await u.type(champPrenom, 'Léa')
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Modifier' }))
+
+    await screen.findByText(/existe déjà dans la classe/)
+    expect(useStore.getState().donnees.profil.nom).toBe(identiteDepart.nom)
+    expect(useStore.getState().donnees.profil.prenom).toBe(identiteDepart.prenom)
   })
 
   it('affiche l’analyse de l’élève avec les erreurs groupées par sujet', async () => {

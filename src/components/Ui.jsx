@@ -236,6 +236,8 @@ export function Modale({ ouverte, onFermer, titre, children, libelleFermer = 'Fe
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-encre/40 p-4 sm:items-center">
       <motion.div
+        role="dialog"
+        aria-modal="true"
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         className="max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-4xl bg-creme p-5"
