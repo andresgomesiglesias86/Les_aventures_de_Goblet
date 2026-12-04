@@ -18,6 +18,7 @@ beforeEach(() => {
   useStore.setState({
     donnees: {
       ...useStore.getState().donnees,
+      profil: { ...useStore.getState().donnees.profil, prenom: 'Goblette' },
       pieces: 500,
       resultats: {},
       maitrise: {},

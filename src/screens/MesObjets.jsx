@@ -109,11 +109,14 @@ export default function MesObjets() {
         <EnTete
           onRetour={() => aller('classe')}
           titre="Mes objets"
-          droite={<CompteurPieces pieces={donnees.pieces} />}
+          droite={
+            <div className="flex items-center gap-2">
+              <CompteurPieces pieces={donnees.pieces} />
+              <CompteurMedailles medailles={medailles} />
+            </div>
+          }
           libelleRetour="Retour à la classe"
         />
-
-        <CompteurMedailles medailles={medailles} />
 
         {/* Aperçu : sur Goblet, en grand pour une bannière, ou en vignette pour les objets de classe */}
         <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-4xl bg-ciel py-3">
@@ -122,7 +125,7 @@ export default function MesObjets() {
           </span>
           {cibleGoblet ? (
             <Goblet
-              taille={136}
+              taille={96}
               equipes={equipesApercu}
               humeur={apercu?.forme === 'danse' ? 'danse' : apercu ? 'saut' : 'idle'}
               retourne={apercu?.emplacement === 'dos'}
@@ -146,7 +149,7 @@ export default function MesObjets() {
               )}
             </div>
           ) : cibleClasse ? (
-            <div className="w-full max-w-[400px] pt-5">
+            <div className="w-[70%] max-w-[280px] pt-2">
               <SceneClasse equipes={equipesApercu} sexe={donnees.reglages.sexe} interactive={false} />
             </div>
           ) : (
@@ -160,15 +163,15 @@ export default function MesObjets() {
           )}
           {apercu && !cibleBanniere && !cibleClasse && (
             <div className="max-w-[40%]">
-              <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
-              <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
+              <div className="text-[15px] font-black leading-tight">{apercu.nom}</div>
+              <div className="text-[12px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
             </div>
           )}
         </div>
         {apercu && (cibleBanniere || cibleClasse) && (
           <div className="-mt-1 text-center">
-            <div className="text-[18px] font-black leading-tight">{apercu.nom}</div>
-            <div className="text-[14px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
+            <div className="text-[15px] font-black leading-tight">{apercu.nom}</div>
+            <div className="text-[12px] font-extrabold text-doux">{NOMS_RARETE[apercu.rarete]}</div>
           </div>
         )}
 

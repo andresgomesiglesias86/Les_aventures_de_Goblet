@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { useStore } from './state/store.js'
+import { useStore, profilRenseigne } from './state/store.js'
+import Bienvenue from './screens/Bienvenue.jsx'
 import Accueil from './screens/Accueil.jsx'
 import AventureListe from './screens/AventureListe.jsx'
 import AventureConfig from './screens/AventureConfig.jsx'
@@ -38,6 +39,7 @@ const ECRANS = {
 
 export default function App() {
   const ecran = useStore((e) => e.ecran)
+  const profilPret = useStore((e) => profilRenseigne(e.donnees))
   const Composant = ECRANS[ecran] ?? Accueil
   const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
@@ -49,16 +51,18 @@ export default function App() {
 
   // Une seule fois au démarrage : les cadeaux reçus depuis la dernière visite
   // s'animent par-dessus l'écran, quel qu'il soit (voir AnimationCoeurRecu).
+  // Tant que le profil n'est pas renseigné (premier lancement), il n'y a pas
+  // encore de personnage à synchroniser.
   useEffect(() => {
-    chargerCadeauxRecus()
-  }, [chargerCadeauxRecus])
+    if (profilPret) chargerCadeauxRecus()
+  }, [profilPret, chargerCadeauxRecus])
 
   // Au chargement de la page : relit d'abord les pièces/cœurs reçus pendant
   // que l'app était fermée (voir `synchroniserPersonnageMaintenant`), puis
   // repousse l'état courant vers la galerie de classe.
   useEffect(() => {
-    synchroniserPersonnageMaintenant()
-  }, [synchroniserPersonnageMaintenant])
+    if (profilPret) synchroniserPersonnageMaintenant()
+  }, [profilPret, synchroniserPersonnageMaintenant])
 
   useEffect(() => {
     if (enPopstate.current) {
@@ -82,6 +86,10 @@ export default function App() {
     window.addEventListener('popstate', surPopstate)
     return () => window.removeEventListener('popstate', surPopstate)
   }, [])
+
+  // Premier lancement : aucun écran du jeu n'est accessible avant que le
+  // prénom soit renseigné (voir `profilRenseigne`).
+  if (!profilPret) return <Bienvenue />
 
   // Pas de `AnimatePresence mode="wait"` ici : il retient l'écran sortant jusqu'à la fin
   // de son animation, ce qui retarde visiblement chaque changement d'écran. On anime

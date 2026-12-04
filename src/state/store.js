@@ -38,6 +38,15 @@ export function cleNiveau(idMonde, numeroNiveau) {
   return `${idMonde}/${numeroNiveau}`
 }
 
+/**
+ * Profil pas encore renseigné (premier lancement ou nouvelle sauvegarde
+ * vierge) : même détection que `services/classe.js`, qui évite de
+ * synchroniser un « Invité » dans la galerie de classe.
+ */
+export function profilRenseigne(donnees) {
+  return donnees.profil.prenom !== 'Invité'
+}
+
 /** Met la première lettre en majuscule, le reste en minuscules (ex. « andres »). */
 function capitaliser(texte) {
   const propre = texte.trim().toLowerCase()
