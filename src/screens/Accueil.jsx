@@ -42,8 +42,8 @@ export default function Accueil() {
   return (
     <Page>
       {/* Barre du haut : pièces, médailles, réglages. */}
-      <header className="flex items-center justify-between gap-2">
-        <div className="flex gap-2">
+      <header className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 gap-1">
           <CompteurPieces pieces={donnees.pieces} />
           <CompteurMedailles medailles={medailles} />
           <CompteurCoeurs coeurs={donnees.coeursRecus} />
@@ -51,8 +51,12 @@ export default function Accueil() {
         <button
           type="button"
           onClick={() => aller('parents')}
-          className="flex h-14 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[15px] font-black text-encre"
-          style={{ boxShadow: '0 4px 0 rgba(58, 46, 57, 0.08)' }}
+          className="flex h-14 shrink-0 items-center justify-center gap-1 rounded-full bg-white font-black text-encre"
+          style={{
+            boxShadow: '0 4px 0 rgba(58, 46, 57, 0.08)',
+            paddingInline: 'clamp(8px, 2.6vw, 16px)',
+            fontSize: 'clamp(11px, 3.2vw, 15px)',
+          }}
         >
           <Parent />
           Parents

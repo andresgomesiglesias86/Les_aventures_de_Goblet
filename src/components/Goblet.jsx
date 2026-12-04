@@ -119,6 +119,7 @@ export default function Goblet({
               <rect x="32" y="85" width="136" height="15" rx="7.5" fill="#C99536" />
             </g>
           )}
+          {(chapeau?.forme === 'couronne-fleurs' || chapeau?.forme === 'couronne-etoile') && <TouffeSommet />}
           {chapeau && <Chapeau objet={chapeau} />}
         </g>
 
@@ -263,6 +264,7 @@ export default function Goblet({
           </g>
         )}
 
+        {(chapeau?.forme === 'couronne-fleurs' || chapeau?.forme === 'couronne-etoile') && <TouffeSommet />}
         {chapeau && <Chapeau objet={chapeau} />}
 
         {/* Cheveux, par-dessus le casque/chapeau : dépassent sous son bord
@@ -447,6 +449,16 @@ function CheveuxDos({ sexe }) {
  */
 function Frange() {
   return <path d="M58 92 Q100 78 142 92 Q100 90 58 92 Z" />
+}
+
+/**
+ * Touffe de cheveux sur le sommet du crâne (y ≈ 16-82), dessinée sous les
+ * couronnes à sommet ajouré (arc de fleurs, pointes d'étoile — voir
+ * `Chapeau`) qui laissent voir le haut de la tête dans leurs creux ; sans
+ * cette touffe Goblet y paraît chauve.
+ */
+function TouffeSommet() {
+  return <path d="M50 82 Q44 20 100 16 Q156 20 150 82 Q100 60 50 82 Z" fill={COULEUR_CHEVEUX} />
 }
 
 function Chapeau({ objet }) {

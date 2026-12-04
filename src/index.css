@@ -95,9 +95,11 @@
   }
 
   .pastille {
-    @apply flex items-center gap-1.5 rounded-full bg-white px-4 font-black;
+    @apply flex items-center rounded-full bg-white font-black;
     height: 48px;
-    font-size: 19px;
+    gap: clamp(2px, 1.2vw, 6px);
+    padding-inline: clamp(6px, 2.4vw, 16px);
+    font-size: clamp(13px, 3.6vw, 19px);
     box-shadow: 0 4px 0 rgba(58, 46, 57, 0.08);
   }
 
