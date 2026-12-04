@@ -111,11 +111,12 @@ export function CompteurNiveau({ niveau, xpDansNiveau, xpPourMonter }) {
 }
 
 /** Bulle de dialogue de Goblet. */
-export function Bulle({ children, className = '', style }) {
+export function Bulle({ children, className = '', style, ...reste }) {
   return (
     <div
       className={`rounded-[22px] rounded-bl-[6px] bg-white px-4 py-3.5 text-[22px] font-black leading-tight ${className}`}
       style={{ boxShadow: '0 4px 0 rgba(58,46,57,0.08)', ...style }}
+      {...reste}
     >
       {children}
     </div>

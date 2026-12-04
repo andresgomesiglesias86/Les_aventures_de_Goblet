@@ -88,6 +88,80 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('Bienvenue', () => {
+  beforeEach(() => {
+    useStore.setState((s) => ({ donnees: { ...s.donnees, profil: { ...s.donnees.profil, prenom: 'Invité' } } }))
+  })
+
+  it('crée un personnage neuf si le nom ne correspond à aucun camarade, après un message d’accueil', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+
+    await u.type(screen.getByLabelText('Ton prénom'), 'Léo')
+    await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
+    await u.click(screen.getByRole('button', { name: 'Jouer !' }))
+
+    // Le message d'accueil s'affiche d'abord, sans que le profil ne soit
+    // encore enregistré (sinon cet écran serait déjà quitté).
+    const message = await screen.findByRole('status')
+    expect(message.textContent).toMatch(/Léo/)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
+
+    await u.click(screen.getByRole('button', { name: 'Jouer !' }))
+
+    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
+    expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
+  })
+
+  it('reprend directement la partie d’un camarade existant, après un message d’accueil', async () => {
+    const classe = await import('../services/classe.js')
+    classe.trouverCamarade.mockResolvedValueOnce({
+      deviceId: 'camarade-1',
+      nom: 'martin',
+      prenom: 'léa',
+      sexe: 'garcon',
+      equipes: {},
+      pieces: 42,
+      medailles: 3,
+    })
+
+    const u = userEvent.setup()
+    render(<App />)
+
+    await u.type(screen.getByLabelText('Ton prénom'), 'Léa')
+    await u.type(screen.getByLabelText('Ton nom de famille'), 'Martin')
+    await u.click(screen.getByRole('button', { name: 'Jouer !' }))
+
+    const message = await screen.findByRole('status')
+    expect(message.textContent).toMatch(/léa/)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
+
+    await u.click(screen.getByRole('button', { name: 'Jouer !' }))
+
+    expect(useStore.getState().donnees.profil.prenom).toBe('léa')
+    expect(useStore.getState().donnees.pieces).toBe(42)
+  })
+
+  it('affiche un message de reconnexion (pas « Salut ! ») si le personnage a été supprimé de la classe', async () => {
+    useStore.setState({ profilSupprime: true })
+    const u = userEvent.setup()
+    render(<App />)
+
+    expect(screen.getByText(/reconnecter/)).toBeTruthy()
+    expect(screen.queryByText('Salut ! Comment t’appelles-tu ?')).toBe(null)
+
+    await u.type(screen.getByLabelText('Ton prénom'), 'Léo')
+    await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
+    await u.click(screen.getByRole('button', { name: 'Jouer !' }))
+    await u.click(await screen.findByRole('button', { name: 'Jouer !' }))
+
+    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
+    // La reconnexion est faite : le drapeau ne doit plus réafficher cet écran
+    // dédié si le personnage est de nouveau supprimé plus tard.
+    expect(useStore.getState().profilSupprime).toBe(false)
+  })
+})
+
 describe('Accueil', () => {
   it('affiche le prénom, les compteurs et les 4 tuiles', () => {
     render(<App />)

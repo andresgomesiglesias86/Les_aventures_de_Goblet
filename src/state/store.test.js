@@ -1,5 +1,18 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
+// Évite tout appel réseau vers Supabase ; chaque test contrôle `monPersonnage`
+// via `mockResolvedValueOnce` quand il en a besoin (voir « reconnexion après
+// suppression du personnage »), les autres tests n'y touchent pas et gardent
+// le comportement par défaut (résolu, pas trouvé, sans réseau).
+vi.mock('../services/classe.js', async (importOriginal) => {
+  const reel = await importOriginal()
+  return {
+    ...reel,
+    monPersonnage: vi.fn().mockResolvedValue({ ok: false }),
+    synchroniserPersonnage: vi.fn().mockResolvedValue(undefined),
+  }
+})
+
 // localStorage minimal pour les tests Node.
 const memoire = new Map()
 vi.stubGlobal('localStorage', {
@@ -796,6 +809,35 @@ describe('création d’un nouveau personnage', () => {
 
     expect(useStore.getState().archives.find((a) => a.id === archive.id)).toBeUndefined()
     expect(useStore.getState().donnees.profil.prenom).toBe(prenomActif)
+  })
+})
+
+describe('reconnexion après suppression du personnage', () => {
+  it('efface la partie locale et demande la reconnexion si Supabase ne connaît plus ce deviceId', async () => {
+    const classe = await import('../services/classe.js')
+    classe.monPersonnage.mockResolvedValueOnce({ ok: false, raison: 'supprime' })
+    useStore.getState().modifier((d) => ({ ...d, pieces: 250, profil: { ...d.profil, prenom: 'Andres' } }))
+
+    await useStore.getState().synchroniserPersonnageMaintenant()
+
+    expect(useStore.getState().profilSupprime).toBe(true)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
+    expect(useStore.getState().donnees.pieces).toBe(0)
+
+    // On ne contamine pas les tests suivants.
+    useStore.setState({ profilSupprime: false })
+  })
+
+  it('ne touche à rien si Supabase est juste indisponible (pas de raison « supprime »)', async () => {
+    const classe = await import('../services/classe.js')
+    classe.monPersonnage.mockResolvedValueOnce({ ok: false })
+    useStore.getState().modifier((d) => ({ ...d, pieces: 250, profil: { ...d.profil, prenom: 'Andres' } }))
+
+    await useStore.getState().synchroniserPersonnageMaintenant()
+
+    expect(useStore.getState().profilSupprime).toBe(false)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Andres')
+    expect(useStore.getState().donnees.pieces).toBe(250)
   })
 })
 

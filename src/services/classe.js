@@ -68,8 +68,15 @@ export async function synchroniserPersonnage(donnees) {
  * fusionnée avec la version locale (voir `engine/fusion.js`), jamais
  * remplacée : un appareil peut avoir progressé hors ligne depuis la
  * dernière synchronisation.
+ *
+ * Distingue « introuvable car supprimé de la base » (`raison: 'supprime'`,
+ * Supabase a répondu mais ne connaît plus ce `deviceId`) de tout autre échec
+ * (Supabase non configuré, hors ligne, erreur réseau) : seul le premier cas
+ * doit faire réagir l'app (voir `profilSupprime` dans `state/store.js`), le
+ * second ne doit pas redemander la connexion juste parce que l'enfant joue
+ * hors connexion.
  * @param {string} deviceId
- * @returns {Promise<{ ok: true, pieces, coeursRecus, medailles, prenom, nom, sexe, equipes, progression } | { ok: false }>}
+ * @returns {Promise<{ ok: true, pieces, coeursRecus, medailles, prenom, nom, sexe, equipes, progression } | { ok: false, raison?: 'supprime' }>}
  */
 export async function monPersonnage(deviceId) {
   if (!supabase) return { ok: false }
@@ -81,7 +88,7 @@ export async function monPersonnage(deviceId) {
       .maybeSingle()
 
     if (error) throw error
-    if (!data) return { ok: false }
+    if (!data) return { ok: false, raison: 'supprime' }
 
     return {
       ok: true,

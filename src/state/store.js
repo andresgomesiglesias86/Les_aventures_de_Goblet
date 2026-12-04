@@ -88,9 +88,32 @@ export const useStore = create((set, get) => ({
         objets: { ...d.objets, equipes: resultat.equipes },
         ...fusionnerProgression(d, resultat.progression),
       }))
+      synchroniserPersonnage(get().donnees)
+      return
     }
+
+    if (resultat.raison === 'supprime') {
+      // Ce personnage a été supprimé de la galerie de classe (ex. par le parent
+      // ou l'admin) : sa partie locale n'a plus de sens à conserver, on repart
+      // comme au tout premier lancement. Sans ça, cet appareil le recréerait
+      // en ligne tel quel à la prochaine synchronisation, comme s'il n'avait
+      // jamais été supprimé.
+      set({ donnees: storage.effacer(), profilSupprime: true })
+      return
+    }
+
+    // Hors ligne ou Supabase indisponible : on ne touche à rien, la partie
+    // locale reste valable, seule la synchronisation est différée.
     synchroniserPersonnage(get().donnees)
   },
+
+  /**
+   * Personnage supprimé de la galerie de classe pendant que l'appareil était
+   * fermé (voir `synchroniserPersonnageMaintenant`) : l'écran de connexion
+   * doit réapparaître avec un message dédié plutôt que silencieusement comme
+   * au premier lancement. Remis à `false` une fois l'enfant reconnecté.
+   */
+  profilSupprime: false,
 
   /** Applique une modification aux données et sauvegarde. */
   modifier(transformation) {

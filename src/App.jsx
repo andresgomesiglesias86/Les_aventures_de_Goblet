@@ -40,6 +40,7 @@ const ECRANS = {
 export default function App() {
   const ecran = useStore((e) => e.ecran)
   const profilPret = useStore((e) => profilRenseigne(e.donnees))
+  const profilSupprime = useStore((e) => e.profilSupprime)
   const Composant = ECRANS[ecran] ?? Accueil
   const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
@@ -87,9 +88,11 @@ export default function App() {
     return () => window.removeEventListener('popstate', surPopstate)
   }, [])
 
-  // Premier lancement : aucun écran du jeu n'est accessible avant que le
-  // prénom soit renseigné (voir `profilRenseigne`).
-  if (!profilPret) return <Bienvenue />
+  // Premier lancement (prénom pas encore renseigné) ou personnage supprimé de
+  // la galerie de classe pendant que l'app était fermée (voir
+  // `synchroniserPersonnageMaintenant`) : aucun écran du jeu n'est accessible
+  // avant une (re)connexion.
+  if (!profilPret) return <Bienvenue reconnexion={profilSupprime} />
 
   // Pas de `AnimatePresence mode="wait"` ici : il retient l'écran sortant jusqu'à la fin
   // de son animation, ce qui retarde visiblement chaque changement d'écran. On anime
