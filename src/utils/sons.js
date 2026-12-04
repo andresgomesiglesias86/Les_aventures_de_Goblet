@@ -86,6 +86,18 @@ export function sonCamaradeTouche() {
   note(520, 0, 0.06, 'sine', 0.12)
 }
 
+/** Petit son dynamique, façon « défi lancé » : deux notes qui montent vite. */
+export function sonDefiEnvoye() {
+  note(440, 0, 0.1, 'triangle', 0.18) // La
+  note(659.25, 0.08, 0.2, 'triangle', 0.2) // Mi
+}
+
+/** Petit son chaleureux : encouragement envoyé à un camarade. */
+export function sonEncouragementEnvoye() {
+  note(659.25, 0, 0.12, 'sine', 0.18) // Mi
+  note(783.99, 0.1, 0.2, 'sine', 0.2) // Sol
+}
+
 /** Petit jingle joyeux : arrivée sur la carte d'un monde d'aventure. */
 export function sonArriveeAventure() {
   note(523.25, 0, 0.14, 'triangle', 0.16) // Do

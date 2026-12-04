@@ -137,3 +137,34 @@ export function fusionnerProgression(local, distant) {
     ],
   }
 }
+
+/**
+ * Supabase fait foi au chargement : plutôt que de garder le meilleur des
+ * deux côtés (voir `fusionnerProgression`), on prend la version distante
+ * telle quelle. Un parent ou l'admin corrigeant un niveau en base, ou un
+ * personnage ayant rejoué depuis un autre appareil, doit se refléter ici
+ * même si ça fait « redescendre » un niveau local périmé.
+ *
+ * Exception : un personnage qui n'a encore jamais été synchronisé a une
+ * `progression` distante vide (`{}`, pas d'`aventures`) — dans ce cas précis
+ * on garde la progression locale, pour ne pas effacer une toute première
+ * partie jouée avant la première synchronisation réussie.
+ * @param {{aventures, maitrise, erreurs, testsBlancsTermines}} local
+ * @param {{aventures, maitrise, erreurs, testsBlancsTermines}} distant
+ */
+export function remplacerProgression(local, distant) {
+  if (!distant || distant.aventures === undefined) {
+    return {
+      aventures: local?.aventures ?? [],
+      maitrise: local?.maitrise ?? {},
+      erreurs: local?.erreurs ?? {},
+      testsBlancsTermines: local?.testsBlancsTermines ?? [],
+    }
+  }
+  return {
+    aventures: distant.aventures ?? [],
+    maitrise: distant.maitrise ?? {},
+    erreurs: distant.erreurs ?? {},
+    testsBlancsTermines: distant.testsBlancsTermines ?? [],
+  }
+}

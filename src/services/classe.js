@@ -1,12 +1,14 @@
 // Galerie de classe en ligne : synchronise le personnage (prénom, apparence,
 // pièces, médailles) vers Supabase, lit celui des camarades, et gère l'envoi/
-// la réception de cadeaux (cœur ou pièces) entre enfants. Une seule classe
-// fixe pour l'instant (voir `supabase/schema.sql`). Entièrement best-effort :
-// l'app reste utilisable hors ligne, aucune de ces fonctions ne doit bloquer l'UI.
+// la réception de cadeaux (cœur ou pièces), de défis et d'encouragements
+// entre enfants. Une seule classe fixe pour l'instant (voir
+// `supabase/schema.sql`). Entièrement best-effort : l'app reste utilisable
+// hors ligne, aucune de ces fonctions ne doit bloquer l'UI.
 
 import { supabase } from './supabase.js'
 import { compterMedaillesTotal } from '../state/store.js'
 import { niveauPourXp } from '../config/economie.js'
+import { journaliser } from './logs.js'
 
 const CLASSE_ID = 'classe-unique'
 
@@ -51,6 +53,7 @@ export async function synchroniserPersonnage(donnees) {
     })
   } catch (erreur) {
     console.warn('Synchronisation du personnage impossible.', erreur)
+    journaliser('erreur', 'Synchronisation du personnage impossible.', { erreur: String(erreur) }, donnees.deviceId)
   }
 }
 
@@ -104,6 +107,7 @@ export async function monPersonnage(deviceId) {
     }
   } catch (erreur) {
     console.warn('Lecture du personnage impossible.', erreur)
+    journaliser('erreur', 'Lecture du personnage impossible.', { erreur: String(erreur) }, deviceId)
     return { ok: false }
   }
 }
@@ -155,7 +159,7 @@ export async function chargerCamarades() {
  * @param {string} nom
  * @param {string} prenom
  * @param {string} deviceId le sien, à exclure de la comparaison
- * @returns {Promise<{deviceId, nom, prenom, sexe, equipes, pieces, medailles, progression} | null>}
+ * @returns {Promise<{deviceId, nom, prenom, sexe, equipes, pieces, medailles, xp, progression} | null>}
  */
 export async function trouverCamarade(nom, prenom, deviceId) {
   if (!supabase) return null
@@ -165,7 +169,7 @@ export async function trouverCamarade(nom, prenom, deviceId) {
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, progression')
+      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, xp, progression')
       .eq('classe_id', CLASSE_ID)
       .neq('device_id', deviceId)
 
@@ -184,6 +188,7 @@ export async function trouverCamarade(nom, prenom, deviceId) {
       equipes: ligne.equipes ?? {},
       pieces: ligne.pieces ?? 0,
       medailles: ligne.nombre_medailles ?? 0,
+      xp: ligne.xp ?? 0,
       progression: ligne.progression ?? {},
     }
   } catch (erreur) {
@@ -224,9 +229,17 @@ export async function envoyerCadeau(type, deviceIdDe, deviceIdVers, montant = 0)
     // arrivent au même moment.
     await supabase.rpc('appliquer_cadeau', { cible: deviceIdVers, type_cadeau: type, montant })
 
+    journaliser(
+      type === 'coeur' ? 'coeur_envoye' : 'pieces_envoyees',
+      type === 'coeur' ? 'Cœur envoyé' : `Don de ${montant} pièces`,
+      { deviceIdDe, deviceIdVers, montant },
+      deviceIdDe,
+    )
+
     return { ok: true }
   } catch (erreur) {
     console.warn('Envoi du cadeau impossible.', erreur)
+    journaliser('erreur', 'Envoi du cadeau impossible.', { erreur: String(erreur), type, deviceIdDe, deviceIdVers }, deviceIdDe)
     return { ok: false, raison: 'erreur' }
   }
 }
@@ -270,5 +283,360 @@ export async function marquerCadeauxVus(ids) {
     await supabase.from('cadeaux_envoyes').update({ vu: true }).in('id', ids)
   } catch (erreur) {
     console.warn('Impossible de marquer les cadeaux comme vus.', erreur)
+  }
+}
+
+/**
+ * Lance un défi à un camarade : l'expéditeur vient de jouer ses 3 questions
+ * sur `competenceId` (choisi parmi `competencesProposees`), son score part
+ * tout de suite avec le défi. Un seul défi par jour entre deux mêmes enfants
+ * (contrainte unique `(de, vers, jour)`), comme pour les cadeaux.
+ * @param {string} deviceIdDe
+ * @param {string} deviceIdVers
+ * @param {string} competenceId sujet retenu, sur lequel le destinataire jouera aussi
+ * @param {string[]} competencesProposees les 3 sujets tirés au hasard, pour mémoire/affichage
+ * @param {number} scoreDe nombre de bonnes réponses de l'expéditeur (0 à 3)
+ * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'erreur' }>}
+ */
+export async function envoyerDefi(deviceIdDe, deviceIdVers, competenceId, competencesProposees, scoreDe) {
+  if (!supabase) return { ok: false, raison: 'erreur' }
+  try {
+    const { error } = await supabase.from('defis_envoyes').insert({
+      classe_id: CLASSE_ID,
+      device_id_de: deviceIdDe,
+      device_id_vers: deviceIdVers,
+      competence_id: competenceId,
+      competences_proposees: competencesProposees,
+      score_de: scoreDe,
+    })
+    if (error) {
+      if (error.code === '23505') return { ok: false, raison: 'deja-envoye' }
+      throw error
+    }
+
+    journaliser('defi_envoye', 'Défi envoyé', { deviceIdDe, deviceIdVers, competenceId, scoreDe }, deviceIdDe)
+    return { ok: true }
+  } catch (erreur) {
+    console.warn('Envoi du défi impossible.', erreur)
+    journaliser('erreur', 'Envoi du défi impossible.', { erreur: String(erreur), deviceIdDe, deviceIdVers }, deviceIdDe)
+    return { ok: false, raison: 'erreur' }
+  }
+}
+
+/**
+ * Défis reçus pas encore montrés à l'enfant (pour la notification à la
+ * prochaine connexion), du plus ancien au plus récent.
+ * @returns {Promise<{ ok: true, defis: Array<{id, competenceId, deviceIdDe, dePrenom, scoreDe, envoyeLe}> } | { ok: false }>}
+ */
+export async function chargerDefisNonVus(deviceId) {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('defis_envoyes')
+      .select('id, competence_id, device_id_de, score_de, envoye_le, personnages!defis_envoyes_device_id_de_fkey(prenom)')
+      .eq('device_id_vers', deviceId)
+      .eq('vu', false)
+      .order('envoye_le', { ascending: true })
+
+    if (error) throw error
+
+    return {
+      ok: true,
+      defis: data.map((ligne) => ({
+        id: ligne.id,
+        competenceId: ligne.competence_id,
+        deviceIdDe: ligne.device_id_de,
+        dePrenom: ligne.personnages?.prenom ?? '?',
+        scoreDe: ligne.score_de,
+        envoyeLe: ligne.envoye_le,
+      })),
+    }
+  } catch (erreur) {
+    console.warn('Chargement des défis reçus impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/** Marque des défis comme vus, pour ne plus rejouer leur notification de réception. */
+export async function marquerDefisVus(ids) {
+  if (!supabase || ids.length === 0) return
+  try {
+    await supabase.from('defis_envoyes').update({ vu: true }).in('id', ids)
+  } catch (erreur) {
+    console.warn('Impossible de marquer les défis comme vus.', erreur)
+  }
+}
+
+/**
+ * Enregistre la réponse du destinataire : son score, et le résultat du duel
+ * (comparaison avec `score_de`, déjà en base). Appelé une seule fois, à la
+ * fin de la manche retour.
+ * @param {string} id
+ * @param {number} scoreVers nombre de bonnes réponses du destinataire (0 à 3)
+ * @returns {Promise<{ ok: true, resultat: 'gagne_de' | 'gagne_vers' | 'egalite' } | { ok: false }>}
+ */
+export async function repondreDefi(id, scoreVers) {
+  if (!supabase) return { ok: false }
+  try {
+    const { data: ligne, error: erreurLecture } = await supabase
+      .from('defis_envoyes')
+      .select('score_de')
+      .eq('id', id)
+      .maybeSingle()
+    if (erreurLecture) throw erreurLecture
+    if (!ligne) return { ok: false }
+
+    const resultat = scoreVers > ligne.score_de ? 'gagne_vers' : scoreVers < ligne.score_de ? 'gagne_de' : 'egalite'
+
+    const { error } = await supabase
+      .from('defis_envoyes')
+      .update({ score_vers: scoreVers, resultat, statut: 'releve' })
+      .eq('id', id)
+    if (error) throw error
+
+    return { ok: true, resultat }
+  } catch (erreur) {
+    console.warn('Impossible d’enregistrer la réponse au défi.', erreur)
+    return { ok: false }
+  }
+}
+
+/**
+ * Résultats de défis lancés, pas encore montrés à l'expéditeur (pour la
+ * notification « gagné/perdu/égalité » à sa prochaine connexion).
+ * @returns {Promise<{ ok: true, resultats: Array<{id, competenceId, versPrenom, scoreDe, scoreVers, resultat}> } | { ok: false }>}
+ */
+export async function chargerResultatsDefisNonVus(deviceId) {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('defis_envoyes')
+      .select(
+        'id, competence_id, score_de, score_vers, resultat, personnages!defis_envoyes_device_id_vers_fkey(prenom)',
+      )
+      .eq('device_id_de', deviceId)
+      .eq('vu_resultat_de', false)
+      .not('resultat', 'is', null)
+      .order('envoye_le', { ascending: true })
+
+    if (error) throw error
+
+    return {
+      ok: true,
+      resultats: data.map((ligne) => ({
+        id: ligne.id,
+        competenceId: ligne.competence_id,
+        versPrenom: ligne.personnages?.prenom ?? '?',
+        scoreDe: ligne.score_de,
+        scoreVers: ligne.score_vers,
+        resultat: ligne.resultat,
+      })),
+    }
+  } catch (erreur) {
+    console.warn('Chargement des résultats de défis impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/** Marque des résultats de défis comme vus par l'expéditeur. */
+export async function marquerResultatsDefisVus(ids) {
+  if (!supabase || ids.length === 0) return
+  try {
+    await supabase.from('defis_envoyes').update({ vu_resultat_de: true }).in('id', ids)
+  } catch (erreur) {
+    console.warn('Impossible de marquer les résultats de défis comme vus.', erreur)
+  }
+}
+
+/**
+ * Envoie un encouragement pré-écrit à un camarade (clé de phrase du
+ * catalogue fixe `src/config/encouragements.js`, jamais de texte libre). Un
+ * seul encouragement par jour entre deux mêmes enfants.
+ * @param {string} deviceIdDe
+ * @param {string} deviceIdVers
+ * @param {string} clePhrase
+ * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'erreur' }>}
+ */
+export async function envoyerEncouragement(deviceIdDe, deviceIdVers, clePhrase) {
+  if (!supabase) return { ok: false, raison: 'erreur' }
+  try {
+    const { error } = await supabase.from('encouragements_envoyes').insert({
+      classe_id: CLASSE_ID,
+      device_id_de: deviceIdDe,
+      device_id_vers: deviceIdVers,
+      cle_phrase: clePhrase,
+    })
+    if (error) {
+      if (error.code === '23505') return { ok: false, raison: 'deja-envoye' }
+      throw error
+    }
+
+    journaliser('encouragement_envoye', 'Encouragement envoyé', { deviceIdDe, deviceIdVers, clePhrase }, deviceIdDe)
+    return { ok: true }
+  } catch (erreur) {
+    console.warn('Envoi de l’encouragement impossible.', erreur)
+    journaliser(
+      'erreur',
+      'Envoi de l’encouragement impossible.',
+      { erreur: String(erreur), deviceIdDe, deviceIdVers },
+      deviceIdDe,
+    )
+    return { ok: false, raison: 'erreur' }
+  }
+}
+
+/**
+ * Encouragements reçus pas encore montrés à l'enfant, du plus ancien au plus récent.
+ * @returns {Promise<{ ok: true, encouragements: Array<{id, clePhrase, dePrenom, envoyeLe}> } | { ok: false }>}
+ */
+export async function chargerEncouragementsNonVus(deviceId) {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('encouragements_envoyes')
+      .select('id, cle_phrase, envoye_le, personnages!encouragements_envoyes_device_id_de_fkey(prenom)')
+      .eq('device_id_vers', deviceId)
+      .eq('vu', false)
+      .order('envoye_le', { ascending: true })
+
+    if (error) throw error
+
+    return {
+      ok: true,
+      encouragements: data.map((ligne) => ({
+        id: ligne.id,
+        clePhrase: ligne.cle_phrase,
+        dePrenom: ligne.personnages?.prenom ?? '?',
+        envoyeLe: ligne.envoye_le,
+      })),
+    }
+  } catch (erreur) {
+    console.warn('Chargement des encouragements reçus impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/** Marque des encouragements comme vus, pour ne plus rejouer leur animation. */
+export async function marquerEncouragementsVus(ids) {
+  if (!supabase || ids.length === 0) return
+  try {
+    await supabase.from('encouragements_envoyes').update({ vu: true }).in('id', ids)
+  } catch (erreur) {
+    console.warn('Impossible de marquer les encouragements comme vus.', erreur)
+  }
+}
+
+// ───────────────────────── Administration ─────────────────────────
+// Lecture/écriture directe sur `personnages`, réservées à l'écran Admin
+// (protégé par mot de passe côté client, voir `screens/AdminConnexion.jsx`).
+// Les policies RLS sont déjà ouvertes (voir `supabase/schema.sql`), donc le
+// même client `anon` suffit, pas besoin de clé de service.
+
+/**
+ * Tous les personnages de la classe, comptes système compris (contrairement
+ * à `chargerCamarades`, qui les masque pour la galerie vue par les enfants) :
+ * l'admin doit pouvoir voir et nettoyer ces lignes aussi si besoin.
+ * @returns {Promise<{ ok: true, personnages: Array } | { ok: false }>}
+ */
+export async function chargerTousLesPersonnages() {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('personnages')
+      .select('device_id, prenom, nom, sexe, pieces, nombre_medailles, coeurs_recus, pieces_recues, xp, updated_at')
+      .order('prenom', { ascending: true })
+
+    if (error) throw error
+    return {
+      ok: true,
+      personnages: data.map((ligne) => ({
+        deviceId: ligne.device_id,
+        prenom: ligne.prenom,
+        nom: ligne.nom ?? 'Goblet',
+        sexe: ligne.sexe ?? 'fille',
+        pieces: ligne.pieces ?? 0,
+        medailles: ligne.nombre_medailles ?? 0,
+        coeursRecus: ligne.coeurs_recus ?? 0,
+        piecesRecues: ligne.pieces_recues ?? 0,
+        xp: ligne.xp ?? 0,
+        niveau: niveauPourXp(ligne.xp ?? 0),
+        misAJourLe: ligne.updated_at,
+      })),
+    }
+  } catch (erreur) {
+    console.warn('Chargement des personnages impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/**
+ * Modifie un personnage depuis l'écran Admin (prénom, nom, pièces, médailles,
+ * cœurs reçus). Ne touche qu'aux champs fournis.
+ * @param {string} deviceId
+ * @param {{ prenom?, nom?, pieces?, medailles?, coeursRecus? }} champs
+ */
+export async function modifierPersonnageAdmin(deviceId, champs) {
+  if (!supabase) return { ok: false }
+  try {
+    const colonnes = {}
+    if (champs.prenom !== undefined) colonnes.prenom = champs.prenom
+    if (champs.nom !== undefined) colonnes.nom = champs.nom
+    if (champs.pieces !== undefined) colonnes.pieces = champs.pieces
+    if (champs.medailles !== undefined) colonnes.nombre_medailles = champs.medailles
+    if (champs.coeursRecus !== undefined) colonnes.coeurs_recus = champs.coeursRecus
+
+    const { error } = await supabase.from('personnages').update(colonnes).eq('device_id', deviceId)
+    if (error) throw error
+    return { ok: true }
+  } catch (erreur) {
+    console.warn('Modification du personnage impossible.', erreur)
+    journaliser('erreur', 'Modification admin du personnage impossible.', { erreur: String(erreur), deviceId })
+    return { ok: false }
+  }
+}
+
+/** Supprime définitivement un personnage de la galerie de classe (cadeaux liés en cascade). */
+export async function supprimerPersonnageAdmin(deviceId) {
+  if (!supabase) return { ok: false }
+  try {
+    const { error } = await supabase.from('personnages').delete().eq('device_id', deviceId)
+    if (error) throw error
+    return { ok: true }
+  } catch (erreur) {
+    console.warn('Suppression du personnage impossible.', erreur)
+    journaliser('erreur', 'Suppression admin du personnage impossible.', { erreur: String(erreur), deviceId })
+    return { ok: false }
+  }
+}
+
+/** Lit la liste des sujets désactivés pour toute la classe (réglage admin global). */
+export async function chargerSujetsDesactivesGlobalement() {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('reglages_globaux')
+      .select('sujets_desactives')
+      .eq('id', 'global')
+      .maybeSingle()
+    if (error) throw error
+    return { ok: true, sujets: data?.sujets_desactives ?? [] }
+  } catch (erreur) {
+    console.warn('Chargement des sujets désactivés impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/** Remplace la liste des sujets désactivés pour toute la classe. */
+export async function enregistrerSujetsDesactivesGlobalement(sujets) {
+  if (!supabase) return { ok: false }
+  try {
+    const { error } = await supabase
+      .from('reglages_globaux')
+      .upsert({ id: 'global', sujets_desactives: sujets, updated_at: new Date().toISOString() })
+    if (error) throw error
+    return { ok: true }
+  } catch (erreur) {
+    console.warn('Enregistrement des sujets désactivés impossible.', erreur)
+    return { ok: false }
   }
 }

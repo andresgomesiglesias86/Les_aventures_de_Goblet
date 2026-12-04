@@ -15,7 +15,12 @@ import Devoir from './screens/Devoir.jsx'
 import Classe from './screens/Classe.jsx'
 import MesObjets from './screens/MesObjets.jsx'
 import Parents from './screens/Parents.jsx'
+import AdminConnexion from './screens/AdminConnexion.jsx'
+import Admin from './screens/Admin.jsx'
 import AnimationCoeurRecu from './components/AnimationCoeurRecu.jsx'
+import NotificationDefi from './components/NotificationDefi.jsx'
+import NotificationResultatDefi from './components/NotificationResultatDefi.jsx'
+import NotificationEncouragement from './components/NotificationEncouragement.jsx'
 import InstallationPWA from './components/InstallationPWA.jsx'
 
 const ECRANS = {
@@ -35,35 +40,67 @@ const ECRANS = {
   boutique: MesObjets,
   objets: MesObjets,
   parents: Parents,
+  'admin-connexion': AdminConnexion,
+  admin: Admin,
 }
 
 export default function App() {
   const ecran = useStore((e) => e.ecran)
   const profilPret = useStore((e) => profilRenseigne(e.donnees))
+  const deviceId = useStore((e) => e.donnees.deviceId)
   const profilSupprime = useStore((e) => e.profilSupprime)
   const Composant = ECRANS[ecran] ?? Accueil
   const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
+  const chargerDefisRecus = useStore((e) => e.chargerDefisRecus)
+  const chargerResultatsDefisRecus = useStore((e) => e.chargerResultatsDefisRecus)
+  const chargerEncouragementsRecus = useStore((e) => e.chargerEncouragementsRecus)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
+  const chargerSujetsDesactivesGlobalement = useStore((e) => e.chargerSujetsDesactivesGlobalement)
+
+  // Les quatre files (cadeaux, défis reçus, résultats de défis lancés,
+  // encouragements) peuvent se remplir en même temps au démarrage : on les
+  // affiche l'une après l'autre plutôt que superposées, dans cet ordre de
+  // priorité fixe.
+  const cadeauxEnAttente = useStore((e) => e.fileCadeauxRecus.length > 0)
+  const defisEnAttente = useStore((e) => e.fileDefisRecus.length > 0)
+  const resultatsDefisEnAttente = useStore((e) => e.fileResultatsDefisRecus.length > 0)
 
   // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
   // revienne à l'écran précédent de l'app au lieu de quitter la page.
   const pile = useRef(['accueil'])
   const enPopstate = useRef(false)
 
-  // Une seule fois au démarrage : les cadeaux reçus depuis la dernière visite
-  // s'animent par-dessus l'écran, quel qu'il soit (voir AnimationCoeurRecu).
-  // Tant que le profil n'est pas renseigné (premier lancement), il n'y a pas
-  // encore de personnage à synchroniser.
+  // Au démarrage, et à chaque changement de personnage actif (reprise du
+  // profil d'un camarade via Bienvenue, voir `reprendrePersonnageCamarade`) :
+  // les cadeaux, défis et encouragements reçus depuis la dernière visite
+  // s'affichent par-dessus l'écran, quel qu'il soit (voir AnimationCoeurRecu,
+  // NotificationDefi, NotificationEncouragement). Sans `deviceId` en
+  // dépendance, reprendre un profil alors que `profilPret` était déjà vrai ne
+  // redéclencherait rien tant que la page n'est pas rechargée. Tant que le
+  // profil n'est pas renseigné (premier lancement), il n'y a pas encore de
+  // personnage à synchroniser.
   useEffect(() => {
-    if (profilPret) chargerCadeauxRecus()
-  }, [profilPret, chargerCadeauxRecus])
+    if (profilPret) {
+      chargerCadeauxRecus()
+      chargerDefisRecus()
+      chargerResultatsDefisRecus()
+      chargerEncouragementsRecus()
+    }
+  }, [profilPret, deviceId, chargerCadeauxRecus, chargerDefisRecus, chargerResultatsDefisRecus, chargerEncouragementsRecus])
 
-  // Au chargement de la page : relit d'abord les pièces/cœurs reçus pendant
-  // que l'app était fermée (voir `synchroniserPersonnageMaintenant`), puis
-  // repousse l'état courant vers la galerie de classe.
+  // Réglage admin global (sujets désactivés pour toute la classe) : chargé une
+  // fois au démarrage, indépendamment du profil (l'écran Admin n'en a pas besoin).
+  useEffect(() => {
+    chargerSujetsDesactivesGlobalement()
+  }, [chargerSujetsDesactivesGlobalement])
+
+  // Au chargement de la page, et à chaque changement de personnage actif :
+  // relit d'abord les pièces/cœurs reçus pendant que l'app était fermée (voir
+  // `synchroniserPersonnageMaintenant`), puis repousse l'état courant vers la
+  // galerie de classe.
   useEffect(() => {
     if (profilPret) synchroniserPersonnageMaintenant()
-  }, [profilPret, synchroniserPersonnageMaintenant])
+  }, [profilPret, deviceId, synchroniserPersonnageMaintenant])
 
   useEffect(() => {
     if (enPopstate.current) {
@@ -101,7 +138,15 @@ export default function App() {
     <>
       <motion.div key={ecran} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
         <Composant />
-        <AnimationCoeurRecu />
+        {cadeauxEnAttente ? (
+          <AnimationCoeurRecu />
+        ) : defisEnAttente ? (
+          <NotificationDefi />
+        ) : resultatsDefisEnAttente ? (
+          <NotificationResultatDefi />
+        ) : (
+          <NotificationEncouragement />
+        )}
       </motion.div>
       <InstallationPWA />
     </>

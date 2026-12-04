@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run changelog && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "fiches": "node scripts/construire-fiches.mjs"
+    "fiches": "node scripts/construire-fiches.mjs",
+    "changelog": "node scripts/construire-changelog.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

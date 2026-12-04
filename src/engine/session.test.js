@@ -123,6 +123,24 @@ describe('test blanc', () => {
   })
 })
 
+describe('défi', () => {
+  it('n’affiche pas d’indice et clôt la question au premier essai, pour l’aller comme pour le retour', () => {
+    const aller = creerSession({ mode: 'defi-aller', nombreQuestions: 3 })
+    expect(autoriseIndice(aller)).toBe(false)
+    const rAller = repondre(aller, Q(42), 7)
+    expect(rAller.montreIndice).toBe(false)
+    expect(rAller.statut).toBe('ratee')
+    expect(rAller.questionTerminee).toBe(true)
+
+    const retour = creerSession({ mode: 'defi-retour', nombreQuestions: 3 })
+    expect(autoriseIndice(retour)).toBe(false)
+    const rRetour = repondre(retour, Q(42), 7)
+    expect(rRetour.montreIndice).toBe(false)
+    expect(rRetour.statut).toBe('ratee')
+    expect(rRetour.questionTerminee).toBe(true)
+  })
+})
+
 describe('avancer et fin de session', () => {
   it('marque la session terminée après la dernière question', () => {
     let s = creerSession({ mode: 'aventure', nombreQuestions: 3 })

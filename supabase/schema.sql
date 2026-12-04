@@ -161,3 +161,182 @@ end;
 $$;
 
 grant execute on function appliquer_cadeau(text, text, integer) to anon;
+
+-- Défis envoyés d'un enfant à un autre : un vrai duel en deux manches sur la
+-- même compétence, 3 questions chacun. L'expéditeur choisit son sujet parmi 3
+-- tirés au hasard (`competences_proposees`) et joue tout de suite ses 3
+-- questions : son score part avec le défi (`score_de`). Le destinataire
+-- reçoit le défi, joue à son tour 3 questions sur le même sujet
+-- (`competence_id`) : son score est écrit dans `score_vers`, et `resultat`
+-- ('gagne_de' | 'gagne_vers' | 'egalite') est calculé à ce moment-là. Le
+-- gagnant reçoit un cœur (égalité = rien), voir `terminerSession` côté client.
+-- `vu` (notification côté destinataire) et `vu_resultat_de` (notification du
+-- résultat côté expéditeur) sont deux flags distincts : un même défi notifie
+-- les deux enfants, à des moments différents, chacun une seule fois.
+create table if not exists defis_envoyes (
+  id uuid primary key default gen_random_uuid(),
+  classe_id text not null default 'classe-unique',
+  device_id_de text not null references personnages (device_id) on delete cascade,
+  device_id_vers text not null references personnages (device_id) on delete cascade,
+  competence_id text not null,
+  competences_proposees jsonb not null default '[]'::jsonb,
+  score_de integer not null default 0,
+  score_vers integer,
+  resultat text check (resultat in ('gagne_de', 'gagne_vers', 'egalite')),
+  statut text not null default 'en_attente' check (statut in ('en_attente', 'releve', 'ignore')),
+  jour date not null default current_date,
+  vu boolean not null default false,
+  vu_resultat_de boolean not null default false,
+  envoye_le timestamptz not null default now(),
+  unique (device_id_de, device_id_vers, jour)
+);
+
+-- Rejoue ces colonnes si la table existait déjà avant le passage au duel en
+-- deux manches (même raisonnement que pour `personnages.sexe` plus haut).
+alter table defis_envoyes add column if not exists competences_proposees jsonb not null default '[]'::jsonb;
+alter table defis_envoyes add column if not exists score_de integer not null default 0;
+alter table defis_envoyes add column if not exists score_vers integer;
+alter table defis_envoyes add column if not exists resultat text;
+alter table defis_envoyes drop constraint if exists defis_envoyes_resultat_check;
+alter table defis_envoyes add constraint defis_envoyes_resultat_check
+  check (resultat in ('gagne_de', 'gagne_vers', 'egalite'));
+alter table defis_envoyes add column if not exists vu_resultat_de boolean not null default false;
+
+create index if not exists defis_envoyes_vers_idx on defis_envoyes (device_id_vers, vu);
+create index if not exists defis_envoyes_de_idx on defis_envoyes (device_id_de, vu_resultat_de);
+
+alter table defis_envoyes enable row level security;
+
+drop policy if exists "Lecture publique des défis" on defis_envoyes;
+drop policy if exists "Écriture publique des défis" on defis_envoyes;
+drop policy if exists "Mise à jour publique des défis" on defis_envoyes;
+
+create policy "Lecture publique des défis"
+  on defis_envoyes for select
+  using (true);
+
+create policy "Écriture publique des défis"
+  on defis_envoyes for insert
+  with check (true);
+
+-- Mise à jour publique : `vu` passe à true une fois la notification fermée,
+-- `statut` passe à `releve`/`ignore` une fois l'enfant a réagi.
+create policy "Mise à jour publique des défis"
+  on defis_envoyes for update
+  using (true)
+  with check (true);
+
+grant select, insert, update on public.defis_envoyes to anon;
+grant select, insert, update, delete on public.defis_envoyes to service_role;
+
+-- Encouragements envoyés d'un enfant à un autre : une phrase pré-écrite
+-- choisie dans un catalogue fixe côté client (`src/config/encouragements.js`)
+-- — seule la clé de la phrase est stockée, jamais de texte libre.
+create table if not exists encouragements_envoyes (
+  id uuid primary key default gen_random_uuid(),
+  classe_id text not null default 'classe-unique',
+  device_id_de text not null references personnages (device_id) on delete cascade,
+  device_id_vers text not null references personnages (device_id) on delete cascade,
+  cle_phrase text not null,
+  jour date not null default current_date,
+  vu boolean not null default false,
+  envoye_le timestamptz not null default now(),
+  unique (device_id_de, device_id_vers, jour)
+);
+
+create index if not exists encouragements_envoyes_vers_idx on encouragements_envoyes (device_id_vers, vu);
+
+alter table encouragements_envoyes enable row level security;
+
+drop policy if exists "Lecture publique des encouragements" on encouragements_envoyes;
+drop policy if exists "Écriture publique des encouragements" on encouragements_envoyes;
+drop policy if exists "Mise à jour publique des encouragements" on encouragements_envoyes;
+
+create policy "Lecture publique des encouragements"
+  on encouragements_envoyes for select
+  using (true);
+
+create policy "Écriture publique des encouragements"
+  on encouragements_envoyes for insert
+  with check (true);
+
+create policy "Mise à jour publique des encouragements"
+  on encouragements_envoyes for update
+  using (true)
+  with check (true);
+
+grant select, insert, update on public.encouragements_envoyes to anon;
+grant select, insert, update, delete on public.encouragements_envoyes to service_role;
+
+-- Réglages globaux côté admin : une seule ligne fixe (id = 'global'), pour
+-- l'instant seulement la liste des sujets désactivés pour toute la classe
+-- (voir écran Admin). Facile à étendre plus tard avec d'autres réglages.
+create table if not exists reglages_globaux (
+  id text primary key default 'global',
+  sujets_desactives jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table reglages_globaux enable row level security;
+
+drop policy if exists "Lecture publique des réglages globaux" on reglages_globaux;
+drop policy if exists "Écriture publique des réglages globaux" on reglages_globaux;
+
+create policy "Lecture publique des réglages globaux"
+  on reglages_globaux for select
+  using (true);
+
+create policy "Écriture publique des réglages globaux"
+  on reglages_globaux for all
+  using (true)
+  with check (true);
+
+grant select, insert, update on public.reglages_globaux to anon;
+grant select, insert, update, delete on public.reglages_globaux to service_role;
+
+insert into reglages_globaux (id) values ('global') on conflict (id) do nothing;
+
+-- Journal technique pour l'écran Admin : erreurs JS côté client, erreurs
+-- réseau déjà avalées silencieusement ailleurs (sync, envoi de cadeau), et
+-- cadeaux envoyés entre enfants (pour le filtre « qui a envoyé à qui »).
+-- Écriture publique comme le reste (pas de comptes), lecture publique aussi :
+-- seul le lien discret + mot de passe côté client protège l'écran Admin.
+create table if not exists logs (
+  id uuid primary key default gen_random_uuid(),
+  type text not null check (type in ('erreur', 'coeur_envoye', 'pieces_envoyees', 'defi_envoye', 'encouragement_envoye')),
+  message text not null,
+  details jsonb not null default '{}'::jsonb,
+  device_id text,
+  cree_le timestamptz not null default now()
+);
+
+-- Rejoue la contrainte au cas où `logs` existait déjà avant l'ajout des
+-- types `defi_envoye`/`encouragement_envoye` (même raisonnement que pour
+-- `personnages_sexe_check` plus haut).
+alter table logs drop constraint if exists logs_type_check;
+alter table logs add constraint logs_type_check
+  check (type in ('erreur', 'coeur_envoye', 'pieces_envoyees', 'defi_envoye', 'encouragement_envoye'));
+
+create index if not exists logs_type_idx on logs (type);
+create index if not exists logs_cree_le_idx on logs (cree_le desc);
+
+alter table logs enable row level security;
+
+drop policy if exists "Lecture publique des logs" on logs;
+drop policy if exists "Écriture publique des logs" on logs;
+drop policy if exists "Suppression publique des logs" on logs;
+
+create policy "Lecture publique des logs"
+  on logs for select
+  using (true);
+
+create policy "Écriture publique des logs"
+  on logs for insert
+  with check (true);
+
+create policy "Suppression publique des logs"
+  on logs for delete
+  using (true);
+
+grant select, insert, delete on public.logs to anon;
+grant select, insert, update, delete on public.logs to service_role;

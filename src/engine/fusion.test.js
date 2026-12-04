@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fusionnerProgression } from './fusion.js'
+import { fusionnerProgression, remplacerProgression } from './fusion.js'
 import { maitriseInitiale } from '../storage/schema.js'
 
 /** Une instance d'aventure minimale, avec les résultats donnés. */
@@ -153,5 +153,38 @@ describe('fusionnerProgression — cas limites', () => {
     expect(fusion.maitrise.addition).toEqual(donnees.maitrise.addition)
     expect(fusion.erreurs).toEqual(donnees.erreurs)
     expect(fusion.testsBlancsTermines).toEqual(donnees.testsBlancsTermines)
+  })
+})
+
+describe('remplacerProgression', () => {
+  it('prend le niveau distant même quand il est plus bas que le local périmé', () => {
+    const local = { aventures: [], maitrise: { addition: { ...maitriseInitiale(), niveau: 3, meilleurNiveau: 3 } } }
+    const distant = { aventures: [], maitrise: { addition: { ...maitriseInitiale(), niveau: 1, meilleurNiveau: 1 } } }
+    const sortie = remplacerProgression(local, distant)
+    expect(sortie.maitrise.addition.niveau).toBe(1)
+    expect(sortie.maitrise.addition.meilleurNiveau).toBe(1)
+  })
+
+  it('prend les aventures distantes telles quelles, pas la fusion des deux côtés', () => {
+    const local = { aventures: [aventure('a1', { 'campagne/1': resultat('or', 900) })] }
+    const distant = { aventures: [aventure('a1', { 'campagne/1': resultat('bronze', 300) })] }
+    const sortie = remplacerProgression(local, distant)
+    expect(sortie.aventures[0].resultats['campagne/1'].medaille).toBe('bronze')
+  })
+
+  it("garde la progression locale si le distant n'a jamais été synchronisé (progression vide)", () => {
+    const local = {
+      aventures: [aventure('a1', { 'campagne/1': resultat('or', 900) })],
+      maitrise: { addition: { ...maitriseInitiale(), niveau: 2 } },
+    }
+    const sortie = remplacerProgression(local, {})
+    expect(sortie.aventures[0].resultats['campagne/1'].medaille).toBe('or')
+    expect(sortie.maitrise.addition.niveau).toBe(2)
+  })
+
+  it('gère un distant complètement absent (undefined) comme non synchronisé', () => {
+    const local = { aventures: [aventure('a1', { 'campagne/1': resultat('or', 900) })] }
+    const sortie = remplacerProgression(local, undefined)
+    expect(sortie.aventures[0].resultats['campagne/1'].medaille).toBe('or')
   })
 })

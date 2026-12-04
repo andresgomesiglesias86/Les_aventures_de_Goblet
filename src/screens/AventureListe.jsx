@@ -3,6 +3,7 @@ import { useStore, MATIERES, progressionAventure } from '../state/store.js'
 import { Page, EnTete, Modale } from '../components/Ui.jsx'
 import { Plus, Supprimer } from '../components/Icones.jsx'
 import { DecorMiniature } from '../components/DecorAventure.jsx'
+import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
 
 /** Liste des aventures : une tuile par partie en cours, et une tuile « + » pour en démarrer une. */
 export default function AventureListe() {
@@ -79,6 +80,7 @@ export default function AventureListe() {
 function TuileAventureInstance({ instance, matiere, onJouer, onSupprimer }) {
   const progres = Math.round(progressionAventure(instance, matiere) * 100)
   const monde = matiere.mondes[instance.mondeActifIndex ?? 0]
+  const niveau = (instance.reglageDifficulte ?? 0) + 1
   return (
     <div className="relative aspect-square">
       <button
@@ -86,11 +88,17 @@ function TuileAventureInstance({ instance, matiere, onJouer, onSupprimer }) {
         onClick={onJouer}
         className="relative flex h-full w-full flex-col items-center justify-end overflow-hidden rounded-4xl transition-transform active:translate-y-1"
         style={{ boxShadow: '0 6px 0 rgba(58,46,57,0.12)' }}
-        aria-label={`Reprendre cette aventure, ${progres} % terminée`}
+        aria-label={`Reprendre cette aventure, difficulté ${NOMS_NIVEAUX[niveau]}, ${progres} % terminée`}
       >
         <DecorMiniature theme={monde.decor} />
-        <span className="relative z-10 mb-2 rounded-full bg-white/90 px-3 py-1 text-[15px] font-black text-encre">
-          {progres} %
+        <span className="relative z-10 mb-2 flex items-center gap-1.5">
+          <span className="rounded-full bg-white/90 px-3 py-1 text-[15px] font-black text-encre">{progres} %</span>
+          <span
+            className="rounded-full px-2.5 py-1 text-[13px] font-black text-encre"
+            style={{ backgroundColor: COULEURS_NIVEAUX[niveau].fond }}
+          >
+            {NOMS_NIVEAUX[niveau]}
+          </span>
         </span>
       </button>
       <button

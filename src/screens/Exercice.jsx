@@ -12,9 +12,10 @@ export default function Exercice() {
   const aller = useStore((e) => e.aller)
   const demarrerExercice = useStore((e) => e.demarrerExercice)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
+  const sujetsDesactivesGlobalement = useStore((e) => e.sujetsDesactivesGlobalement)
 
   // On ne travaille que les sujets inscrits dans un devoir ou un test.
-  const competences = competencesAuProgramme(donnees, matiere)
+  const competences = competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement)
 
   const [choisies, setChoisies] = useState([])
   // Niveau choisi par la joueuse : 1 Facile, 2 Moyen, 3 Difficile.

@@ -28,9 +28,10 @@ export function creerSession({ mode, nombreQuestions, contexte = {} }) {
   }
 }
 
-/** En test blanc, pas d'indice : l'enfant n'a qu'un essai, comme au vrai test. */
+/** En test blanc et en défi, pas d'indice : l'enfant n'a qu'un essai, comme au vrai test
+ *  ou pour que le défi reste équitable entre les deux camarades. */
 export function autoriseIndice(session) {
-  return session.mode !== 'test-blanc'
+  return session.mode !== 'test-blanc' && session.mode !== 'defi-aller' && session.mode !== 'defi-retour'
 }
 
 /**
@@ -136,7 +137,11 @@ export function bilan(session) {
   // (voir `repondre`, qui ne les ajoute déjà pas à `session.score`).
   const nombreQuestionsNotees = session.historique.filter((e) => !e.estBonus).length || session.nombreQuestions
   const max = scoreMaximum(nombreQuestionsNotees)
-  const sansMedaille = session.mode === 'exercice' || session.mode === 'exercice-journalier'
+  const sansMedaille =
+    session.mode === 'exercice' ||
+    session.mode === 'exercice-journalier' ||
+    session.mode === 'defi-aller' ||
+    session.mode === 'defi-retour'
   const medaille = sansMedaille ? null : medaillePour(session.score, nombreQuestionsNotees)
   const pointsBonus = session.historique.filter((e) => e.estBonus).reduce((s, e) => s + e.points, 0)
   const parCompetence = {}

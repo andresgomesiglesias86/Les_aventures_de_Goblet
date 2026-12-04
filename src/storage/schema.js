@@ -72,6 +72,20 @@ export function devoirsParDefaut() {
   ]
 }
 
+/**
+ * Compétences couvertes par au moins un devoir/test par défaut (ex. « TS Maths »).
+ * Sert à l'écran Admin : un sujet archivé reste listé dans un sous-menu dédié
+ * tant qu'un devoir/test en cours l'utilise encore, plutôt que de disparaître
+ * sans trace (voir `screens/Admin.jsx`).
+ */
+export function competencesDesDevoirsParDefaut() {
+  const ids = new Set()
+  for (const devoir of devoirsParDefaut()) {
+    for (const id of devoir.competences ?? []) ids.add(id)
+  }
+  return [...ids]
+}
+
 /** Sauvegarde neuve. */
 export function sauvegardeInitiale() {
   return {

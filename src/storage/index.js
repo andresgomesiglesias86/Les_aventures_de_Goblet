@@ -1,7 +1,14 @@
 // Couche d'accès aux données, isolée pour pouvoir brancher plus tard une API Django
 // sans toucher aux composants. Contrat : load, save, exporter, importer.
 
-import { VERSION, sauvegardeInitiale, migrer, resumer, nouveauDeviceId } from './schema.js'
+import {
+  VERSION,
+  sauvegardeInitiale,
+  migrer,
+  resumer,
+  nouveauDeviceId,
+  competencesDesDevoirsParDefaut,
+} from './schema.js'
 
 const CLE = 'goblet.sauvegarde.v1'
 
@@ -216,4 +223,4 @@ export function importer(donnees) {
   return save(migrer(donnees))
 }
 
-export { migrer, resumer, sauvegardeInitiale, nouveauDeviceId, VERSION }
+export { migrer, resumer, sauvegardeInitiale, nouveauDeviceId, VERSION, competencesDesDevoirsParDefaut }

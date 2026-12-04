@@ -1,14 +1,21 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Piece, Coeur, MedaillePetite, Retour, Fermer, Etoile, RepereMedaille, PastilleMedaille } from './Icones.jsx'
+import { useStore } from '../state/store.js'
+import Changelog from './Changelog.jsx'
 
-// À mettre à jour à chaque changement notable livré à l'enfant.
-const DERNIERE_MISE_A_JOUR = '02.12.2026'
+// Injectées par Vite au build (voir vite.config.js) : date et numéro de version du
+// déploiement en cours, donc à jour à chaque push sur main sans intervention manuelle.
+const DERNIERE_MISE_A_JOUR = typeof __DERNIERE_MISE_A_JOUR__ !== 'undefined' ? __DERNIERE_MISE_A_JOUR__ : '—'
+const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'v0.0.0'
 
 /**
  * Cadre de page. Mobile-first : une colonne centrée qui s'élargit sur tablette et PC
  * sans jamais dépasser une largeur lisible.
  */
 export function Page({ children, fond = 'bg-creme', large = false }) {
+  const aller = useStore((e) => e.aller)
+  const [changelogOuvert, setChangelogOuvert] = useState(false)
   return (
     <div className={`min-h-[100dvh] ${fond}`}>
       <div
@@ -17,10 +24,23 @@ export function Page({ children, fond = 'bg-creme', large = false }) {
         }`}
       >
         {children}
-        <p className="pt-2 text-center text-[11px] font-extrabold text-doux/70">
-          © {new Date().getFullYear()} Andres Gomes Iglesias · Dernière mise à jour : {DERNIERE_MISE_A_JOUR}
-        </p>
+        <button
+          type="button"
+          onClick={() => setChangelogOuvert(true)}
+          className="pt-2 text-center text-[11px] font-extrabold text-doux/70 underline decoration-dotted underline-offset-2"
+        >
+          © {new Date().getFullYear()} Andres Gomes Iglesias · {VERSION} · Dernière mise à jour :{' '}
+          {DERNIERE_MISE_A_JOUR}
+        </button>
+        <button
+          type="button"
+          onClick={() => aller('admin-connexion')}
+          className="text-center text-[10px] font-extrabold text-doux/40"
+        >
+          Administrateur
+        </button>
       </div>
+      <Changelog ouverte={changelogOuvert} onFermer={() => setChangelogOuvert(false)} />
     </div>
   )
 }
@@ -365,15 +385,17 @@ export function SectionRepliable({ titre, description, ouverte, onBasculer, chil
 }
 
 /** Interrupteur on/off, pour les réglages du parent (ex. afficher/masquer un sujet). */
-export function Interrupteur({ actif, onChange, libelle }) {
+export function Interrupteur({ actif, onChange, libelle, disabled = false }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={actif}
       aria-label={libelle}
+      aria-disabled={disabled}
+      disabled={disabled}
       onClick={() => onChange(!actif)}
-      className="relative shrink-0 rounded-full transition-colors"
+      className={`relative shrink-0 rounded-full transition-colors ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
       style={{ width: 48, height: 28, background: actif ? '#2B7A45' : '#E3D6C6' }}
     >
       <span

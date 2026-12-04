@@ -6,9 +6,10 @@ on:
   # Permet de relancer un déploiement à la main depuis l'onglet Actions.
   workflow_dispatch:
 
-# Droits nécessaires au déploiement sur Pages.
+# Droits nécessaires au déploiement sur Pages, et contents: write pour que le job
+# puisse pousser le tag de version auto-incrémenté (voir étape « Tag de version »).
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -22,6 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Historique et tags complets : nécessaires pour calculer le numéro de
+          # version (voir vite.config.js) et le changelog (scripts/construire-changelog.mjs).
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -37,6 +42,27 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+      # Tag de version : un push sur main = une nouvelle version patch (x.y.Z+1),
+      # sauf si HEAD porte déjà un tag (ex. bump manuel vers une version majeure/mineure
+      # fait à la main avant le push). Le tag pointe sur le commit buildé, pour que
+      # `git describe` (vite.config.js) et le changelog (construire-changelog.mjs)
+      # le voient immédiatement, dans ce même run.
+      - name: Tag de version
+        run: |
+          git fetch --tags
+          if git describe --tags --exact-match HEAD >/dev/null 2>&1; then
+            echo "HEAD porte déjà un tag, pas de bump automatique."
+          else
+            dernier=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
+            IFS='.' read -r majeur mineur patch <<< "${dernier#v}"
+            nouveau="v${majeur}.${mineur}.$((patch + 1))"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$nouveau" -m "Déploiement automatique"
+            git push origin "$nouveau"
+            echo "Nouveau tag : $nouveau"
+          fi
 
       - run: npm run build
         env:

@@ -175,33 +175,35 @@ export default function Goblet({
       {/* ───── Calque tenue : bras et veste ───── */}
       <g>
         {/* Bras pivotés à l'épaule (62,152) / (138,152) : la main retombe à mi-torse,
-            au-dessus du short, et l'emmanchure reste couverte par la veste. */}
-        <g transform="rotate(16 62 152)">
+            au-dessus du short, et l'emmanchure reste couverte par la veste.
+            Repos et gestes (grattage, bras levés du saut) sont entièrement en CSS
+            (`.bras-gauche` / `.bras-droit` et leurs animations, index.css), sans
+            transform d'attribut : transform-origin s'applique aussi au transform
+            d'attribut SVG, donc rotate(-16 138 152) combiné à l'origine (138,152)
+            d'une animation ferait pivoter le bras autour de (276,304) dès la fin
+            du geste — bras décollé de l'épaule. (framer-motion est écarté pour la
+            même raison : il recalcule l'origine au centre de l'élément et ignore
+            celle passée en style.) */}
+        <g className={humeur === 'saut' ? 'bras-gauche bras-saut-gauche' : 'bras-gauche'}>
           <rect x="46" y="144" width="20" height="38" rx="10" fill={couleurManches} />
           {/* La main doit tourner avec le bras : les deux dans le même <g>, sinon
               elle reste figée à sa position de repos pendant que le bras bouge. */}
           <circle cx="48" cy="179" r="9" fill="#FFDDBF" />
         </g>
-        {/* Le transform CSS que Framer injecte pour animer `rotate` remplace entièrement
-            l'attribut SVG transform="rotate(...)" du <g> (ils ne se cumulent pas) : dès que
-            l'animation "gratte" démarre, le bras doit donc retrouver sa rotation de repos
-            (-16°) dans les keyframes elles-mêmes, sinon il saute à 0° au début et à la fin
-            du geste. */}
-        <motion.g
-          transform="rotate(-16 138 152)"
-          {...(humeur === 'gratte'
-            ? {
-                animate: { rotate: [-16, -118, -108, -118, -16] },
-                transition: { duration: 1.2, ease: 'easeInOut' },
-                style: { transformOrigin: '138px 152px', transformBox: 'view-box' },
-              }
-            : {})}
+        <g
+          className={
+            humeur === 'gratte'
+              ? 'bras-droit bras-gratte'
+              : humeur === 'saut'
+                ? 'bras-droit bras-saut-droit'
+                : 'bras-droit'
+          }
         >
           <rect x="134" y="144" width="20" height="38" rx="10" fill={couleurManches} />
           {/* Coordonnées avant rotation : le <g> applique le -16°, la main atterrit
               donc en (151.5, 177.3) à l'écran et suit le bras pendant le grattage. */}
           <circle cx="144" cy="180" r="9" fill="#FFDDBF" />
-        </motion.g>
+        </g>
         <rect x="60" y="136" width="80" height="52" rx="24" fill={tenue?.couleurs?.principale ?? '#7CC67F'} />
         {/* Couture centrale de la veste par défaut : un déguisement de héros couvre le
             torse d'un seul tenant, sans fermeture apparente, donc pas de couture dessus. */}

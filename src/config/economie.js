@@ -48,6 +48,7 @@ export const LONGUEURS = {
   questionsChateau: 10,
   questionsExercice: 10,
   questionsExerciceJournalier: 5,
+  questionsDefi: 3,
   niveauxParMonde: 6,
 }
 

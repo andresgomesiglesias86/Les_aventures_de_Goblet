@@ -16,8 +16,12 @@ export default function Resultat() {
 
   const { medaille, score, scoreMax, ratio, piecesTotales, contexte, mode, parCompetence, premierCoup, total } =
     resultat
-  const sansMedaille = mode === 'exercice' || mode === 'exercice-journalier'
-  const reussi = Boolean(medaille) || sansMedaille
+  const estDefi = mode === 'defi-aller' || mode === 'defi-retour'
+  const sansMedaille = mode === 'exercice' || mode === 'exercice-journalier' || estDefi
+  const resultatDefi = resultat.resultatDefi
+  const defiEnvoye = Boolean(resultat.defiEnvoye)
+  const defiRaisonEchec = resultat.defiRaisonEchec
+  const reussi = Boolean(medaille) || (estDefi ? resultatDefi !== 'gagne_de' : sansMedaille)
   const aventureTerminee = Boolean(resultat.aventureTerminee)
   const coeurGagne = Boolean(resultat.coeurGagne)
 
@@ -31,19 +35,31 @@ export default function Resultat() {
 
   const titre = aventureTerminee
     ? 'Tous les royaumes sont libres !'
-    : mode === 'exercice-journalier'
-      ? coeurGagne
-        ? 'Un cœur de plus !'
-        : 'Presque !'
-      : !reussi
-        ? 'Presque !'
-        : medaille === 'or'
-          ? 'Parfait !'
-          : medaille === 'argent'
-            ? 'Très bien !'
-            : medaille === 'bronze'
-              ? 'Bravo !'
-              : 'Bien joué !'
+    : mode === 'defi-aller'
+      ? defiEnvoye
+        ? 'Défi envoyé !'
+        : defiRaisonEchec === 'deja-envoye'
+          ? 'Déjà défié aujourd’hui'
+          : 'Défi non envoyé'
+      : mode === 'defi-retour'
+        ? resultatDefi === 'gagne_vers'
+          ? 'Tu as gagné !'
+          : resultatDefi === 'egalite'
+            ? 'Égalité !'
+            : 'Perdu cette fois'
+        : mode === 'exercice-journalier'
+          ? coeurGagne
+            ? 'Un cœur de plus !'
+            : 'Presque !'
+          : !reussi
+            ? 'Presque !'
+            : medaille === 'or'
+              ? 'Parfait !'
+              : medaille === 'argent'
+                ? 'Très bien !'
+                : medaille === 'bronze'
+                  ? 'Bravo !'
+                  : 'Bien joué !'
 
   return (
     <Page>
@@ -93,8 +109,41 @@ export default function Resultat() {
           <Goblet taille={128} humeur={reussi ? 'saut' : 'gratte'} equipes={donnees.objets.equipes} sexe={donnees.reglages.sexe} />
         </div>
 
+        {/* Défi : score obtenu, et face à qui pour la manche retour */}
+        {estDefi && (
+          <div className="carte flex flex-col gap-1.5 p-4 text-center">
+            <span className="text-[26px] font-black leading-none">
+              {score} <span className="text-[17px] font-extrabold text-doux">/ 3 bonnes réponses</span>
+            </span>
+            {mode === 'defi-aller' && (
+              <p className="text-[14px] font-extrabold text-doux">
+                {defiEnvoye
+                  ? `Envoyé à ${contexte.versPrenom} : tu sauras qui a gagné à sa réponse.`
+                  : defiRaisonEchec === 'deja-envoye'
+                    ? `Tu as déjà défié ${contexte.versPrenom} aujourd’hui, réessaie demain.`
+                    : `Impossible d’envoyer le défi à ${contexte.versPrenom} pour le moment.`}
+              </p>
+            )}
+            {mode === 'defi-retour' && (
+              <>
+                <p className="text-[14px] font-extrabold text-doux">
+                  {contexte.dePrenom} avait obtenu {contexte.scoreDe} / 3
+                </p>
+                {resultatDefi === 'gagne_de' && (
+                  <p className="text-[14px] font-extrabold text-corail">
+                    {contexte.dePrenom} gagne le cœur cette fois.
+                  </p>
+                )}
+                {resultatDefi === 'egalite' && (
+                  <p className="text-[14px] font-extrabold text-doux">Match nul, personne ne gagne de cœur.</p>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
         {/* La jauge se remplit */}
-        {!sansMedaille && (
+        {!sansMedaille && !estDefi && (
           <div className="carte flex flex-col gap-2.5 p-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[26px] font-black leading-none">
@@ -196,10 +245,16 @@ export default function Resultat() {
             </button>
           )}
 
-          {/* L'exercice journalier est à usage unique par jour : pas de « Rejouer »,
-              juste le retour à l'accueil. */}
-          {mode === 'exercice-journalier' ? (
-            <button type="button" className="bouton-principal w-full" onClick={() => aller('accueil')}>
+          {/* L'exercice journalier est à usage unique par jour, et un défi n'a
+              pas de sens à rejouer tout de suite : dans les deux cas, pas de
+              « Rejouer », juste un retour (à l'accueil, ou à la classe pour
+              un défi). */}
+          {mode === 'exercice-journalier' || estDefi ? (
+            <button
+              type="button"
+              className="bouton-principal w-full"
+              onClick={() => aller(estDefi ? 'classe' : 'accueil')}
+            >
               Continuer
             </button>
           ) : (

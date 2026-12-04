@@ -35,7 +35,7 @@ const {
   progressionAventure,
   competencesAuProgramme,
   meilleureDesDeux,
-  sujetExerciceJournalier,
+  sujetsExerciceJournalier,
   exerciceJournalierDisponible,
   dateDuJour,
   MATIERES,
@@ -43,6 +43,7 @@ const {
 const { questionsDe, DIFFICULTES } = await import('../data/fiches.js')
 const { cleQuestion } = await import('../engine/banque.js')
 const storage = await import('../storage/index.js')
+const { maitriseInitiale } = await import('../storage/schema.js')
 
 /** Répond juste à toute la session en cours. */
 function jouerToutJuste() {
@@ -324,12 +325,13 @@ describe('exercice', () => {
 })
 
 describe('exercice journalier', () => {
-  it('démarre une session de 5 questions sur un seul sujet, sans médaille', () => {
+  it('démarre une session de 5 questions sur 5 sujets distincts, sans médaille', () => {
     useStore.getState().demarrerExerciceJournalier()
     const { session } = useStore.getState()
     expect(session.mode).toBe('exercice-journalier')
     expect(session.nombreQuestions).toBe(5)
-    expect(session.contexte.competences).toHaveLength(1)
+    expect(session.contexte.competences).toHaveLength(5)
+    expect(new Set(session.contexte.competences).size).toBe(5)
 
     jouerToutJuste()
     const r = useStore.getState().resultatSession
@@ -369,17 +371,24 @@ describe('exercice journalier', () => {
   })
 })
 
-describe('sujetExerciceJournalier et exerciceJournalierDisponible', () => {
-  it('tire toujours le même sujet pour une même date', () => {
+describe('sujetsExerciceJournalier et exerciceJournalierDisponible', () => {
+  it('tire toujours les mêmes sujets, dans le même ordre, pour une même date', () => {
     const donnees = useStore.getState().donnees
-    const a = sujetExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
-    const b = sujetExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
-    expect(a.id).toBe(b.id)
+    const a = sujetsExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
+    const b = sujetsExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
+    expect(a.map((c) => c.id)).toEqual(b.map((c) => c.id))
   })
 
-  it('rend null sans aucune compétence au programme', () => {
+  it('tire jusqu’à 5 sujets distincts', () => {
+    const donnees = useStore.getState().donnees
+    const sujets = sujetsExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
+    expect(sujets.length).toBeLessThanOrEqual(5)
+    expect(new Set(sujets.map((c) => c.id)).size).toBe(sujets.length)
+  })
+
+  it('rend un tableau vide sans aucune compétence au programme', () => {
     const donnees = { ...useStore.getState().donnees, devoirs: [], reglages: { ...useStore.getState().donnees.reglages, sujetsExerciceMasques: MATIERES.maths.listeCompetences.map((c) => c.id) } }
-    expect(sujetExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')).toBe(null)
+    expect(sujetsExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')).toEqual([])
   })
 
   it('disponible tant que `exerciceJournalierFaitLe` n’est pas la date du jour', () => {
@@ -809,6 +818,66 @@ describe('création d’un nouveau personnage', () => {
 
     expect(useStore.getState().archives.find((a) => a.id === archive.id)).toBeUndefined()
     expect(useStore.getState().donnees.profil.prenom).toBe(prenomActif)
+  })
+})
+
+describe('synchronisation au chargement — la base fait autorité', () => {
+  it('remplace un niveau local périmé par celui de Supabase, même plus bas', async () => {
+    const classe = await import('../services/classe.js')
+    useStore.getState().modifier((d) => ({
+      ...d,
+      maitrise: { ...d.maitrise, bonds_5: { ...maitriseInitiale(), niveau: 3, meilleurNiveau: 3, repondues: 20 } },
+    }))
+    const deviceId = useStore.getState().donnees.deviceId
+
+    classe.monPersonnage.mockResolvedValueOnce({
+      ok: true,
+      pieces: 10,
+      coeursRecus: 0,
+      medailles: 0,
+      xp: 5,
+      prenom: useStore.getState().donnees.profil.prenom,
+      nom: useStore.getState().donnees.profil.nom,
+      sexe: useStore.getState().donnees.reglages.sexe,
+      equipes: useStore.getState().donnees.objets.equipes,
+      progression: {
+        aventures: [],
+        maitrise: { bonds_5: { ...maitriseInitiale(), niveau: 1, meilleurNiveau: 1, repondues: 5 } },
+        erreurs: {},
+        testsBlancsTermines: [],
+      },
+    })
+
+    await useStore.getState().synchroniserPersonnageMaintenant()
+
+    expect(useStore.getState().donnees.deviceId).toBe(deviceId)
+    expect(useStore.getState().donnees.maitrise.bonds_5.niveau).toBe(1)
+    expect(useStore.getState().donnees.maitrise.bonds_5.meilleurNiveau).toBe(1)
+  })
+
+  it("garde la progression locale si Supabase n'a encore aucune progression enregistrée", async () => {
+    const classe = await import('../services/classe.js')
+    useStore.getState().modifier((d) => ({
+      ...d,
+      maitrise: { ...d.maitrise, bonds_5: { ...maitriseInitiale(), niveau: 2, meilleurNiveau: 2, repondues: 8 } },
+    }))
+
+    classe.monPersonnage.mockResolvedValueOnce({
+      ok: true,
+      pieces: 0,
+      coeursRecus: 0,
+      medailles: 0,
+      xp: 0,
+      prenom: useStore.getState().donnees.profil.prenom,
+      nom: useStore.getState().donnees.profil.nom,
+      sexe: useStore.getState().donnees.reglages.sexe,
+      equipes: useStore.getState().donnees.objets.equipes,
+      progression: {},
+    })
+
+    await useStore.getState().synchroniserPersonnageMaintenant()
+
+    expect(useStore.getState().donnees.maitrise.bonds_5.niveau).toBe(2)
   })
 })
 

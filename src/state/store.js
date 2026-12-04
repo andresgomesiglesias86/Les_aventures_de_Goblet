@@ -15,7 +15,7 @@ import {
 } from '../engine/adaptatif.js'
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
-import { fusionnerProgression } from '../engine/fusion.js'
+import { remplacerProgression } from '../engine/fusion.js'
 import { difficultePourNiveau } from '../data/fiches.js'
 import {
   synchroniserPersonnage,
@@ -23,6 +23,16 @@ import {
   envoyerCadeau,
   chargerCadeauxNonVus,
   marquerCadeauxVus,
+  envoyerDefi as envoyerDefiService,
+  chargerDefisNonVus,
+  marquerDefisVus,
+  repondreDefi,
+  chargerResultatsDefisNonVus,
+  marquerResultatsDefisVus,
+  envoyerEncouragement as envoyerEncouragementService,
+  chargerEncouragementsNonVus,
+  marquerEncouragementsVus,
+  chargerSujetsDesactivesGlobalement,
 } from '../services/classe.js'
 import { sonBonneReponse, sonMauvaiseReponse } from '../utils/sons.js'
 export const PRIX_COEUR = 5
@@ -65,10 +75,11 @@ export const useStore = create((set, get) => ({
    * ensuite l'état courant pour rester à jour partout.
    *
    * Le détail de progression par niveau d'Aventure (`aventures`, `maitrise`,
-   * `erreurs`, `testsBlancsTermines`) est FUSIONNÉ avec celui de Supabase
-   * (voir `engine/fusion.js`), jamais remplacé : si ce personnage a aussi
-   * joué hors ligne sur un autre appareil, ses niveaux et sa maîtrise ne
-   * doivent jamais être perdus, seulement complétés par le meilleur des deux.
+   * `erreurs`, `testsBlancsTermines`) et l'XP sont REMPLACÉS par ceux de
+   * Supabase (voir `remplacerProgression`, `engine/fusion.js`) : la base fait
+   * autorité, sans quoi un niveau local périmé (laissé par un personnage
+   * précédent sur cet appareil, ou par une correction faite ailleurs) pouvait
+   * continuer à s'afficher après un rechargement de page.
    */
   async synchroniserPersonnageMaintenant() {
     const resultat = await monPersonnage(get().donnees.deviceId)
@@ -78,15 +89,11 @@ export const useStore = create((set, get) => ({
         pieces: resultat.pieces,
         coeursRecus: resultat.coeursRecus,
         medaillesTotal: resultat.medailles,
-        // L'XP ne baisse jamais : si cet appareil a progressé hors ligne
-        // depuis la dernière synchronisation, son XP locale peut dépasser
-        // celle de Supabase (voir même logique pour `aventures`/`maitrise`
-        // dans `fusionnerProgression`, juste plus simple ici — un seul nombre).
-        xp: Math.max(d.xp ?? 0, resultat.xp ?? 0),
+        xp: resultat.xp ?? 0,
         profil: { ...d.profil, prenom: resultat.prenom, nom: resultat.nom },
         reglages: { ...d.reglages, sexe: resultat.sexe },
         objets: { ...d.objets, equipes: resultat.equipes },
-        ...fusionnerProgression(d, resultat.progression),
+        ...remplacerProgression(d, resultat.progression),
       }))
       synchroniserPersonnage(get().donnees)
       return
@@ -125,6 +132,7 @@ export const useStore = create((set, get) => ({
     // Le personnage (prénom, apparence, pièces, médailles, progression) part
     // vers la galerie de classe dès qu'un de ces champs change.
     const prenomChange = enregistrees.profil.prenom !== actuelles.profil.prenom
+    const nomChange = enregistrees.profil.nom !== actuelles.profil.nom
     const equipesChangees = enregistrees.objets.equipes !== actuelles.objets.equipes
     const sexeChange = enregistrees.reglages.sexe !== actuelles.reglages.sexe
     const piecesChangees = enregistrees.pieces !== actuelles.pieces
@@ -135,7 +143,7 @@ export const useStore = create((set, get) => ({
       enregistrees.maitrise !== actuelles.maitrise ||
       enregistrees.erreurs !== actuelles.erreurs ||
       enregistrees.testsBlancsTermines !== actuelles.testsBlancsTermines
-    if (prenomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees || xpChangee || progressionChangee) {
+    if (prenomChange || nomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees || xpChangee || progressionChangee) {
       synchroniserPersonnage(enregistrees)
     }
 
@@ -143,13 +151,35 @@ export const useStore = create((set, get) => ({
   },
 
   // ───────────────────────── Navigation ─────────────────────────
-  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | intro-monde | question | resultat | devoir | classe | boutique | objets | parents | exercice
+  ecran: 'accueil', // accueil | aventures | aventure-config | aventure | intro-monde | question | resultat | devoir | classe | boutique | objets | parents | exercice | admin-connexion | admin
   matiereActive: 'maths',
   aventureActive: null, // id de l'instance d'aventure sélectionnée
   devoirActif: null, // id du devoir sélectionné
 
   aller(ecran, options = {}) {
     set({ ecran, ...options })
+  },
+
+  /**
+   * Remet à zéro tout ce qui pointait vers le personnage précédent (aventure
+   * ou devoir sélectionnés, session de questions en cours) : sans ça, après
+   * un changement de personnage (charger un camarade, créer un nouveau
+   * personnage, restaurer une archive), l'app pouvait garder un
+   * `aventureActive` ou une `session` qui référençait encore les niveaux et
+   * la progression de l'ancien personnage. Ne touche pas à `ecran` : c'est
+   * l'appelant (écran Parents) qui décide de la navigation après coup.
+   */
+  reinitialiserNavigation() {
+    set({
+      aventureActive: null,
+      devoirActif: null,
+      ficheOuverte: null,
+      session: null,
+      question: null,
+      retour: null,
+      montee: null,
+      questionsPosees: [],
+    })
   },
 
   choisirMatiere(id) {
@@ -319,7 +349,7 @@ export const useStore = create((set, get) => ({
   /** Clôture la session : crédite les pièces, enregistre le meilleur score et la médaille. */
   resultatSession: null,
 
-  terminerSession() {
+  async terminerSession() {
     const { session } = get()
     if (!session) return
 
@@ -438,6 +468,45 @@ export const useStore = create((set, get) => ({
       return suivant
     })
 
+    // Défi, manche aller : l'enfant qui lance vient de jouer ses 3 questions.
+    // Son score part tout de suite avec le défi vers le camarade visé. On
+    // attend le vrai résultat de l'envoi pour ne pas afficher « Défi envoyé »
+    // si l'insertion a échoué (déjà défié aujourd'hui, hors ligne…).
+    let defiEnvoye = false
+    let defiRaisonEchec = null
+    if (session.mode === 'defi-aller') {
+      const { donnees } = get()
+      const reponseDefi = await envoyerDefiService(
+        donnees.deviceId,
+        session.contexte.deviceIdVers,
+        session.contexte.competences[0],
+        session.contexte.competencesProposees,
+        b.bonnesReponses,
+      )
+      defiEnvoye = reponseDefi.ok
+      if (!reponseDefi.ok) defiRaisonEchec = reponseDefi.raison
+    }
+
+    // Défi, manche retour : le camarade vient de jouer ses 3 questions sur le
+    // même sujet. Le score le plus haut gagne un cœur gratuit (égalité =
+    // aucun cœur) ; `repondreDefi` calcule et enregistre le résultat côté
+    // serveur, pour que l'expéditeur en soit informé à sa prochaine connexion
+    // (voir `chargerResultatsDefisRecus`).
+    let resultatDefi = null
+    if (session.mode === 'defi-retour' && session.contexte.idDefi) {
+      const { donnees } = get()
+      const reponse = await repondreDefi(session.contexte.idDefi, b.bonnesReponses)
+      if (reponse.ok) {
+        resultatDefi = reponse.resultat
+        if (reponse.resultat === 'gagne_vers') {
+          coeurGagne = true
+          get().modifier((d) => ({ ...d, coeursRecus: d.coeursRecus + 1 }))
+        } else if (reponse.resultat === 'gagne_de') {
+          envoyerCadeau('coeur', donnees.deviceId, session.contexte.deviceIdDe)
+        }
+      }
+    }
+
     set({
       resultatSession: {
         ...b,
@@ -450,6 +519,9 @@ export const useStore = create((set, get) => ({
         aventureTerminee,
         bonusAventureTerminee,
         coeurGagne,
+        defiEnvoye,
+        defiRaisonEchec,
+        resultatDefi,
         mode: session.mode,
         contexte: session.contexte,
       },
@@ -599,23 +671,132 @@ export const useStore = create((set, get) => ({
   // ───────────────────────── Exercice journalier ─────────────────────────
 
   /**
-   * Démarre l'exercice journalier de l'accueil : 5 questions sur le sujet du
-   * jour (tiré automatiquement, voir `sujetExerciceJournalier`). Réussir les
-   * 5 sans en rater une rapporte un cœur, une seule fois par jour (voir
-   * `terminerSession`).
+   * Démarre l'exercice journalier de l'accueil : 5 questions sur 5 sujets
+   * distincts du jour (tirés automatiquement, voir `sujetsExerciceJournalier`).
+   * Réussir les 5 sans en rater une rapporte un cœur, une seule fois par jour
+   * (voir `terminerSession`).
    */
   demarrerExerciceJournalier() {
-    const { donnees, matiereActive } = get()
+    const { donnees, matiereActive, sujetsDesactivesGlobalement } = get()
     const matiere = MATIERES[matiereActive]
-    const competence = sujetExerciceJournalier(donnees, matiere)
-    if (!competence) return
+    const competences = sujetsExerciceJournalier(donnees, matiere, undefined, sujetsDesactivesGlobalement)
+    if (competences.length === 0) return
 
     get().demarrerSession({
       mode: 'exercice-journalier',
-      competences: [competence.id],
+      competences: competences.map((c) => c.id),
       nombreQuestions: LONGUEURS.questionsExerciceJournalier,
       contexte: { titre: 'Exercice journalier' },
     })
+  },
+
+  // ───────────────────────── Défi entre camarades ─────────────────────────
+
+  /**
+   * Tire 3 sujets au hasard parmi les compétences au programme, pour que
+   * l'enfant qui lance un défi en choisisse un (voir `GalerieCamarades.jsx`).
+   * Toujours au moins 1 sujet, jamais plus de 3 si le programme est plus court.
+   */
+  tirerSujetsDefi() {
+    const { donnees, matiereActive, sujetsDesactivesGlobalement } = get()
+    const matiere = MATIERES[matiereActive]
+    const competences = competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement)
+    return melangerListe(competences).slice(0, 3)
+  },
+
+  /**
+   * Démarre la manche aller d'un défi : l'enfant qui lance répond tout de
+   * suite à 3 questions sur le sujet choisi. Le camarade visé et les 3 sujets
+   * proposés sont mémorisés dans le contexte de session, pour que
+   * `terminerSession` puisse envoyer le défi une fois les 3 questions finies
+   * (voir la branche `mode === 'defi-aller'`).
+   * @param {string} deviceIdCamarade
+   * @param {string} competenceId sujet choisi parmi ceux proposés par `tirerSujetsDefi`
+   * @param {string[]} competencesProposees les 3 sujets proposés, pour mémoire côté serveur
+   */
+  demarrerDefiAller(deviceIdCamarade, versPrenom, competenceId, competencesProposees) {
+    get().demarrerSession({
+      mode: 'defi-aller',
+      competences: [competenceId],
+      nombreQuestions: LONGUEURS.questionsDefi,
+      contexte: {
+        deviceIdVers: deviceIdCamarade,
+        versPrenom,
+        competencesProposees,
+        titre: 'Défi : ta réponse',
+      },
+    })
+  },
+
+  // File des défis reçus pas encore montrés à l'enfant (un à la fois, voir
+  // `NotificationDefi.jsx`) ; chargée une fois au démarrage de l'app.
+  fileDefisRecus: [],
+
+  async chargerDefisRecus() {
+    const { donnees } = get()
+    const resultat = await chargerDefisNonVus(donnees.deviceId)
+    if (resultat.ok && resultat.defis.length > 0) {
+      set({ fileDefisRecus: resultat.defis })
+    }
+  },
+
+  /** Ferme la notification de défi sans y jouer : reste « en attente » côté serveur. */
+  defiRecuFerme() {
+    const { fileDefisRecus } = get()
+    const [vu, ...reste] = fileDefisRecus
+    set({ fileDefisRecus: reste })
+    if (vu) marquerDefisVus([vu.id])
+  },
+
+  /**
+   * Démarre la manche retour du défi en tête de `fileDefisRecus` : 3
+   * questions sur le même sujet que l'expéditeur. `terminerSession` compare
+   * les deux scores et distribue le cœur au gagnant (voir la branche
+   * `mode === 'defi-retour'`).
+   */
+  demarrerDefiRetour() {
+    const { fileDefisRecus } = get()
+    const [defi, ...reste] = fileDefisRecus
+    if (!defi) return
+
+    // Retire tout de suite le défi de la file : sinon `NotificationDefi`
+    // (toujours montée tant que `fileDefisRecus[0]` existe) reste affichée
+    // par-dessus l'écran Question qui vient de démarrer.
+    set({ fileDefisRecus: reste })
+    marquerDefisVus([defi.id])
+
+    get().demarrerSession({
+      mode: 'defi-retour',
+      competences: [defi.competenceId],
+      nombreQuestions: LONGUEURS.questionsDefi,
+      contexte: {
+        idDefi: defi.id,
+        deviceIdDe: defi.deviceIdDe,
+        dePrenom: defi.dePrenom,
+        scoreDe: defi.scoreDe,
+        titre: `Défi de ${defi.dePrenom}`,
+      },
+    })
+  },
+
+  // File des résultats de défis lancés, pas encore montrés à l'expéditeur
+  // (un à la fois, voir `NotificationResultatDefi.jsx`).
+  fileResultatsDefisRecus: [],
+
+  async chargerResultatsDefisRecus() {
+    const { donnees } = get()
+    const resultat = await chargerResultatsDefisNonVus(donnees.deviceId)
+    if (resultat.ok && resultat.resultats.length > 0) {
+      set({ fileResultatsDefisRecus: resultat.resultats })
+    }
+  },
+
+  /** Retire le résultat en tête de file une fois sa notification fermée. */
+  resultatDefiFerme() {
+    const { fileResultatsDefisRecus } = get()
+    const [vu, ...reste] = fileResultatsDefisRecus
+    set({ fileResultatsDefisRecus: reste })
+    if (vu) marquerResultatsDefisVus([vu.id])
   },
 
   // ───────────────────────── Devoir ─────────────────────────
@@ -772,7 +953,7 @@ export const useStore = create((set, get) => ({
    * écrasant en ligne le personnage précédent au lieu de mettre à jour celui
    * du camarade repris (et, au retour sur l'ancien profil, ses pièces seraient
    * perdues).
-   * @param {{deviceId, nom, prenom, sexe, equipes, pieces, medailles, progression}} camarade
+   * @param {{deviceId, nom, prenom, sexe, equipes, pieces, medailles, xp, progression}} camarade
    */
   reprendrePersonnageCamarade(camarade) {
     get().modifier((d) => {
@@ -786,6 +967,7 @@ export const useStore = create((set, get) => ({
         reglages: { ...d.reglages, sexe: camarade.sexe },
         pieces: camarade.pieces,
         medaillesTotal: camarade.medailles ?? 0,
+        xp: camarade.xp ?? 0,
         aventures: progression.aventures ?? [],
         maitrise: progression.maitrise ?? {},
         erreurs: progression.erreurs ?? {},
@@ -795,6 +977,7 @@ export const useStore = create((set, get) => ({
         objets: { ...d.objets, possedes, equipes: { ...camarade.equipes } },
       }
     })
+    get().reinitialiserNavigation()
   },
 
   /**
@@ -816,6 +999,7 @@ export const useStore = create((set, get) => ({
       deviceId: storage.nouveauDeviceId(),
       profil: { ...neuve.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
     }))
+    get().reinitialiserNavigation()
   },
 
   /** Liste des personnages archivés sur cet appareil (plus récent en premier). */
@@ -838,6 +1022,7 @@ export const useStore = create((set, get) => ({
     const enregistrees = storage.save(restaurees)
     set({ donnees: enregistrees, archives: storage.listerArchives() })
     synchroniserPersonnage(enregistrees)
+    get().reinitialiserNavigation()
   },
 
   /** Supprime définitivement un personnage archivé (pas de retour en arrière). */
@@ -951,6 +1136,49 @@ export const useStore = create((set, get) => ({
     const [vu, ...reste] = fileCadeauxRecus
     set({ fileCadeauxRecus: reste })
     if (vu) marquerCadeauxVus([vu.id])
+  },
+
+  // ───────────────────────── Classe en ligne : encouragements ─────────────────────────
+
+  /**
+   * Envoie un encouragement pré-écrit (clé de phrase du catalogue fixe) à un
+   * camarade. Comme les défis, gratuit et limité à un par jour par camarade.
+   * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'erreur' }>}
+   */
+  async envoyerEncouragement(deviceIdCamarade, clePhrase) {
+    const { donnees } = get()
+    return envoyerEncouragementService(donnees.deviceId, deviceIdCamarade, clePhrase)
+  },
+
+  // File des encouragements reçus pas encore montrés à l'enfant.
+  fileEncouragementsRecus: [],
+
+  async chargerEncouragementsRecus() {
+    const { donnees } = get()
+    const resultat = await chargerEncouragementsNonVus(donnees.deviceId)
+    if (resultat.ok && resultat.encouragements.length > 0) {
+      set({ fileEncouragementsRecus: resultat.encouragements })
+    }
+  },
+
+  /** Retire l'encouragement en tête de file une fois son animation terminée. */
+  encouragementRecuAnime() {
+    const { fileEncouragementsRecus } = get()
+    const [vu, ...reste] = fileEncouragementsRecus
+    set({ fileEncouragementsRecus: reste })
+    if (vu) marquerEncouragementsVus([vu.id])
+  },
+
+  // ───────────────────────── Réglages globaux (admin) ─────────────────────────
+
+  // Sujets désactivés pour toute la classe (voir écran Admin), distincts des
+  // sujets masqués par le parent (`donnees.reglages.sujetsExerciceMasques`) :
+  // réglage serveur, pas propre à l'appareil. Vide par défaut tant que non chargé.
+  sujetsDesactivesGlobalement: [],
+
+  async chargerSujetsDesactivesGlobalement() {
+    const resultat = await chargerSujetsDesactivesGlobalement()
+    if (resultat.ok) set({ sujetsDesactivesGlobalement: resultat.sujets })
   },
 }))
 
@@ -1066,7 +1294,7 @@ export function devoirsTries(donnees, aujourdhui = new Date()) {
  * ne s'entraîne pas sur des sujets qu'elle n'a pas encore vus en classe.
  * Sans aucun devoir enregistré, on retombe sur tout le catalogue.
  */
-export function competencesAuProgramme(donnees, matiere) {
+export function competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement = []) {
   const vues = []
   for (const devoir of donnees.devoirs ?? []) {
     for (const id of devoir.competences ?? []) {
@@ -1076,9 +1304,10 @@ export function competencesAuProgramme(donnees, matiere) {
   // On garde l'ordre du catalogue : il va du plus simple au plus avancé.
   const auProgramme = vues.length === 0 ? matiere.listeCompetences : matiere.listeCompetences.filter((c) => vues.includes(c.id))
 
-  // Le parent peut ensuite retirer certains sujets du menu Exercice (écran Parents).
+  // Le parent peut ensuite retirer certains sujets du menu Exercice (écran
+  // Parents) ; l'admin peut aussi en retirer pour toute la classe (écran Admin).
   const masques = donnees.reglages.sujetsExerciceMasques ?? []
-  return auProgramme.filter((c) => !masques.includes(c.id))
+  return auProgramme.filter((c) => !masques.includes(c.id) && !sujetsDesactivesGlobalement.includes(c.id))
 }
 
 /** Date du jour au format AAAA-MM-JJ (fuseau local), clé de l'exercice journalier. */
@@ -1090,16 +1319,27 @@ export function dateDuJour() {
 }
 
 /**
- * Le sujet proposé aujourd'hui pour l'exercice journalier : tiré parmi les
- * compétences au programme, mais toujours le même sujet pour toute une
- * journée (la date du jour sert de graine), sans intervention du parent.
+ * Les sujets proposés aujourd'hui pour l'exercice journalier : jusqu'à 5
+ * compétences distinctes tirées parmi celles au programme, toujours les
+ * mêmes et dans le même ordre pour toute une journée (la date du jour sert
+ * de graine), sans intervention du parent. S'il y a moins de 5 compétences
+ * au programme, on les reprend toutes, dans un ordre mélangé par le jour.
  */
-export function sujetExerciceJournalier(donnees, matiere, date = dateDuJour()) {
-  const competences = competencesAuProgramme(donnees, matiere)
-  if (competences.length === 0) return null
+export function sujetsExerciceJournalier(donnees, matiere, date = dateDuJour(), sujetsDesactivesGlobalement = []) {
+  const competences = competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement)
+  if (competences.length === 0) return []
+
   let graine = 0
   for (let i = 0; i < date.length; i += 1) graine = (graine * 31 + date.charCodeAt(i)) % 1000003
-  return competences[graine % competences.length]
+  // Mélange déterministe (Fisher-Yates avec générateur pseudo-aléatoire à
+  // graine fixe) : même date → même ordre, mais varie d'un jour à l'autre.
+  const melangees = [...competences]
+  for (let i = melangees.length - 1; i > 0; i -= 1) {
+    graine = (graine * 1103515245 + 12345) % 2147483648
+    const j = graine % (i + 1)
+    ;[melangees[i], melangees[j]] = [melangees[j], melangees[i]]
+  }
+  return melangees.slice(0, LONGUEURS.questionsExerciceJournalier)
 }
 
 /** `true` si le cœur du jour n'a pas encore été gagné aujourd'hui. */

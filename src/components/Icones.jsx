@@ -24,6 +24,36 @@ export function Coeur({ taille = 24 }) {
   )
 }
 
+/** Éclair : lancer un défi à un camarade. */
+export function Eclair({ taille = 26 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 26 26" aria-hidden="true">
+      <circle cx="13" cy="13" r="12" fill="#FFE49A" />
+      <path d="M14.5 3 7 15h5l-1.5 8 9-13h-5.5Z" fill="#F2B632" stroke="#C97F0E" strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** Petite bulle avec un cœur : envoyer un encouragement pré-écrit. */
+export function BulleEncouragement({ taille = 26 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 26 26" aria-hidden="true">
+      <circle cx="13" cy="13" r="12" fill="#DCCFF7" />
+      <path
+        d="M6 8.5a2.5 2.5 0 0 1 2.5-2.5h9a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-6l-3.5 3v-3h-0.5A2.5 2.5 0 0 1 6 13.5Z"
+        fill="#FFFFFF"
+        stroke="#8A6FC9"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M13 11.6s-2.6-1.6-2.6-3.3c0-0.9 0.7-1.5 1.5-1.5 0.6 0 1 0.3 1.1 0.7 0.1-0.4 0.5-0.7 1.1-0.7 0.8 0 1.5 0.6 1.5 1.5 0 1.7-2.6 3.3-2.6 3.3Z"
+        fill="#F2655F"
+      />
+    </svg>
+  )
+}
+
 export function MedaillePetite({ taille = 24 }) {
   return (
     <svg width={taille} height={(taille * 28) / 24} viewBox="0 0 24 28" aria-hidden="true">

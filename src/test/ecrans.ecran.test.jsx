@@ -14,6 +14,10 @@ vi.mock('../services/classe.js', async (importOriginal) => {
     synchroniserPersonnage: vi.fn().mockResolvedValue(undefined),
     monPersonnage: vi.fn().mockResolvedValue({ ok: false }),
     chargerCadeauxNonVus: vi.fn().mockResolvedValue({ ok: false }),
+    chargerDefisNonVus: vi.fn().mockResolvedValue({ ok: false }),
+    chargerResultatsDefisNonVus: vi.fn().mockResolvedValue({ ok: false }),
+    chargerEncouragementsNonVus: vi.fn().mockResolvedValue({ ok: false }),
+    chargerSujetsDesactivesGlobalement: vi.fn().mockResolvedValue({ ok: false }),
   }
 })
 
@@ -197,7 +201,7 @@ describe('Accueil', () => {
     expect(/J-\d+|aujourd/.test(tuile.textContent)).toBe(true)
   })
 
-  it('l’exercice journalier démarre une session de 5 questions sur un seul sujet', async () => {
+  it('l’exercice journalier démarre une session de 5 questions sur 5 sujets distincts', async () => {
     const u = userEvent.setup()
     render(<App />)
     const tuile = screen.getByRole('button', { name: 'Commencer l’exercice journalier' })
@@ -207,7 +211,9 @@ describe('Accueil', () => {
 
     expect(useStore.getState().session.mode).toBe('exercice-journalier')
     expect(useStore.getState().session.nombreQuestions).toBe(5)
-    expect(useStore.getState().session.contexte.competences).toHaveLength(1)
+    const competences = useStore.getState().session.contexte.competences
+    expect(competences).toHaveLength(5)
+    expect(new Set(competences).size).toBe(5)
   })
 
   it('se désactive et affiche « Déjà fait aujourd’hui » une fois le cœur gagné', () => {
@@ -742,7 +748,8 @@ describe('Parents', () => {
     expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
     // Nouveau personnage : tout repart à zéro, pas de fusion avec la progression précédente.
     expect(useStore.getState().donnees.pieces).toBe(0)
-    expect(await screen.findByRole('status')).toBeTruthy()
+    // Changement de personnage : retour direct à l'accueil.
+    await waitFor(() => expect(useStore.getState().ecran).toBe('accueil'))
   })
 
   it('Créer : bloque si le nom existe déjà dans la classe', async () => {
@@ -785,7 +792,7 @@ describe('Parents', () => {
     expect(useStore.getState().donnees.profil.prenom).toBe(identiteDepart.prenom)
   })
 
-  it('Charger : reprend directement un camarade existant et confirme par une notification', async () => {
+  it('Charger : reprend directement un camarade existant et revient à l’accueil', async () => {
     const classe = await import('../services/classe.js')
     classe.trouverCamarade.mockResolvedValueOnce({
       deviceId: 'camarade-1',
@@ -814,9 +821,8 @@ describe('Parents', () => {
     // profil écraserait ses pièces en ligne (synchronisation sous le même id).
     expect(useStore.getState().donnees.deviceId).toBe('camarade-1')
 
-    // Une notification confirme le changement une fois effectué.
-    const notif = await screen.findByRole('status')
-    expect(notif.textContent).toMatch(/léa/)
+    // Changement de personnage : retour direct à l'accueil.
+    await waitFor(() => expect(useStore.getState().ecran).toBe('accueil'))
   })
 
   it('Charger : affiche une erreur si le nom n’existe pas', async () => {
@@ -1008,5 +1014,19 @@ describe('Exercice', () => {
 
     await u.click(screen.getByRole('button', { name: /C’est parti/ }))
     expect(useStore.getState().session.contexte.niveau).toBe(3)
+  })
+})
+
+describe('Pied de page', () => {
+  it('ouvre et ferme l’historique des versions', async () => {
+    const u = userEvent.setup()
+    render(<App />)
+
+    await u.click(screen.getByRole('button', { name: /Dernière mise à jour/ }))
+    expect(screen.getByRole('heading', { name: 'Historique des versions' })).toBeTruthy()
+    expect(screen.getByText('Version 1.0.0')).toBeTruthy()
+
+    await u.click(screen.getByRole('button', { name: /Fermer l'historique/ }))
+    expect(screen.queryByRole('heading', { name: 'Historique des versions' })).toBe(null)
   })
 })

@@ -124,6 +124,88 @@
   }
 }
 
+/* Bras de Goblet : chacun pivote à son épaule — (62,152) à gauche, (138,152) à
+   droite — dans le viewBox 0 0 200 250. Le repos est défini ici, pas en attribut
+   SVG : transform-origin s'applique aussi au transform d'attribut, qui serait
+   pivoté une seconde fois dès qu'une classe d'animation pose l'origine (voir
+   Goblet.jsx). Sans fill-mode, la fin de chaque geste retombe donc exactement
+   sur le rotate() de repos. */
+.bras-gauche {
+  transform-box: view-box;
+  transform-origin: 62px 152px;
+  transform: rotate(16deg);
+}
+
+.bras-droit {
+  transform-box: view-box;
+  transform-origin: 138px 152px;
+  transform: rotate(-16deg);
+}
+
+.bras-gratte {
+  animation: bras-gratte 1.2s ease-in-out;
+}
+
+@keyframes bras-gratte {
+  0% {
+    transform: rotate(-16deg);
+  }
+  25% {
+    transform: rotate(-118deg);
+  }
+  50% {
+    transform: rotate(-108deg);
+  }
+  75% {
+    transform: rotate(-118deg);
+  }
+  100% {
+    transform: rotate(-16deg);
+  }
+}
+
+/* Victoire : les deux bras se lèvent en V pendant le saut (0.9 s, comme SAUT
+   dans Goblet.jsx : envol à 25 %, maintien pendant le rebond, retombée à 100 %).
+   Angles choisis pour que mains et manches restent visibles à côté de la tête,
+   dessinée par-dessus les bras. */
+.bras-saut-gauche {
+  animation: bras-saut-gauche 0.9s ease-in-out;
+}
+
+.bras-saut-droit {
+  animation: bras-saut-droit 0.9s ease-in-out;
+}
+
+@keyframes bras-saut-gauche {
+  0% {
+    transform: rotate(16deg);
+  }
+  25% {
+    transform: rotate(115deg);
+  }
+  75% {
+    transform: rotate(115deg);
+  }
+  100% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes bras-saut-droit {
+  0% {
+    transform: rotate(-16deg);
+  }
+  25% {
+    transform: rotate(-125deg);
+  }
+  75% {
+    transform: rotate(-125deg);
+  }
+  100% {
+    transform: rotate(-16deg);
+  }
+}
+
 /* Masque la barre de défilement de la carte d'aventure, sans bloquer le défilement. */
 .defile-discret {
   scrollbar-width: none;

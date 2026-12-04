@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import Goblet from './Goblet.jsx'
-import { Piece, Coeur, Etoile } from './Icones.jsx'
+import { Piece, Coeur, Etoile, Eclair, BulleEncouragement } from './Icones.jsx'
 import { Modale } from './Ui.jsx'
 import { chargerCamarades } from '../services/classe.js'
+import { encouragements } from '../config/encouragements.js'
 import { useStore, PRIX_COEUR, PRIX_DON_PIECES } from '../state/store.js'
-import { sonCamaradeTouche, sonCoeurEnvoye } from '../utils/sons.js'
+import { sonCamaradeTouche, sonCoeurEnvoye, sonEncouragementEnvoye } from '../utils/sons.js'
 
 // Petite suite pseudo-aléatoire mais stable (dérivée d'une graine), pour que
 // chaque camarade ait son propre comportement sans dépendre de Math.random().
@@ -175,6 +176,8 @@ export default function GalerieCamarades() {
   const [etat, setEtat] = useState('chargement') // 'chargement' | 'ok' | 'erreur'
   const [camarades, setCamarades] = useState([])
   const [camaradeChoisi, setCamaradeChoisi] = useState(null) // camarade dont la pop-up de choix est ouverte
+  const [sousModale, setSousModale] = useState(null) // 'defi' | 'encouragement' | null
+  const [sujetsDefi, setSujetsDefi] = useState([]) // les 3 sujets tirés au hasard pour le défi en cours
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [envolee, setEnvolee] = useState(null) // { deviceId, type: 'coeur'|'pieces' } : animation en cours
   const [message, setMessage] = useState(null)
@@ -182,6 +185,9 @@ export default function GalerieCamarades() {
   const donnees = useStore((e) => e.donnees)
   const envoyerCoeur = useStore((e) => e.envoyerCoeur)
   const envoyerPieces = useStore((e) => e.envoyerPieces)
+  const tirerSujetsDefi = useStore((e) => e.tirerSujetsDefi)
+  const demarrerDefiAller = useStore((e) => e.demarrerDefiAller)
+  const envoyerEncouragement = useStore((e) => e.envoyerEncouragement)
   const reglerCoeursRecus = useStore((e) => e.reglerCoeursRecus)
 
   // Le sol (bande brune) va de 30 % à 100 % de la hauteur de la scène. Les
@@ -239,6 +245,55 @@ export default function GalerieCamarades() {
       setMessage({ texte: `Il te manque des pièces pour envoyer ${nomCadeau}.`, type: 'info' })
     } else {
       setMessage({ texte: 'Impossible d’envoyer ce cadeau pour le moment.', type: 'info' })
+    }
+    setTimeout(() => setMessage(null), 2400)
+  }
+
+  /**
+   * Ouvre la sous-pop-up de choix (sujet du défi, ou phrase d'encouragement).
+   * Pour le défi, tire 3 sujets au hasard à cet instant.
+   */
+  function ouvrirSousModale(type) {
+    if (type === 'defi') setSujetsDefi(tirerSujetsDefi())
+    setSousModale(type)
+  }
+
+  /**
+   * Choisit le sujet du défi : démarre tout de suite la session de 3
+   * questions (manche aller). Le défi n'est envoyé qu'à la fin de cette
+   * session, avec le score obtenu (voir `terminerSession`), donc rien à
+   * attendre ici.
+   */
+  function choisirDefi(competenceId) {
+    const camarade = camaradeChoisi
+    if (!camarade) return
+    setSousModale(null)
+    setCamaradeChoisi(null)
+    demarrerDefiAller(
+      camarade.deviceId,
+      camarade.prenom,
+      competenceId,
+      sujetsDefi.map((c) => c.id),
+    )
+  }
+
+  async function choisirEncouragement(clePhrase) {
+    const camarade = camaradeChoisi
+    if (!camarade) return
+    setSousModale(null)
+    setCamaradeChoisi(null)
+    setEnvoiEnCours(true)
+
+    const resultat = await envoyerEncouragement(camarade.deviceId, clePhrase)
+    setEnvoiEnCours(false)
+
+    if (resultat.ok) {
+      sonEncouragementEnvoye()
+      setMessage({ texte: `Tu as encouragé ${camarade.prenom} !`, type: 'ok' })
+    } else if (resultat.raison === 'deja-envoye') {
+      setMessage({ texte: `Tu as déjà encouragé ${camarade.prenom} aujourd’hui.`, type: 'info' })
+    } else {
+      setMessage({ texte: 'Impossible d’envoyer l’encouragement pour le moment.', type: 'info' })
     }
     setTimeout(() => setMessage(null), 2400)
   }
@@ -362,7 +417,7 @@ export default function GalerieCamarades() {
       </AnimatePresence>
 
       <Modale
-        ouverte={Boolean(camaradeChoisi)}
+        ouverte={Boolean(camaradeChoisi) && !sousModale}
         onFermer={() => setCamaradeChoisi(null)}
         titre={camaradeChoisi ? `Envoyer un cadeau à ${camaradeChoisi.prenom}` : ''}
       >
@@ -389,6 +444,66 @@ export default function GalerieCamarades() {
               <div className="text-[13px] font-extrabold text-doux">Un cadeau direct, pas un échange</div>
             </div>
           </button>
+          <button
+            type="button"
+            onClick={() => ouvrirSousModale('defi')}
+            className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
+          >
+            <Eclair taille={32} />
+            <div>
+              <div className="text-[16px] font-black">Lancer un défi</div>
+              <div className="text-[13px] font-extrabold text-doux">3 questions, le meilleur score gagne un cœur</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => ouvrirSousModale('encouragement')}
+            className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
+          >
+            <BulleEncouragement taille={32} />
+            <div>
+              <div className="text-[16px] font-black">Encourager</div>
+              <div className="text-[13px] font-extrabold text-doux">Envoyer un petit message gratuit</div>
+            </div>
+          </button>
+        </div>
+      </Modale>
+
+      <Modale
+        ouverte={sousModale === 'defi'}
+        onFermer={() => setSousModale(null)}
+        titre={camaradeChoisi ? `Choisis un sujet pour ${camaradeChoisi.prenom}` : ''}
+      >
+        <div className="flex flex-col gap-2">
+          {sujetsDefi.map((competence) => (
+            <button
+              key={competence.id}
+              type="button"
+              onClick={() => choisirDefi(competence.id)}
+              className="rounded-3xl bg-creme p-3 text-left text-[15px] font-black transition-transform active:translate-y-0.5"
+            >
+              {competence.nomCourt}
+            </button>
+          ))}
+        </div>
+      </Modale>
+
+      <Modale
+        ouverte={sousModale === 'encouragement'}
+        onFermer={() => setSousModale(null)}
+        titre={camaradeChoisi ? `Encourager ${camaradeChoisi.prenom}` : ''}
+      >
+        <div className="flex flex-col gap-2">
+          {encouragements.map((phrase) => (
+            <button
+              key={phrase.cle}
+              type="button"
+              onClick={() => choisirEncouragement(phrase.cle)}
+              className="rounded-3xl bg-creme p-3 text-left text-[15px] font-black transition-transform active:translate-y-0.5"
+            >
+              {phrase.texte}
+            </button>
+          ))}
         </div>
       </Modale>
     </div>
