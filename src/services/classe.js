@@ -1,16 +1,24 @@
 // Galerie de classe en ligne : synchronise le personnage (prénom, apparence,
 // pièces, médailles) vers Supabase, lit celui des camarades, et gère l'envoi/
 // la réception de cadeaux (cœur ou pièces), de défis et d'encouragements
-// entre enfants. Une seule classe fixe pour l'instant (voir
-// `supabase/schema.sql`). Entièrement best-effort : l'app reste utilisable
-// hors ligne, aucune de ces fonctions ne doit bloquer l'UI.
+// entre enfants. Plusieurs classes (voir `CLASSES` ci-dessous) : chaque
+// camarade n'est visible que par les enfants de sa propre classe.
+// Entièrement best-effort : l'app reste utilisable hors ligne, aucune de ces
+// fonctions ne doit bloquer l'UI.
 
 import { supabase } from './supabase.js'
 import { compterMedaillesTotal } from '../state/store.js'
 import { niveauPourXp } from '../config/economie.js'
 import { journaliser } from './logs.js'
 
-const CLASSE_ID = 'classe-unique'
+// Liste fixe des classes existantes. Tout nouvel élève arrive dans
+// `CLASSE_PAR_DEFAUT` ('invite') ; seul l'écran Admin peut le déplacer vers
+// une autre classe (voir `modifierPersonnageAdmin`).
+export const CLASSE_PAR_DEFAUT = 'invite'
+export const CLASSES = [
+  { id: 'invite', nom: 'Invité' },
+  { id: 'h4', nom: 'H4' },
+]
 
 // Comptes de test/système créés côté Supabase : jamais de vrais camarades,
 // à ne jamais montrer dans la galerie de classe.
@@ -37,9 +45,19 @@ export async function synchroniserPersonnage(donnees) {
   // inutile de montrer un « Invité » dans la galerie de classe.
   if (donnees.profil.prenom === 'Invité') return
   try {
+    // `classe_id` n'est volontairement envoyé qu'à la création (absent de cet
+    // upsert sinon) : seul l'admin doit pouvoir la changer ensuite (voir
+    // `modifierPersonnageAdmin`), jamais une resynchronisation normale qui
+    // écraserait un déplacement fait côté Admin.
+    const { data: existe } = await supabase
+      .from('personnages')
+      .select('device_id')
+      .eq('device_id', donnees.deviceId)
+      .maybeSingle()
+
     await supabase.from('personnages').upsert({
       device_id: donnees.deviceId,
-      classe_id: CLASSE_ID,
+      ...(existe ? {} : { classe_id: CLASSE_PAR_DEFAUT }),
       prenom: donnees.profil.prenom,
       nom: donnees.profil.nom || 'Goblet',
       sexe: donnees.reglages.sexe ?? 'fille',
@@ -86,7 +104,7 @@ export async function monPersonnage(deviceId) {
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('pieces, coeurs_recus, nombre_medailles, xp, prenom, nom, sexe, equipes, progression')
+      .select('pieces, coeurs_recus, nombre_medailles, xp, prenom, nom, sexe, equipes, progression, classe_id')
       .eq('device_id', deviceId)
       .maybeSingle()
 
@@ -104,6 +122,7 @@ export async function monPersonnage(deviceId) {
       sexe: data.sexe ?? 'fille',
       equipes: data.equipes ?? {},
       progression: data.progression ?? {},
+      classeId: data.classe_id ?? CLASSE_PAR_DEFAUT,
     }
   } catch (erreur) {
     console.warn('Lecture du personnage impossible.', erreur)
@@ -113,16 +132,17 @@ export async function monPersonnage(deviceId) {
 }
 
 /**
- * Récupère les personnages de la classe, le sien compris.
+ * Récupère les personnages de la classe de cet enfant, le sien compris.
+ * @param {string} classeId
  * @returns {Promise<{ ok: true, personnages: Array<{deviceId, prenom, equipes, pieces, medailles, coeursRecus, xp, niveau}> } | { ok: false }>}
  */
-export async function chargerCamarades() {
+export async function chargerCamarades(classeId = CLASSE_PAR_DEFAUT) {
   if (!supabase) return { ok: false }
   try {
     const { data, error } = await supabase
       .from('personnages')
       .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, coeurs_recus, xp')
-      .eq('classe_id', CLASSE_ID)
+      .eq('classe_id', classeId)
       .order('prenom', { ascending: true })
 
     if (error) throw error
@@ -159,9 +179,10 @@ export async function chargerCamarades() {
  * @param {string} nom
  * @param {string} prenom
  * @param {string} deviceId le sien, à exclure de la comparaison
+ * @param {string} classeId
  * @returns {Promise<{deviceId, nom, prenom, sexe, equipes, pieces, medailles, xp, progression} | null>}
  */
-export async function trouverCamarade(nom, prenom, deviceId) {
+export async function trouverCamarade(nom, prenom, deviceId, classeId = CLASSE_PAR_DEFAUT) {
   if (!supabase) return null
   const nomCherche = nom.trim().toLowerCase()
   const prenomCherche = prenom.trim().toLowerCase()
@@ -170,7 +191,7 @@ export async function trouverCamarade(nom, prenom, deviceId) {
     const { data, error } = await supabase
       .from('personnages')
       .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, xp, progression')
-      .eq('classe_id', CLASSE_ID)
+      .eq('classe_id', classeId)
       .neq('device_id', deviceId)
 
     if (error) throw error
@@ -212,7 +233,6 @@ export async function envoyerCadeau(type, deviceIdDe, deviceIdVers, montant = 0)
   if (!supabase) return { ok: false, raison: 'erreur' }
   try {
     const { error } = await supabase.from('cadeaux_envoyes').insert({
-      classe_id: CLASSE_ID,
       type,
       device_id_de: deviceIdDe,
       device_id_vers: deviceIdVers,
@@ -302,7 +322,6 @@ export async function envoyerDefi(deviceIdDe, deviceIdVers, competenceId, compet
   if (!supabase) return { ok: false, raison: 'erreur' }
   try {
     const { error } = await supabase.from('defis_envoyes').insert({
-      classe_id: CLASSE_ID,
       device_id_de: deviceIdDe,
       device_id_vers: deviceIdVers,
       competence_id: competenceId,
@@ -461,7 +480,6 @@ export async function envoyerEncouragement(deviceIdDe, deviceIdVers, clePhrase) 
   if (!supabase) return { ok: false, raison: 'erreur' }
   try {
     const { error } = await supabase.from('encouragements_envoyes').insert({
-      classe_id: CLASSE_ID,
       device_id_de: deviceIdDe,
       device_id_vers: deviceIdVers,
       cle_phrase: clePhrase,
@@ -543,7 +561,9 @@ export async function chargerTousLesPersonnages() {
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, nom, sexe, pieces, nombre_medailles, coeurs_recus, pieces_recues, xp, updated_at')
+      .select(
+        'device_id, classe_id, prenom, nom, sexe, pieces, nombre_medailles, coeurs_recus, pieces_recues, xp, updated_at',
+      )
       .order('prenom', { ascending: true })
 
     if (error) throw error
@@ -551,6 +571,7 @@ export async function chargerTousLesPersonnages() {
       ok: true,
       personnages: data.map((ligne) => ({
         deviceId: ligne.device_id,
+        classeId: ligne.classe_id ?? CLASSE_PAR_DEFAUT,
         prenom: ligne.prenom,
         nom: ligne.nom ?? 'Goblet',
         sexe: ligne.sexe ?? 'fille',
@@ -571,9 +592,11 @@ export async function chargerTousLesPersonnages() {
 
 /**
  * Modifie un personnage depuis l'écran Admin (prénom, nom, pièces, médailles,
- * cœurs reçus). Ne touche qu'aux champs fournis.
+ * cœurs reçus, classe). Ne touche qu'aux champs fournis. Seul cet écran (donc
+ * l'admin) peut changer `classeId` : partout ailleurs, un personnage reste
+ * dans la classe où il a été créé (voir `synchroniserPersonnage`).
  * @param {string} deviceId
- * @param {{ prenom?, nom?, pieces?, medailles?, coeursRecus? }} champs
+ * @param {{ prenom?, nom?, pieces?, medailles?, coeursRecus?, classeId? }} champs
  */
 export async function modifierPersonnageAdmin(deviceId, champs) {
   if (!supabase) return { ok: false }
@@ -584,6 +607,7 @@ export async function modifierPersonnageAdmin(deviceId, champs) {
     if (champs.pieces !== undefined) colonnes.pieces = champs.pieces
     if (champs.medailles !== undefined) colonnes.nombre_medailles = champs.medailles
     if (champs.coeursRecus !== undefined) colonnes.coeurs_recus = champs.coeursRecus
+    if (champs.classeId !== undefined) colonnes.classe_id = champs.classeId
 
     const { error } = await supabase.from('personnages').update(colonnes).eq('device_id', deviceId)
     if (error) throw error

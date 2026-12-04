@@ -92,6 +92,7 @@ export const useStore = create((set, get) => ({
         xp: resultat.xp ?? 0,
         profil: { ...d.profil, prenom: resultat.prenom, nom: resultat.nom },
         reglages: { ...d.reglages, sexe: resultat.sexe },
+        classeId: resultat.classeId,
         objets: { ...d.objets, equipes: resultat.equipes },
         ...remplacerProgression(d, resultat.progression),
       }))

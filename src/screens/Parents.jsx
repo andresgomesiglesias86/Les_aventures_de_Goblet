@@ -467,7 +467,7 @@ export default function Parents() {
               const nom = brouillonNom.trim()
               const prenom = brouillonPrenom.trim()
               setValidationEnCours(true)
-              const trouve = await trouverCamarade(nom, prenom, donnees.deviceId)
+              const trouve = await trouverCamarade(nom, prenom, donnees.deviceId, donnees.classeId)
               setValidationEnCours(false)
 
               if (actionPersonnage === 'charger') {

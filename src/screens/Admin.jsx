@@ -7,6 +7,7 @@ import {
   supprimerPersonnageAdmin,
   chargerSujetsDesactivesGlobalement,
   enregistrerSujetsDesactivesGlobalement,
+  CLASSES,
 } from '../services/classe.js'
 import { chargerLogs, viderLogs } from '../services/logs.js'
 import { competencesDesDevoirsParDefaut } from '../storage/index.js'
@@ -139,8 +140,8 @@ export default function Admin() {
                     {eleve.prenom} {eleve.nom}
                   </span>
                   <span className="block truncate text-[12px] font-extrabold text-doux">
-                    {eleve.pieces} pièces · {eleve.medailles} médailles · {eleve.coeursRecus} cœurs · niveau{' '}
-                    {eleve.niveau}
+                    {CLASSES.find((c) => c.id === eleve.classeId)?.nom ?? eleve.classeId} · {eleve.pieces} pièces ·{' '}
+                    {eleve.medailles} médailles · {eleve.coeursRecus} cœurs · niveau {eleve.niveau}
                   </span>
                 </span>
                 <button
@@ -369,6 +370,20 @@ export default function Admin() {
               />
             </div>
             <label className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
+              Classe
+              <select
+                value={eleveEnEdition.classeId}
+                onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, classeId: e.target.value })}
+                className="champ"
+              >
+                {CLASSES.map((classe) => (
+                  <option key={classe.id} value={classe.id}>
+                    {classe.nom}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
               Pièces
               <input
                 type="number"
@@ -409,6 +424,7 @@ export default function Admin() {
                     pieces: eleveEnEdition.pieces,
                     medailles: eleveEnEdition.medailles,
                     coeursRecus: eleveEnEdition.coeursRecus,
+                    classeId: eleveEnEdition.classeId,
                   })
                   setEleveEnEdition(null)
                   rechargerEleves()

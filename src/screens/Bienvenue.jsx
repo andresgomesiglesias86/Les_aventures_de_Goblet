@@ -64,7 +64,7 @@ export default function Bienvenue({ reconnexion = false }) {
     if (prenomPropre === '' || nomPropre === '') return
 
     setEnCours(true)
-    const trouve = await trouverCamarade(nomPropre, prenomPropre, donnees.deviceId)
+    const trouve = await trouverCamarade(nomPropre, prenomPropre, donnees.deviceId, donnees.classeId)
     setEnCours(false)
 
     if (trouve) {

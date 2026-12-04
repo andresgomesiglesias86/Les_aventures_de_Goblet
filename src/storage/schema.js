@@ -93,6 +93,12 @@ export function sauvegardeInitiale() {
     updatedAt: new Date().toISOString(),
     deviceId: nouveauDeviceId(),
 
+    // Classe Supabase de cet enfant ('invite' par défaut, 'h4'…) : purement en
+    // lecture côté appareil, remise à jour par `monPersonnage` à chaque
+    // connexion. Seul l'écran Admin la change réellement (voir
+    // `services/classe.js`).
+    classeId: 'invite',
+
     // Modèle Profil
     profil: {
       prenom: 'Invité',

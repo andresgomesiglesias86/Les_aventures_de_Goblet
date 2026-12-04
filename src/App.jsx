@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, profilRenseigne } from './state/store.js'
 import Bienvenue from './screens/Bienvenue.jsx'
+import NouveautesVersion, { nouveautesDejaVues, marquerNouveautesVues } from './components/NouveautesVersion.jsx'
 import Accueil from './screens/Accueil.jsx'
 import AventureListe from './screens/AventureListe.jsx'
 import AventureConfig from './screens/AventureConfig.jsx'
@@ -64,6 +65,14 @@ export default function App() {
   const cadeauxEnAttente = useStore((e) => e.fileCadeauxRecus.length > 0)
   const defisEnAttente = useStore((e) => e.fileDefisRecus.length > 0)
   const resultatsDefisEnAttente = useStore((e) => e.fileResultatsDefisRecus.length > 0)
+
+  // Pop-up « Quoi de neuf » : une seule fois par appareil, et seulement pour
+  // un personnage déjà existant (pas au tout premier lancement, où l'écran
+  // Bienvenue occupe déjà tout l'écran et où il n'y a rien à « redécouvrir »).
+  const [nouveautesOuvertes, setNouveautesOuvertes] = useState(false)
+  useEffect(() => {
+    if (profilPret && !nouveautesDejaVues()) setNouveautesOuvertes(true)
+  }, [profilPret])
 
   // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
   // revienne à l'écran précédent de l'app au lieu de quitter la page.
@@ -138,7 +147,14 @@ export default function App() {
     <>
       <motion.div key={ecran} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
         <Composant />
-        {cadeauxEnAttente ? (
+        {nouveautesOuvertes ? (
+          <NouveautesVersion
+            onFermer={() => {
+              marquerNouveautesVues()
+              setNouveautesOuvertes(false)
+            }}
+          />
+        ) : cadeauxEnAttente ? (
           <AnimationCoeurRecu />
         ) : defisEnAttente ? (
           <NotificationDefi />

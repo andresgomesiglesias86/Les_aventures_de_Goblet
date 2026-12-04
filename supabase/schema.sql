@@ -1,12 +1,13 @@
 -- Galerie de classe en ligne : chaque enfant upserte sa propre ligne
 -- (identifiée par son deviceId local), tout le monde peut lire la liste.
--- Une seule classe pour l'instant : classe_id fixe, pas de système de
--- code de classe. Facile à étendre plus tard (ajouter une vraie table
--- `classes` et un `classe_id` choisi) sans migrer les lignes existantes.
+-- Classes : une liste fixe côté code (voir `services/classe.js`), pas de
+-- table `classes` ni de code de classe saisi par l'enfant. Tout nouvel
+-- élève arrive dans 'invite' ; seul l'écran Admin (protégé par mot de
+-- passe) peut le déplacer vers une autre classe ('h4').
 
 create table if not exists personnages (
   device_id text primary key,
-  classe_id text not null default 'classe-unique',
+  classe_id text not null default 'invite',
   prenom text not null,
   -- Nom de famille : avec le prénom, identifie l'enfant de façon unique dans
   -- la classe (deux « Emma » de familles différentes sont deux profils
@@ -58,6 +59,12 @@ alter table personnages add column if not exists xp integer not null default 0;
 alter table personnages add column if not exists niveau integer not null default 1;
 drop function if exists incrementer_coeurs_recus(text);
 
+-- Migration : l'ancienne classe fixe unique devient la classe 'invite' (tous
+-- les nouveaux élèves y arrivent par défaut ; seul l'admin les déplace vers
+-- 'h4' depuis l'écran Admin).
+update personnages set classe_id = 'invite' where classe_id = 'classe-unique';
+alter table personnages alter column classe_id set default 'invite';
+
 create index if not exists personnages_classe_id_idx on personnages (classe_id);
 -- Un (nom, prénom) identifie l'enfant : utilisé pour détecter un profil
 -- existant à reprendre plutôt que de créer un doublon.
@@ -69,7 +76,7 @@ create index if not exists personnages_identite_idx on personnages (classe_id, n
 -- une fois l'animation de réception jouée côté destinataire.
 create table if not exists cadeaux_envoyes (
   id uuid primary key default gen_random_uuid(),
-  classe_id text not null default 'classe-unique',
+  classe_id text not null default 'invite',
   type text not null check (type in ('coeur', 'pieces')),
   device_id_de text not null references personnages (device_id) on delete cascade,
   device_id_vers text not null references personnages (device_id) on delete cascade,
@@ -175,7 +182,7 @@ grant execute on function appliquer_cadeau(text, text, integer) to anon;
 -- les deux enfants, à des moments différents, chacun une seule fois.
 create table if not exists defis_envoyes (
   id uuid primary key default gen_random_uuid(),
-  classe_id text not null default 'classe-unique',
+  classe_id text not null default 'invite',
   device_id_de text not null references personnages (device_id) on delete cascade,
   device_id_vers text not null references personnages (device_id) on delete cascade,
   competence_id text not null,
@@ -234,7 +241,7 @@ grant select, insert, update, delete on public.defis_envoyes to service_role;
 -- — seule la clé de la phrase est stockée, jamais de texte libre.
 create table if not exists encouragements_envoyes (
   id uuid primary key default gen_random_uuid(),
-  classe_id text not null default 'classe-unique',
+  classe_id text not null default 'invite',
   device_id_de text not null references personnages (device_id) on delete cascade,
   device_id_vers text not null references personnages (device_id) on delete cascade,
   cle_phrase text not null,

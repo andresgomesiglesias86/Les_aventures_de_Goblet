@@ -199,7 +199,7 @@ export default function GalerieCamarades() {
 
   useEffect(() => {
     let annule = false
-    chargerCamarades().then((resultat) => {
+    chargerCamarades(donnees.classeId).then((resultat) => {
       if (annule) return
       if (resultat.ok) {
         setCamarades(resultat.personnages)
@@ -215,7 +215,7 @@ export default function GalerieCamarades() {
     return () => {
       annule = true
     }
-  }, [donnees.deviceId, reglerCoeursRecus])
+  }, [donnees.deviceId, donnees.classeId, reglerCoeursRecus])
 
   function toucherCamarade(camarade) {
     if (camarade.deviceId === donnees.deviceId || envoiEnCours) return

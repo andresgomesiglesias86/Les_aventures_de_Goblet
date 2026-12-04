@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
 import { useStore, dateDuJour } from '../state/store.js'
 import { scoreMaximum } from '../config/economie.js'
+import { marquerNouveautesVues } from '../components/NouveautesVersion.jsx'
 
 // Évite tout appel réseau vers Supabase pendant les tests d'écrans.
 vi.mock('../services/classe.js', async (importOriginal) => {
@@ -41,6 +42,10 @@ function aventureEssai() {
 
 function remettreAZero(extra = {}) {
   localStorage.clear()
+  // Le pop-up « Quoi de neuf » (voir NouveautesVersion.jsx) ne doit pas
+  // s'afficher dans ces tests : il ouvrirait un second <dialog> par-dessus
+  // celui de l'écran testé, et getByRole('dialog') échouerait partout.
+  marquerNouveautesVues()
   useStore.setState({
     donnees: {
       ...useStore.getState().donnees,
