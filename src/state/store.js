@@ -912,10 +912,19 @@ export const useStore = create((set, get) => ({
     get().modifier((d) => ({ ...d, profil: { ...d.profil, prenom } }))
   },
 
-  /** Règle le nom et le prénom ensemble, chacun avec une majuscule initiale. */
-  reglerIdentite(nom, prenom) {
+  /**
+   * Règle le nom et le prénom ensemble, chacun avec une majuscule initiale.
+   * @param {string} nom
+   * @param {string} prenom
+   * @param {string} [classeId] classe choisie à la création (voir
+   *   `CLASSES` dans `services/classe.js`) ; ignoré si absent, pour ne pas
+   *   changer la classe d'un personnage déjà existant (ex. `renommerPersonnageActuel`
+   *   n'appelle jamais cette fonction avec une classe).
+   */
+  reglerIdentite(nom, prenom, classeId) {
     get().modifier((d) => ({
       ...d,
+      ...(classeId ? { classeId } : {}),
       profil: { ...d.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
     }))
   },

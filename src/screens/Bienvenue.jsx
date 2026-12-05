@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { useStore } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, Bulle } from '../components/Ui.jsx'
-import { trouverCamarade } from '../services/classe.js'
+import { trouverCamarade, CLASSES } from '../services/classe.js'
 
 // Petits mots d'accueil pour un personnage retrouvé, et pour un personnage
 // tout neuf : un seul est tiré au sort à chaque connexion, pour varier.
@@ -53,6 +53,11 @@ export default function Bienvenue({ reconnexion = false }) {
   // écran dès que `profilRenseigne` devient vrai, ce qui couperait le message
   // avant que l'enfant ait pu le lire.
   const [bienvenue, setBienvenue] = useState(null)
+  // Vrai seulement quand aucun camarade n'a été trouvé (vraie création) :
+  // demande alors la classe à rejoindre avant que « Jouer ! » devienne actif.
+  // Une reprise de personnage garde la classe où il existe déjà.
+  const [creationSansClasse, setCreationSansClasse] = useState(false)
+  const [classeChoisie, setClasseChoisie] = useState(null)
   // Action à effectuer une fois le message lu (posée après la recherche, jouée
   // au clic sur « Continuer »).
   const entreeEnAttente = useRef(null)
@@ -71,13 +76,17 @@ export default function Bienvenue({ reconnexion = false }) {
       entreeEnAttente.current = () => reprendrePersonnageCamarade(trouve)
       setBienvenue(messageAuHasard(MESSAGES_RETOUR, trouve.prenom))
     } else {
-      entreeEnAttente.current = () => reglerIdentite(nomPropre, prenomPropre)
+      // La classe n'est choisie qu'après ce message (voir le sélecteur plus
+      // bas) : on lit `classeChoisie` au moment de `continuer`, pas ici, où
+      // elle vaut encore `null`.
+      entreeEnAttente.current = (classeId) => reglerIdentite(nomPropre, prenomPropre, classeId)
+      setCreationSansClasse(true)
       setBienvenue(messageAuHasard(MESSAGES_CREATION, prenomPropre))
     }
   }
 
   const continuer = () => {
-    entreeEnAttente.current?.()
+    entreeEnAttente.current?.(classeChoisie)
     // Reconnexion réussie : l'écran dédié ne doit pas réapparaître après coup
     // (ex. si l'enfant revient plus tard sur cet écran pour une autre raison).
     if (reconnexion) useStore.setState({ profilSupprime: false })
@@ -96,9 +105,36 @@ export default function Bienvenue({ reconnexion = false }) {
         </Bulle>
 
         {bienvenue ? (
-          <button type="button" className="bouton-principal w-full" onClick={continuer}>
-            Jouer !
-          </button>
+          <>
+            {creationSansClasse && (
+              <div className="flex w-full flex-col gap-2.5">
+                <p className="text-center text-[14px] font-extrabold text-doux">Quelle est ta classe ?</p>
+                <div className="flex gap-2">
+                  {CLASSES.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setClasseChoisie(c.id)}
+                      aria-pressed={classeChoisie === c.id}
+                      className={`flex-1 rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
+                        classeChoisie === c.id ? 'bg-corail text-white' : 'bg-white text-doux'
+                      }`}
+                    >
+                      {c.nom}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              className="bouton-principal w-full"
+              onClick={continuer}
+              disabled={creationSansClasse && !classeChoisie}
+            >
+              Jouer !
+            </button>
+          </>
         ) : (
           <form onSubmit={valider} className="flex w-full flex-col gap-3">
             <input
