@@ -116,14 +116,10 @@ describe('Bienvenue', () => {
     expect(message.textContent).toMatch(/Léo/)
     expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
 
-    // Une vraie création (pas de camarade trouvé) demande la classe à
-    // rejoindre avant que « Jouer ! » ne devienne cliquable.
-    await u.click(screen.getByRole('button', { name: 'H4' }))
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
     expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
     expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
-    expect(useStore.getState().donnees.classeId).toBe('h4')
   })
 
   it('reprend directement la partie d’un camarade existant, après un message d’accueil', async () => {
@@ -166,8 +162,7 @@ describe('Bienvenue', () => {
     await u.type(screen.getByLabelText('Ton prénom'), 'Léo')
     await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
-    await u.click(await screen.findByRole('button', { name: 'H4' }))
-    await u.click(screen.getByRole('button', { name: 'Jouer !' }))
+    await u.click(await screen.findByRole('button', { name: 'Jouer !' }))
 
     expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
     // La reconnexion est faite : le drapeau ne doit plus réafficher cet écran
