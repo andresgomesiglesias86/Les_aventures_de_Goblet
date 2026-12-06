@@ -1295,11 +1295,22 @@ export function joursRestants(dateIso, aujourdhui = new Date()) {
   return Math.round((cible - base) / 86400000)
 }
 
-/** Devoirs triés par date, avec le compte à rebours. */
+/** Devoirs triés par date, avec le compte à rebours (passés compris, pour l'historique). */
 export function devoirsTries(donnees, aujourdhui = new Date()) {
   return [...donnees.devoirs]
     .map((d) => ({ ...d, jours: joursRestants(d.date, aujourdhui) }))
     .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/**
+ * Le prochain devoir à venir (aujourd'hui compris), ou `null` s'il n'y en a
+ * aucun. Contrairement à `devoirsTries(donnees)[0]`, ignore les devoirs déjà
+ * passés : sinon un ancien devoir jamais retiré de la liste (ex. un exemple
+ * resté trop longtemps) bloquerait indéfiniment le badge J-… de l'accueil,
+ * même avec un vrai devoir à venir.
+ */
+export function prochainDevoir(donnees, aujourdhui = new Date()) {
+  return devoirsTries(donnees, aujourdhui).find((d) => d.jours >= 0) ?? null
 }
 
 /**

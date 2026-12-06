@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, MATIERES, devoirsTries } from '../state/store.js'
+import { useStore, MATIERES, prochainDevoir } from '../state/store.js'
 import { Page, EnTete, Legende } from '../components/Ui.jsx'
 import { EtoilesNiveau } from '../components/Icones.jsx'
 import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
@@ -23,7 +23,7 @@ export default function AventureConfig() {
 
   // Pré-cochés : les sujets du test ou devoir le plus proche. Sans aucun
   // devoir enregistré, on pré-coche tout le catalogue.
-  const prochain = devoirsTries(donnees)[0]
+  const prochain = prochainDevoir(donnees)
   const preselection = prochain?.competences?.length
     ? prochain.competences
     : matiere.listeCompetences.map((c) => c.id)

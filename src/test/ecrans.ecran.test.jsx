@@ -200,10 +200,45 @@ describe('Accueil', () => {
   })
 
   it('montre le compte à rebours du prochain devoir', () => {
-    render(<App />)
-    // Les devoirs d'exemple sont en décembre 2026 : un badge J-… doit apparaître.
-    const tuile = screen.getByRole('button', { name: /Devoir/ })
-    expect(/J-\d+|aujourd/.test(tuile.textContent)).toBe(true)
+    // Date toujours dans le futur (demain), pour ne jamais dépendre d'une
+    // date d'exemple figée qui finirait par être dépassée (voir incident où
+    // le devoir d'exemple du 04.12.2026 est passé après cette date).
+    const demain = new Date()
+    demain.setDate(demain.getDate() + 1)
+    const dateDemain = demain.toISOString().slice(0, 10)
+
+    // Ajouté à côté des devoirs d'exemple existants (pas un remplacement), et
+    // retiré en fin de test : `remettreAZero` ne réinitialise pas `devoirs`,
+    // ce changement polluerait sinon tous les tests suivants (ex. ceux qui
+    // comptent sur « TS Maths »).
+    const devoirsAvant = useStore.getState().donnees.devoirs
+    useStore.setState({
+      donnees: {
+        ...useStore.getState().donnees,
+        devoirs: [
+          ...devoirsAvant,
+          {
+            id: 'devoir-essai-compte-a-rebours',
+            type: 'test',
+            matiere: 'maths',
+            titre: 'Test d’essai',
+            date: dateDemain,
+            objectif: 'Essai',
+            competences: ['addition'],
+            nombreQuestions: 4,
+            difficulteTest: 3,
+          },
+        ],
+      },
+    })
+
+    try {
+      render(<App />)
+      const tuile = screen.getByRole('button', { name: /Devoir/ })
+      expect(/J-\d+|aujourd/.test(tuile.textContent)).toBe(true)
+    } finally {
+      useStore.setState({ donnees: { ...useStore.getState().donnees, devoirs: devoirsAvant } })
+    }
   })
 
   it('l’exercice journalier démarre une session de 5 questions sur 5 sujets distincts', async () => {

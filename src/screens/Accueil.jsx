@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useStore, MATIERES, compterMedaillesTotal, devoirsTries, exerciceJournalierDisponible } from '../state/store.js'
+import { useStore, MATIERES, compterMedaillesTotal, prochainDevoir, exerciceJournalierDisponible } from '../state/store.js'
 import { progressionNiveau } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import FondEcran from '../components/FondEcran.jsx'
@@ -34,7 +34,7 @@ export default function Accueil() {
 
   const medailles = compterMedaillesTotal(donnees)
   const { niveau, xpDansNiveau, xpPourMonter } = progressionNiveau(donnees.xp ?? 0)
-  const prochain = devoirsTries(donnees)[0]
+  const prochain = prochainDevoir(donnees)
   const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
   const fondBanniere = objetParId(donnees.objets.equipes.banniere)
   const exerciceJournalierFait = !exerciceJournalierDisponible(donnees)
