@@ -48,24 +48,33 @@ export default function Exercice() {
         <p className="text-[15px] font-extrabold leading-snug text-doux">Touche un sujet pour le choisir.</p>
       </div>
 
-      {/* « Tout mélanger » */}
-      <button
-        type="button"
-        onClick={() => setChoisies([])}
-        aria-pressed={toutMelanger}
-        className={`flex items-center justify-between gap-3 rounded-3xl px-5 text-left ${
-          toutMelanger ? 'bg-encre text-white' : 'bg-white text-encre'
-        }`}
-        style={{ minHeight: 64, boxShadow: toutMelanger ? 'none' : '0 5px 0 #E3D6C6' }}
-      >
-        <span className="text-[19px] font-black">Tout mélanger</span>
-        <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
-          {competences.length} sujet{competences.length > 1 ? 's' : ''}
-        </span>
-      </button>
+      {competences.length === 0 ? (
+        <div
+          className="rounded-2xl bg-peche px-4 py-3 text-[14px] font-extrabold leading-snug text-encre"
+          style={{ boxShadow: '0 4px 0 #E3C2AC' }}
+        >
+          Le parent doit activer un sujet dans Paramètres → Menu Exercice pour pouvoir le travailler ici.
+        </div>
+      ) : (
+        <>
+          {/* « Tout mélanger » */}
+          <button
+            type="button"
+            onClick={() => setChoisies([])}
+            aria-pressed={toutMelanger}
+            className={`flex items-center justify-between gap-3 rounded-3xl px-5 text-left ${
+              toutMelanger ? 'bg-encre text-white' : 'bg-white text-encre'
+            }`}
+            style={{ minHeight: 64, boxShadow: toutMelanger ? 'none' : '0 5px 0 #E3D6C6' }}
+          >
+            <span className="text-[19px] font-black">Tout mélanger</span>
+            <span className={`text-sm font-extrabold ${toutMelanger ? 'text-white/80' : 'text-doux'}`}>
+              {competences.length} sujet{competences.length > 1 ? 's' : ''}
+            </span>
+          </button>
 
-      <div className="flex flex-col gap-2">
-        {competences.map((competence) => {
+          <div className="flex flex-col gap-2">
+            {competences.map((competence) => {
           const active = choisies.includes(competence.id)
           const fiche = donnees.maitrise[competence.id]
           const medaille = medailleCompetence(fiche)
@@ -103,8 +112,10 @@ export default function Exercice() {
               </span>
             </div>
           )
-        })}
-      </div>
+            })}
+          </div>
+        </>
+      )}
 
       {/* Le niveau, choisi par la joueuse elle-même */}
       <div className="flex flex-col gap-2 pt-1">
@@ -142,7 +153,8 @@ export default function Exercice() {
       <div className="mt-auto pt-3">
         <button
           type="button"
-          className="bouton-principal w-full"
+          className="bouton-principal w-full disabled:opacity-50"
+          disabled={competences.length === 0}
           onClick={() => demarrerExercice(choisies, niveau)}
         >
           C’est parti !

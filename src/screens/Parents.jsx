@@ -20,19 +20,18 @@ export default function Parents() {
   const restaurerArchive = useStore((e) => e.restaurerArchive)
   const supprimerArchivePersonnage = useStore((e) => e.supprimerArchivePersonnage)
   const reglerSujetExercice = useStore((e) => e.reglerSujetExercice)
+  const reglerReactivationSujet = useStore((e) => e.reglerReactivationSujet)
   const reinitialiser = useStore((e) => e.reinitialiser)
   const ouvrirFiche = useStore((e) => e.ouvrirFiche)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
   const sujetsMasques = donnees.reglages.sujetsExerciceMasques ?? []
   const sujetsDesactivesGlobalement = useStore((e) => e.sujetsDesactivesGlobalement)
-  // L'admin a archivé ces sujets pour toute la classe (écran Admin) : gardés
-  // visibles ici pour information (le parent voit qu'ils existent), mais
-  // triés en bas et non modifiables — seul l'admin peut les réactiver.
-  const competencesTriees = [...matiere.listeCompetences].sort((a, b) => {
-    const archiveA = sujetsDesactivesGlobalement.includes(a.id)
-    const archiveB = sujetsDesactivesGlobalement.includes(b.id)
-    return archiveA === archiveB ? 0 : archiveA ? 1 : -1
-  })
+  const sujetsReactivesParParent = donnees.reglages.sujetsReactivesParParent ?? []
+  // L'admin a archivé ces sujets pour toute la classe (écran Admin) : ils sont
+  // retirés du menu principal et déplacés dans le sous-menu Archive, où le
+  // parent peut les réactiver pour son enfant (`reglerReactivationSujet`).
+  const competencesActives = matiere.listeCompetences.filter((c) => !sujetsDesactivesGlobalement.includes(c.id))
+  const competencesArchivees = matiere.listeCompetences.filter((c) => sujetsDesactivesGlobalement.includes(c.id))
 
   const [confirmeReset, setConfirmeReset] = useState(false)
   // Action en cours sur le personnage : 'charger' | 'modifier' | 'creer' | null
@@ -291,33 +290,20 @@ export default function Parents() {
         onBasculer={() => basculerSection('menuExercice')}
       >
         <div className="flex flex-col gap-2">
-          {competencesTriees.map((competence) => {
-            const archive = sujetsDesactivesGlobalement.includes(competence.id)
+          {competencesActives.map((competence) => {
             const visible = !sujetsMasques.includes(competence.id)
             return (
               <div
                 key={competence.id}
-                className={`flex items-center gap-3 rounded-3xl px-4 ${archive ? 'bg-sable/40' : 'bg-creme'}`}
+                className="flex items-center gap-3 rounded-3xl bg-creme px-4"
                 style={{ minHeight: 56 }}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
-                    {archive && (
-                      <span className="shrink-0 rounded-full bg-doux/20 px-2 py-0.5 text-[11px] font-black text-doux">
-                        Archivé
-                      </span>
-                    )}
-                  </span>
-                  <span className="block truncate text-[12px] font-extrabold text-doux">
-                    {archive
-                      ? 'Archivé par l’administrateur pour toute la classe.'
-                      : competence.description}
-                  </span>
+                  <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
+                  <span className="block truncate text-[12px] font-extrabold text-doux">{competence.description}</span>
                 </span>
                 <Interrupteur
-                  actif={archive ? false : visible}
-                  disabled={archive}
+                  actif={visible}
                   onChange={(nouvelleValeur) => reglerSujetExercice(competence.id, nouvelleValeur)}
                   libelle={`Afficher ${competence.nom} dans le menu Exercice`}
                 />
@@ -325,6 +311,47 @@ export default function Parents() {
             )
           })}
         </div>
+
+        {competencesArchivees.length > 0 && (
+          <SectionRepliable
+            titre="Archive"
+            description="Sujets archivés par l’administrateur pour toute la classe. Tu peux les réactiver pour ton enfant."
+            ouverte={Boolean(sectionsOuvertes.archiveSujets)}
+            onBasculer={() => basculerSection('archiveSujets')}
+          >
+            <div className="flex flex-col gap-2">
+              {competencesArchivees.map((competence) => {
+                const reactive = sujetsReactivesParParent.includes(competence.id)
+                return (
+                  <div
+                    key={competence.id}
+                    className="flex items-center gap-3 rounded-3xl bg-creme px-4"
+                    style={{ minHeight: 56 }}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
+                        <span className="shrink-0 rounded-full bg-doux/20 px-2 py-0.5 text-[11px] font-black text-doux">
+                          Archivé
+                        </span>
+                      </span>
+                      <span className="block truncate text-[12px] font-extrabold text-doux">
+                        {reactive
+                          ? 'Archivé par l’administrateur, réactivé par toi pour ton enfant.'
+                          : 'Archivé par l’administrateur pour toute la classe.'}
+                      </span>
+                    </span>
+                    <Interrupteur
+                      actif={reactive}
+                      onChange={(nouvelleValeur) => reglerReactivationSujet(competence.id, nouvelleValeur)}
+                      libelle={`Réactiver ${competence.nom} dans le menu Exercice`}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          </SectionRepliable>
+        )}
       </SectionRepliable>
 
       {/* ───── Fiches d'exercices à imprimer ───── */}

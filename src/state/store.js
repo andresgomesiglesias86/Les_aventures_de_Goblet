@@ -1049,6 +1049,19 @@ export const useStore = create((set, get) => ({
     })
   },
 
+  /** Réactive (ou non) pour son enfant un sujet archivé par l'admin pour toute la classe. */
+  reglerReactivationSujet(idCompetence, reactive) {
+    get().modifier((d) => {
+      const reactives = d.reglages.sujetsReactivesParParent ?? []
+      const suivants = reactive
+        ? reactives.includes(idCompetence)
+          ? reactives
+          : [...reactives, idCompetence]
+        : reactives.filter((id) => id !== idCompetence)
+      return { ...d, reglages: { ...d.reglages, sujetsReactivesParParent: suivants } }
+    })
+  },
+
   /** Choisit ce qui est écrit au tableau noir de la classe (null = calcul du jour). */
   reglerTexteTableau(idProposition) {
     get().modifier((d) => ({ ...d, reglages: { ...d.reglages, texteTableauId: idProposition } }))
@@ -1306,9 +1319,13 @@ export function competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobale
   const auProgramme = vues.length === 0 ? matiere.listeCompetences : matiere.listeCompetences.filter((c) => vues.includes(c.id))
 
   // Le parent peut ensuite retirer certains sujets du menu Exercice (écran
-  // Parents) ; l'admin peut aussi en retirer pour toute la classe (écran Admin).
+  // Parents) ; l'admin peut aussi en retirer pour toute la classe (écran Admin),
+  // mais le parent peut réactiver ces sujets archivés pour son enfant.
   const masques = donnees.reglages.sujetsExerciceMasques ?? []
-  return auProgramme.filter((c) => !masques.includes(c.id) && !sujetsDesactivesGlobalement.includes(c.id))
+  const reactives = donnees.reglages.sujetsReactivesParParent ?? []
+  return auProgramme.filter(
+    (c) => !masques.includes(c.id) && (!sujetsDesactivesGlobalement.includes(c.id) || reactives.includes(c.id)),
+  )
 }
 
 /** Date du jour au format AAAA-MM-JJ (fuseau local), clé de l'exercice journalier. */

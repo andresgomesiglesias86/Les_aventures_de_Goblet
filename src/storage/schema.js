@@ -114,6 +114,7 @@ export function sauvegardeInitiale() {
     reglages: {
       huitante: true, // true → « huitante », false → « quatre-vingts »
       sujetsExerciceMasques: [], // ids de compétences retirées du menu Exercice par le parent
+      sujetsReactivesParParent: [], // ids archivés par l'admin, réactivés par le parent pour son enfant
       texteTableauId: null, // id choisi dans PROPOSITIONS_TABLEAU ; null = première icône par défaut
       sexe: 'fille', // 'fille' | 'garcon' — apparence de Goblet
     },
