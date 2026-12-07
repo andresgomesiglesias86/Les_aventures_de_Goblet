@@ -596,21 +596,35 @@ describe('Devoir', () => {
 
     // « TS Maths » (04.12.2026) est désormais passé : il est archivé, il faut
     // déplier la section pour l'ouvrir et voir son détail en lecture seule.
+    // Un test archivé ne propose plus de s'entraîner dessus : la liste des
+    // sujets à réviser disparaît avec les boutons Entraînement/Test blanc.
     await u.click(screen.getByText('Tests et devoirs passés'))
     await u.click(screen.getAllByText('TS Maths')[0])
     expect(screen.getAllByText('TS Maths').length).toBeGreaterThan(0)
     expect(screen.getByText('04.12.2026')).toBeTruthy()
-    expect(screen.getByText(/Ce qu’on va réviser · 12 questions/)).toBeTruthy()
-    expect(screen.getByText('Suite jusqu’à 100')).toBeTruthy()
+    expect(screen.queryByText(/Ce qu’on va réviser/)).toBeNull()
     expect(screen.getByText(/Ce test est déjà passé/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Entraînement/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Test blanc/ })).toBeNull()
   })
 
   it('montre la progression en médailles, pas en étoiles', async () => {
+    // « TS Maths » est désormais passé et n'affiche plus de sujets à réviser :
+    // il faut un devoir de maths à venir pour voir les médailles par sujet.
+    useStore.getState().ajouterDevoir({
+      id: 'devoir-essai-medailles',
+      type: 'devoir',
+      matiere: 'maths',
+      titre: 'Devoir essai médailles',
+      date: '2099-01-01',
+      competences: ['addition', 'soustraction'],
+      nombreQuestions: 6,
+    })
+
     const u = userEvent.setup()
     render(<App />)
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByText('Devoir essai médailles'))
 
     // Chaque sujet porte une médaille, sans compteur de points : à côté du nom
     // du sujet, le chiffre n'apportait rien de lisible.
