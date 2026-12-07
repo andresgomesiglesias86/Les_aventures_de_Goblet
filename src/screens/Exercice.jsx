@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, MATIERES, competencesAuProgramme } from '../state/store.js'
+import { useStore, TOUTES_MATIERES, competencesAuProgramme } from '../state/store.js'
 import { LONGUEURS } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
@@ -11,7 +11,7 @@ export default function Exercice() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const demarrerExercice = useStore((e) => e.demarrerExercice)
-  const matiere = MATIERES[useStore((e) => e.matiereActive)]
+  const matiere = TOUTES_MATIERES[useStore((e) => e.matiereActive)]
   const sujetsDesactivesGlobalement = useStore((e) => e.sujetsDesactivesGlobalement)
 
   // On ne travaille que les sujets inscrits dans un devoir ou un test.

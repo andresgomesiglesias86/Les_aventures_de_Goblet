@@ -21,7 +21,7 @@ const TYPES_LOG = [
 
 export default function Admin() {
   const aller = useStore((e) => e.aller)
-  const matiere = MATIERES.maths
+  const toutesLesCompetences = Object.values(MATIERES).flatMap((m) => m.listeCompetences)
 
   const [sectionsOuvertes, setSectionsOuvertes] = useState({ eleves: true })
   const basculerSection = (cle) =>
@@ -94,11 +94,11 @@ export default function Admin() {
     await enregistrerSujetsDesactivesGlobalement(suivants)
   }
 
-  const sujetsActifs = matiere.listeCompetences.filter((c) => !sujetsArchives.includes(c.id))
+  const sujetsActifs = toutesLesCompetences.filter((c) => !sujetsArchives.includes(c.id))
   // Le sous-menu reste accessible pour tout sujet archivé (sinon aucun moyen
   // de le réactiver depuis l'écran) ; seule la mention « encore utilisé par
   // un devoir » dépend d'un devoir par défaut qui le couvre encore.
-  const sujetsArchivesAffiches = matiere.listeCompetences.filter((c) => sujetsArchives.includes(c.id))
+  const sujetsArchivesAffiches = toutesLesCompetences.filter((c) => sujetsArchives.includes(c.id))
 
   // ───────────────────────── Vider le cache ─────────────────────────
   const [cacheVide, setCacheVide] = useState(false)

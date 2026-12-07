@@ -179,7 +179,8 @@ describe('migration v2 → v3 : retrait du devoir d’exemple', () => {
 
   it('garde le test d’exemple et les devoirs ajoutés par le parent', () => {
     const { devoirs } = migrer(sauvegardeV2())
-    expect(devoirs.map((d) => d.titre)).toEqual(['TS Maths', 'Mon devoir à moi'])
+    // La migration v11 → v12 ajoute aussi le test « Les instruments de musique ».
+    expect(devoirs.map((d) => d.titre)).toEqual(['TS Maths', 'Mon devoir à moi', 'Les instruments de musique'])
   })
 
   it('ne touche à rien d’autre : pièces, prénom, progression', () => {
@@ -409,5 +410,26 @@ describe('migration v9 → v10 : exercice journalier', () => {
   it('garde la date déjà enregistrée', () => {
     const apres = migrer({ version: 9, exerciceJournalierFaitLe: '2026-12-03' })
     expect(apres.exerciceJournalierFaitLe).toBe('2026-12-03')
+  })
+})
+
+describe('migration v11 → v12 : ajout du test « Les instruments de musique »', () => {
+  it('ajoute le test de musique à une sauvegarde qui ne l’a pas encore', () => {
+    const apres = migrer({
+      version: 11,
+      devoirs: [{ id: 'ts-maths-2026-12-04', type: 'test', titre: 'TS Maths', competences: ['bonds-2'] }],
+    })
+    expect(apres.version).toBe(VERSION)
+    expect(apres.devoirs.map((d) => d.id)).toContain('test-musique-2026-12-10')
+  })
+
+  it('ne le double pas si une sauvegarde l’a déjà (ex. après re-migration)', () => {
+    const apres = migrer({
+      version: 11,
+      devoirs: [
+        { id: 'test-musique-2026-12-10', type: 'test', titre: 'Les instruments de musique', competences: [] },
+      ],
+    })
+    expect(apres.devoirs.filter((d) => d.id === 'test-musique-2026-12-10')).toHaveLength(1)
   })
 })

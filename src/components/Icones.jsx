@@ -412,6 +412,18 @@ export function TuileClasse({ taille = 72 }) {
   )
 }
 
+export function TuileMusique({ taille = 72 }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M26 14 V42" stroke="#3A2E39" strokeWidth="3" strokeLinecap="round" />
+      <path d="M40 10 V38" stroke="#3A2E39" strokeWidth="3" strokeLinecap="round" />
+      <path d="M26 14 L40 10 V18 L26 22 Z" fill="#3A2E39" />
+      <ellipse cx="21" cy="44" rx="7" ry="6" fill="#F2655F" stroke="#3A2E39" strokeWidth="3" />
+      <ellipse cx="35" cy="40" rx="7" ry="6" fill="#F2B632" stroke="#3A2E39" strokeWidth="3" />
+    </svg>
+  )
+}
+
 export function TuileExerciceJournalier({ taille = 72 }) {
   return (
     <svg width={taille} height={taille} viewBox="0 0 64 64" aria-hidden="true">

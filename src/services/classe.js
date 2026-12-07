@@ -171,18 +171,22 @@ export async function chargerCamarades(classeId = CLASSE_PAR_DEFAUT) {
 }
 
 /**
- * Cherche le personnage d'un autre camarade de la classe portant ce nom et ce
- * prénom (comparaison insensible à la casse et aux espaces : la paire est
+ * Cherche le personnage d'un camarade portant ce nom et ce prénom
+ * (comparaison insensible à la casse et aux espaces : la paire est
  * normalisée en minuscules). Deux enfants de même prénom mais de nom
- * différent ne sont pas un doublon. Best-effort : si Supabase est
- * indisponible, on considère qu'il n'y a pas de profil existant.
+ * différent ne sont pas un doublon. Cherche dans toutes les classes, pas
+ * seulement celle connue localement : à ce stade (écran de connexion), cet
+ * appareil ne sait pas encore dans quelle classe est l'enfant — `classeId`
+ * local vaut encore la valeur par défaut tant qu'aucune synchronisation n'a
+ * eu lieu, donc filtrer dessus manquerait toujours un camarade déjà inscrit
+ * dans une autre classe. Best-effort : si Supabase est indisponible, on
+ * considère qu'il n'y a pas de profil existant.
  * @param {string} nom
  * @param {string} prenom
  * @param {string} deviceId le sien, à exclure de la comparaison
- * @param {string} classeId
- * @returns {Promise<{deviceId, nom, prenom, sexe, equipes, pieces, medailles, xp, progression} | null>}
+ * @returns {Promise<{deviceId, nom, prenom, sexe, equipes, pieces, medailles, xp, progression, classeId} | null>}
  */
-export async function trouverCamarade(nom, prenom, deviceId, classeId = CLASSE_PAR_DEFAUT) {
+export async function trouverCamarade(nom, prenom, deviceId) {
   if (!supabase) return null
   const nomCherche = nom.trim().toLowerCase()
   const prenomCherche = prenom.trim().toLowerCase()
@@ -190,8 +194,7 @@ export async function trouverCamarade(nom, prenom, deviceId, classeId = CLASSE_P
   try {
     const { data, error } = await supabase
       .from('personnages')
-      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, xp, progression')
-      .eq('classe_id', classeId)
+      .select('device_id, prenom, nom, sexe, equipes, pieces, nombre_medailles, xp, progression, classe_id')
       .neq('device_id', deviceId)
 
     if (error) throw error
@@ -211,6 +214,7 @@ export async function trouverCamarade(nom, prenom, deviceId, classeId = CLASSE_P
       medailles: ligne.nombre_medailles ?? 0,
       xp: ligne.xp ?? 0,
       progression: ligne.progression ?? {},
+      classeId: ligne.classe_id ?? CLASSE_PAR_DEFAUT,
     }
   } catch (erreur) {
     console.warn('Vérification du profil impossible.', erreur)

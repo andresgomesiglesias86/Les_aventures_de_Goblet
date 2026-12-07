@@ -90,11 +90,17 @@ function questionAuPave() {
   return question
 }
 
+const devoirsInitiaux = useStore.getState().donnees.devoirs
+
 beforeEach(() => remettreAZero())
 afterEach(() => {
   cleanup()
   // Les tests qui simulent le temps ne doivent pas contaminer les suivants.
   vi.useRealTimers()
+  // `remettreAZero` ne réinitialise pas `devoirs` (voir plus bas) : les tests
+  // qui en ajoutent un via `ajouterDevoir` doivent le retirer pour ne pas
+  // contaminer les tests suivants (ex. choix du devoir sélectionné par défaut).
+  useStore.setState({ donnees: { ...useStore.getState().donnees, devoirs: devoirsInitiaux } })
 })
 
 describe('Bienvenue', () => {
@@ -191,12 +197,15 @@ describe('Accueil', () => {
     expect(screen.getByText('Ma classe')).toBeTruthy()
   })
 
-  it('n’active que la matière Maths', () => {
+  it('active Maths et Français ; « Autre » ouvre le menu des sujets d’école', async () => {
+    const u = userEvent.setup()
     render(<App />)
     expect(screen.getByRole('button', { name: 'Maths' }).getAttribute('aria-pressed')).toBe('true')
-    for (const nom of [/Français/, /Autre/]) {
-      expect(screen.getByRole('button', { name: nom }).hasAttribute('disabled')).toBe(true)
-    }
+    expect(screen.getByRole('button', { name: 'Français' }).hasAttribute('disabled')).toBe(false)
+    const matiereAutre = screen.getByRole('button', { name: 'Autre' })
+    expect(matiereAutre.hasAttribute('disabled')).toBe(false)
+    await u.click(matiereAutre)
+    expect(screen.getByText('Classe')).toBeTruthy()
   })
 
   it('montre le compte à rebours du prochain devoir', () => {
@@ -581,17 +590,21 @@ describe('Devoir', () => {
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
 
     expect(screen.getByText('Mes devoirs et tests')).toBeTruthy()
+    // La tuile « Devoir et test » de l'accueil reste sur la matière en cours
+    // (maths par défaut) : seul « TS Maths » y figure, pas le test de musique.
+    expect(screen.queryByText('Les instruments de musique')).toBeNull()
+
+    // « TS Maths » (04.12.2026) est désormais passé : il est archivé, il faut
+    // déplier la section pour l'ouvrir et voir son détail en lecture seule.
+    await u.click(screen.getByText('Tests et devoirs passés'))
+    await u.click(screen.getAllByText('TS Maths')[0])
     expect(screen.getAllByText('TS Maths').length).toBeGreaterThan(0)
     expect(screen.getByText('04.12.2026')).toBeTruthy()
-    // Le type est affiché
-    expect(screen.getAllByText('Test').length).toBeGreaterThan(0)
-    // Les sujets du devoir, puis les deux boutons
     expect(screen.getByText(/Ce qu’on va réviser · 12 questions/)).toBeTruthy()
     expect(screen.getByText('Suite jusqu’à 100')).toBeTruthy()
-    // La jauge « Prête pour le jour J » a été retirée de cet écran.
-    expect(screen.queryByText('Prête pour le jour J')).toBeNull()
-    expect(screen.getByRole('button', { name: /Entraînement/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Test blanc/ })).toBeTruthy()
+    expect(screen.getByText(/Ce test est déjà passé/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Entraînement/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Test blanc/ })).toBeNull()
   })
 
   it('montre la progression en médailles, pas en étoiles', async () => {
@@ -608,6 +621,20 @@ describe('Devoir', () => {
   })
 
   it('laisse choisir le niveau de l’entraînement', async () => {
+    // « TS Maths » est désormais passé : il faut un devoir de maths à venir
+    // pour que son détail (avec Entraînement/Test blanc) soit sélectionné.
+    useStore.getState().ajouterDevoir({
+      id: 'devoir-essai-niveau',
+      type: 'devoir',
+      matiere: 'maths',
+      titre: 'Fiche d’essai niveau',
+      date: '2026-12-10',
+      objectif: 'Compter de 2 en 2',
+      competences: ['bonds-2'],
+      nombreQuestions: 8,
+      difficulteTest: 3,
+    })
+
     const u = userEvent.setup()
     render(<App />)
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
@@ -624,6 +651,20 @@ describe('Devoir', () => {
   })
 
   it('le test blanc reste au niveau du vrai test', async () => {
+    // « TS Maths » est désormais passé : il faut un devoir de maths à venir
+    // pour que son détail (avec Entraînement/Test blanc) soit sélectionné.
+    useStore.getState().ajouterDevoir({
+      id: 'devoir-essai-test-blanc',
+      type: 'test',
+      matiere: 'maths',
+      titre: 'Fiche d’essai test blanc',
+      date: '2026-12-10',
+      objectif: 'Compter de 2 en 2',
+      competences: ['bonds-2'],
+      nombreQuestions: 8,
+      difficulteTest: 3,
+    })
+
     const u = userEvent.setup()
     render(<App />)
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
@@ -659,11 +700,25 @@ describe('Devoir', () => {
   })
 
   it('lance le test blanc', async () => {
+    // « TS Maths » est désormais passé : il faut un test de maths à venir
+    // pour que son détail (avec le bouton Test blanc) soit sélectionné.
+    useStore.getState().ajouterDevoir({
+      id: 'test-essai-lance',
+      type: 'test',
+      matiere: 'maths',
+      titre: 'Test d’essai lancé',
+      date: '2026-12-10',
+      objectif: 'Compter de 2 en 2',
+      competences: ['bonds-2'],
+      nombreQuestions: 8,
+      difficulteTest: 3,
+    })
+
     const u = userEvent.setup()
     render(<App />)
     await u.click(screen.getByRole('button', { name: /Devoir/ }))
     await u.click(screen.getByRole('button', { name: /Test blanc/ }))
-    expect(screen.getByText(/Question 1 sur 12/)).toBeTruthy()
+    expect(screen.getByText(/Question 1 sur 8/)).toBeTruthy()
   })
 })
 

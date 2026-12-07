@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import * as storage from '../storage/index.js'
 import { maitriseInitiale } from '../storage/schema.js'
 import maths from '../subjects/maths/index.js'
+import francais from '../subjects/francais/index.js'
+import musique from '../subjects/musique/index.js'
 import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES, BONUS_CHATEAU } from '../config/economie.js'
 import { objetParId, disponibilite } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
@@ -39,7 +41,15 @@ export const PRIX_COEUR = 5
 export const PRIX_DON_PIECES = 5
 
 // Registre des matières. Ajouter une matière = ajouter une entrée ici.
-export const MATIERES = { maths }
+export const MATIERES = { maths, francais }
+
+// Registre des sujets scolaires du menu « Autre » (hors Aventure, hors sélecteur
+// de matière de l'Accueil) : chaque sujet n'a qu'Exercice et ses devoirs/tests,
+// pas de mondes. Musique est le premier ; d'autres sujets d'école suivront.
+export const SUJETS_AUTRES = { musique }
+
+/** Les deux registres fusionnés : lecture de question, difficulté, devoirs. */
+export const TOUTES_MATIERES = { ...MATIERES, ...SUJETS_AUTRES }
 
 const donneesInitiales = storage.load()
 
@@ -187,6 +197,17 @@ export const useStore = create((set, get) => ({
     if (MATIERES[id]) set({ matiereActive: id })
   },
 
+  /**
+   * Lance une révision (écran Exercice) sur un sujet du menu « Autre » (ex.
+   * Musique) : bascule la matière active sur ce sujet puis navigue vers
+   * l'écran Exercice existant, qui n'a besoin de rien savoir de plus (il lit
+   * `matiereActive` comme pour maths/français, voir `TOUTES_MATIERES`).
+   */
+  choisirMatiereRevision(id) {
+    if (!SUJETS_AUTRES[id]) return
+    set({ matiereActive: id, ecran: 'exercice' })
+  },
+
   choisirDevoir(id) {
     set({ devoirActif: id })
   },
@@ -232,7 +253,7 @@ export const useStore = create((set, get) => ({
   piocherQuestion() {
     const { session, donnees, matiereActive, questionsPosees } = get()
     if (!session) return
-    const matiere = MATIERES[matiereActive]
+    const matiere = TOUTES_MATIERES[matiereActive]
     const { competences, difficulteBase } = session.contexte
 
     // La question bonus du château (11e, au-delà des 10 questions notées) est
@@ -290,7 +311,7 @@ export const useStore = create((set, get) => ({
     }
 
     // La question est terminée : on met à jour la maîtrise et les statistiques.
-    const matiere = MATIERES[matiereActive]
+    const matiere = TOUTES_MATIERES[matiereActive]
     const fiche = lireMaitrise(donnees.maitrise, question.competence)
     const { fiche: nouvelleFiche, monte } = appliquerReponse(fiche, resultat.statut, resultat.points)
 
@@ -652,7 +673,7 @@ export const useStore = create((set, get) => ({
    */
   demarrerExercice(competencesChoisies, niveau) {
     const { matiereActive } = get()
-    const matiere = MATIERES[matiereActive]
+    const matiere = TOUTES_MATIERES[matiereActive]
     const competences =
       competencesChoisies && competencesChoisies.length
         ? competencesChoisies
@@ -815,7 +836,7 @@ export const useStore = create((set, get) => ({
 
     const niveauRetenu = mode === 'entrainement' ? niveau : undefined
 
-    if (MATIERES[devoir.matiere]) set({ matiereActive: devoir.matiere })
+    if (TOUTES_MATIERES[devoir.matiere]) set({ matiereActive: devoir.matiere })
     get().demarrerSession({
       mode, // 'entrainement' ou 'test-blanc'
       competences: melangerListe(devoir.competences),
@@ -964,6 +985,7 @@ export const useStore = create((set, get) => ({
       return {
         ...d,
         deviceId: camarade.deviceId,
+        classeId: camarade.classeId ?? d.classeId,
         profil: { ...d.profil, nom: camarade.nom, prenom: camarade.prenom },
         reglages: { ...d.reglages, sexe: camarade.sexe },
         pieces: camarade.pieces,
@@ -1314,14 +1336,30 @@ export function prochainDevoir(donnees, aujourdhui = new Date()) {
 }
 
 /**
- * Les compétences réellement au programme : celles qui apparaissent dans au
- * moins un devoir ou test. C'est ce que l'écran Exercice propose, pour que l'enfant
- * ne s'entraîne pas sur des sujets qu'elle n'a pas encore vus en classe.
- * Sans aucun devoir enregistré, on retombe sur tout le catalogue.
+ * Devoirs/tests triés, séparés en « à venir » (aujourd'hui compris) et
+ * « archivés » (date dépassée) : l'écran Devoir affiche les archivés à part,
+ * en lecture seule, pour ne pas les mélanger avec ce qui reste à préparer.
  */
-export function competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement = []) {
+export function devoirsArchivesTries(donnees, aujourdhui = new Date()) {
+  const tries = devoirsTries(donnees, aujourdhui)
+  return {
+    aVenir: tries.filter((d) => d.jours >= 0),
+    archives: tries.filter((d) => d.jours < 0).sort((a, b) => b.date.localeCompare(a.date)),
+  }
+}
+
+/**
+ * Les compétences réellement au programme : celles qui apparaissent dans au
+ * moins un devoir ou test à venir (ou du jour). C'est ce que l'écran Exercice
+ * propose, pour que l'enfant ne s'entraîne pas sur des sujets qu'elle n'a pas
+ * encore vus en classe. Un devoir déjà passé (archivé) ne compte plus : ses
+ * sujets ne doivent pas rester dans le menu Exercice une fois le test fait.
+ * Sans aucun devoir à venir, on retombe sur tout le catalogue.
+ */
+export function competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement = [], aujourdhui = new Date()) {
   const vues = []
   for (const devoir of donnees.devoirs ?? []) {
+    if (joursRestants(devoir.date, aujourdhui) < 0) continue
     for (const id of devoir.competences ?? []) {
       if (matiere.competences[id] && !vues.includes(id)) vues.push(id)
     }

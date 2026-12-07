@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
-import { useStore, MATIERES, compterMedaillesTotal, prochainDevoir, exerciceJournalierDisponible } from '../state/store.js'
+import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useStore, compterMedaillesTotal, prochainDevoir, exerciceJournalierDisponible } from '../state/store.js'
 import { progressionNiveau } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import FondEcran from '../components/FondEcran.jsx'
@@ -15,6 +16,7 @@ import {
   Plus,
   Coeur,
 } from '../components/Icones.jsx'
+import MenuAutre from './MenuAutre.jsx'
 
 export default function Accueil() {
   const donnees = useStore((e) => e.donnees)
@@ -23,6 +25,7 @@ export default function Accueil() {
   const choisirMatiere = useStore((e) => e.choisirMatiere)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
   const demarrerExerciceJournalier = useStore((e) => e.demarrerExerciceJournalier)
+  const [menuAutreOuvert, setMenuAutreOuvert] = useState(false)
 
   // L'accueil remonte à chaque retour dessus (voir `key={ecran}` dans App.jsx) :
   // on en profite pour relire les pièces/cœurs reçus pendant qu'on jouait sur un
@@ -127,117 +130,148 @@ export default function Accueil() {
       <div className="flex flex-col gap-2">
         <Legende>Matière</Legende>
         {/* Trois matières sur une seule ligne : à 390 px, chaque colonne fait ~122 px,
-            assez pour « Français » sans rogner la cible tactile de 56 px. */}
+            assez pour « Français » sans rogner la cible tactile de 56 px. Chaque
+            matière a sa propre couleur (au lieu d'un unique bg-encre) pour que le
+            changement se voie d'un coup d'œil ; le fond actif glisse d'un bouton à
+            l'autre (layoutId) plutôt que d'apparaître/disparaître sec. */}
         <div className="grid grid-cols-3 gap-2">
           {[
-            { id: 'maths', nom: 'Maths' },
-            { id: 'francais', nom: 'Français' },
-            { id: 'autre', nom: 'Autre' },
+            { id: 'maths', nom: 'Maths', couleur: 'bg-ciel', texte: 'text-encre' },
+            { id: 'francais', nom: 'Français', couleur: 'bg-corail', texte: 'text-white' },
+            { id: 'autre', nom: 'Autre', couleur: 'bg-lilas', texte: 'text-encre' },
           ].map((m) => {
-            const disponible = Boolean(MATIERES[m.id])
-            const active = matiereActive === m.id
+            // « Autre » n'est pas une matière comme Maths/Français (pas
+            // d'Aventure) : au lieu de choisir une matière active, il ouvre le
+            // menu des sujets d'école (Musique, etc., voir `MenuAutre.jsx`).
+            // Un seul bouton est mis en avant à la fois : tant que ce menu est
+            // ouvert, la matière active (Maths/Français) reste en mémoire côté
+            // store mais n'est plus celle affichée en surbrillance.
+            const estAutre = m.id === 'autre'
+            const active = estAutre ? menuAutreOuvert : !menuAutreOuvert && matiereActive === m.id
             return (
               <button
                 key={m.id}
                 type="button"
-                disabled={!disponible}
                 aria-pressed={active}
-                onClick={() => choisirMatiere(m.id)}
-                className={`rounded-full px-1 text-[17px] font-black leading-none ${
-                  active
-                    ? 'bg-encre text-white'
-                    : disponible
-                      ? 'bg-white text-encre'
-                      : 'border-2 border-dashed border-craie bg-transparent text-doux'
+                onClick={() => {
+                  if (estAutre) {
+                    setMenuAutreOuvert(true)
+                  } else {
+                    setMenuAutreOuvert(false)
+                    choisirMatiere(m.id)
+                  }
+                }}
+                className={`relative overflow-hidden rounded-full px-1 text-[17px] font-black leading-none transition-colors duration-700 ${
+                  active ? m.texte : 'bg-white text-encre'
                 }`}
                 style={{ minHeight: 56 }}
               >
-                {disponible ? (
-                  m.nom
-                ) : (
-                  <span className="flex flex-col items-center gap-0.5 text-[15px] font-extrabold">
-                    {m.nom}
-                    <span className="text-xs font-bold">bientôt</span>
-                  </span>
+                {active && (
+                  <motion.span
+                    layoutId="matiere-active-fond"
+                    className={`absolute inset-0 ${m.couleur}`}
+                    transition={{ type: 'tween', duration: 0.5, ease: 'easeInOut' }}
+                  />
                 )}
+                <span className="relative">{m.nom}</span>
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* Exercice journalier : 5 questions sur le sujet du jour, un cœur à la clé */}
-      <button
-        type="button"
-        disabled={exerciceJournalierFait}
-        onClick={exerciceJournalierFait ? undefined : demarrerExerciceJournalier}
-        aria-label={
-          exerciceJournalierFait
-            ? 'Exercice journalier — déjà fait aujourd’hui'
-            : 'Commencer l’exercice journalier'
-        }
-        className={`flex h-20 items-center gap-3 rounded-4xl px-4 ${
-          exerciceJournalierFait ? 'cursor-not-allowed' : 'transition-transform active:translate-y-1'
-        }`}
-        style={
-          exerciceJournalierFait
-            ? { background: '#EFE7DC', boxShadow: '0 6px 0 #E0D5C6' }
-            : { background: '#DCCFF7', boxShadow: '0 6px 0 #BBA8EA' }
-        }
-      >
-        <span className={exerciceJournalierFait ? 'opacity-40 grayscale' : undefined}>
-          <TuileExerciceJournalier taille={48} />
-        </span>
-        <span
-          className={`flex items-center gap-0.5 ${
-            exerciceJournalierFait ? 'text-doux opacity-40 grayscale' : 'text-encre'
-          }`}
-        >
-          <Plus taille={18} />
-          <Coeur taille={22} />
-        </span>
-        <span className="flex flex-1 flex-col items-start text-left">
-          <span className={`text-[19px] font-black ${exerciceJournalierFait ? 'text-doux' : 'text-encre'}`}>
-            Exercice journalier
-          </span>
-          <span className={`text-[14px] font-extrabold ${exerciceJournalierFait ? 'text-doux' : 'text-encre/70'}`}>
-            {exerciceJournalierFait ? 'Déjà fait aujourd’hui' : '5 questions · gagne un cœur'}
-          </span>
-        </span>
-      </button>
+      {menuAutreOuvert ? (
+        <MenuAutre />
+      ) : (
+        <AnimatePresence mode="popLayout">
+          {/* `key={matiereActive}` force Framer Motion à rejouer l'animation
+              d'entrée à chaque changement de matière, pour que tout le contenu
+              du bas (exercice journalier + grille des 5 tuiles) marque bien le
+              coup : il pointe vers Aventure/Exercice/Devoir de la matière qui
+              vient d'être choisie. `popLayout` superpose sortie et entrée au
+              lieu de les enchaîner, pour un switch plus vif. */}
+          <motion.div
+            key={matiereActive}
+            className="flex flex-col gap-3.5"
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ type: 'tween', duration: 0.45, ease: 'easeInOut' }}
+          >
+            {/* Exercice journalier : 5 questions sur le sujet du jour, un cœur à la clé */}
+            <button
+              type="button"
+              disabled={exerciceJournalierFait}
+              onClick={exerciceJournalierFait ? undefined : demarrerExerciceJournalier}
+              aria-label={
+                exerciceJournalierFait
+                  ? 'Exercice journalier — déjà fait aujourd’hui'
+                  : 'Commencer l’exercice journalier'
+              }
+              className={`flex h-20 items-center gap-3 rounded-4xl px-4 ${
+                exerciceJournalierFait ? 'cursor-not-allowed' : 'transition-transform active:translate-y-1'
+              }`}
+              style={
+                exerciceJournalierFait
+                  ? { background: '#EFE7DC', boxShadow: '0 6px 0 #E0D5C6' }
+                  : { background: '#DCCFF7', boxShadow: '0 6px 0 #BBA8EA' }
+              }
+            >
+              <span className={exerciceJournalierFait ? 'opacity-40 grayscale' : undefined}>
+                <TuileExerciceJournalier taille={48} />
+              </span>
+              <span
+                className={`flex items-center gap-0.5 ${
+                  exerciceJournalierFait ? 'text-doux opacity-40 grayscale' : 'text-encre'
+                }`}
+              >
+                <Plus taille={18} />
+                <Coeur taille={22} />
+              </span>
+              <span className="flex flex-1 flex-col items-start text-left">
+                <span className={`text-[19px] font-black ${exerciceJournalierFait ? 'text-doux' : 'text-encre'}`}>
+                  Exercice journalier
+                </span>
+                <span className={`text-[14px] font-extrabold ${exerciceJournalierFait ? 'text-doux' : 'text-encre/70'}`}>
+                  {exerciceJournalierFait ? 'Déjà fait aujourd’hui' : '5 questions · gagne un cœur'}
+                </span>
+              </span>
+            </button>
 
-      {/* Les 4 tuiles, 2×2 sur tous les formats */}
-      <div className="grid grid-cols-2 gap-3.5">
-        <Tuile
-          icone={<TuileAventure />}
-          libelle="Aventure"
-          fond="#BDEBD6"
-          ombre="#8FD2B4"
-          onClick={() => aller('aventures')}
-        />
-        <Tuile
-          icone={<TuileExercice />}
-          libelle="Exercice"
-          fond="#DCCFF7"
-          ombre="#BBA8EA"
-          onClick={() => aller('exercice')}
-        />
-        <Tuile
-          icone={<TuileDevoir />}
-          libelle="Devoir et test"
-          fond="#FFD8BF"
-          ombre="#F4B892"
-          badge={badgeDevoir}
-          onClick={() => aller('devoir')}
-        />
-        <Tuile
-          icone={<TuileClasse />}
-          libelle="Classe"
-          fond="#FFE49A"
-          ombre="#F0CB63"
-          onClick={() => aller('classe')}
-        />
-      </div>
+            <div className="grid grid-cols-2 gap-3.5">
+              <Tuile
+                icone={<TuileClasse />}
+                libelle="Classe"
+                fond="#FFE49A"
+                ombre="#F0CB63"
+                onClick={() => aller('classe')}
+              />
+              <Tuile
+                icone={<TuileAventure />}
+                libelle="Aventure"
+                fond="#BDEBD6"
+                ombre="#8FD2B4"
+                onClick={() => aller('aventures')}
+              />
+              <Tuile
+                icone={<TuileExercice />}
+                libelle="Exercice"
+                fond="#DCCFF7"
+                ombre="#BBA8EA"
+                onClick={() => aller('exercice')}
+              />
+              <Tuile
+                icone={<TuileDevoir />}
+                libelle="Devoir et test"
+                fond="#FFD8BF"
+                ombre="#F4B892"
+                badge={badgeDevoir}
+                onClick={() => aller('devoir')}
+              />
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      )}
     </Page>
   )
 }

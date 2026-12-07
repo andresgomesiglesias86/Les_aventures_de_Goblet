@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 11
+export const VERSION = 12
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -67,6 +67,17 @@ export function devoirsParDefaut() {
         'soustraction',
       ],
       nombreQuestions: 12,
+      difficulteTest: 3,
+    },
+    {
+      id: 'test-musique-2026-12-10',
+      type: 'test',
+      matiere: 'musique',
+      titre: 'Les instruments de musique',
+      date: '2026-12-10',
+      objectif: 'Reconnaître les instruments et les classer par famille : percussion, cordes, vent',
+      competences: ['instruments-musique', 'familles-instruments'],
+      nombreQuestions: 8,
       difficulteTest: 3,
     },
   ]
@@ -323,6 +334,21 @@ const MIGRATIONS = {
       ? donnees.xp
       : Object.values(donnees.maitrise ?? {}).reduce((total, fiche) => total + (fiche?.points ?? 0), 0),
   }),
+
+  // v11 → v12 : ajout du test d'exemple « Les instruments de musique ». Les
+  // parties déjà en cours ne l'ont pas encore dans leur liste de devoirs : on
+  // l'ajoute s'il manque, sans toucher aux devoirs déjà présents (ajoutés par
+  // le parent ou l'ancien test de maths).
+  11: (donnees) => {
+    const nouveau = devoirsParDefaut().find((d) => d.id === 'test-musique-2026-12-10')
+    const devoirs = Array.isArray(donnees.devoirs) ? donnees.devoirs : []
+    const dejaPresent = devoirs.some((d) => d?.id === nouveau.id)
+    return {
+      ...donnees,
+      version: 12,
+      devoirs: dejaPresent ? devoirs : [...devoirs, nouveau],
+    }
+  },
 }
 
 /**

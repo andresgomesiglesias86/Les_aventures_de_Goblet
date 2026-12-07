@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useStore, MATIERES, devoirsTries, progressionDevoir } from '../state/store.js'
-import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
+import { useStore, TOUTES_MATIERES, devoirsArchivesTries, progressionDevoir } from '../state/store.js'
+import { Page, EnTete, CompteurPieces, Legende, Bulle, SectionRepliable } from '../components/Ui.jsx'
 import { RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
 import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
 import Goblet from '../components/Goblet.jsx'
@@ -12,11 +12,19 @@ export default function Devoir() {
   const choisirDevoir = useStore((e) => e.choisirDevoir)
   const aller = useStore((e) => e.aller)
   const demarrerDevoir = useStore((e) => e.demarrerDevoir)
-  const matiere = MATIERES[useStore((e) => e.matiereActive)]
+  const matiereActive = useStore((e) => e.matiereActive)
+  const matiere = TOUTES_MATIERES[matiereActive]
+  const [archivesOuvertes, setArchivesOuvertes] = useState(false)
 
-  const liste = devoirsTries(donnees)
-  // On ouvre sur le devoir choisi, sinon le plus proche.
-  const selectionne = liste.find((d) => d.id === devoirActif) ?? liste[0] ?? null
+  const { aVenir: aVenirTout, archives: archivesTout } = devoirsArchivesTries(donnees)
+  // On ne montre que les tests/devoirs de la matière en cours (maths, musique…) :
+  // un test de musique n'a rien à faire dans la liste quand on est en maths.
+  const aVenir = aVenirTout.filter((d) => d.matiere === matiereActive)
+  const archives = archivesTout.filter((d) => d.matiere === matiereActive)
+  const liste = [...aVenir, ...archives]
+  // On ouvre sur le devoir choisi, sinon le plus proche à venir.
+  const selectionne = liste.find((d) => d.id === devoirActif) ?? aVenir[0] ?? archives[0] ?? null
+  const selectionneEstArchive = Boolean(selectionne) && archives.some((d) => d.id === selectionne.id)
 
   return (
     <Page>
@@ -43,53 +51,89 @@ export default function Devoir() {
         </div>
       ) : (
         <>
-          {/* La liste, triée par date, avec le compte à rebours */}
-          <div className="flex flex-col gap-2.5">
-            {liste.map((devoir) => {
-              const actif = selectionne?.id === devoir.id
-              return (
-                <button
+          {/* Les devoirs/tests à venir, triés par date, avec le compte à rebours */}
+          {aVenir.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              {aVenir.map((devoir) => (
+                <LigneDevoir
                   key={devoir.id}
-                  type="button"
-                  onClick={() => choisirDevoir(devoir.id)}
-                  aria-pressed={actif}
-                  className={`flex items-center gap-3 rounded-3xl px-4 py-3 text-left ${
-                    actif ? 'bg-encre text-white' : 'bg-white text-encre'
-                  }`}
-                  style={{ minHeight: 76, boxShadow: actif ? 'none' : '0 5px 0 #E3D6C6' }}
-                >
-                  <span
-                    className="flex shrink-0 items-center rounded-full px-2.5 py-1 text-[13px] font-black"
-                    style={{
-                      background: devoir.type === 'test' ? '#F2655F' : '#BDEBD6',
-                      color: devoir.type === 'test' ? '#FFFFFF' : '#3A2E39',
-                    }}
-                  >
-                    {devoir.type === 'test' ? 'Test' : 'Devoir'}
-                  </span>
+                  devoir={devoir}
+                  actif={selectionne?.id === devoir.id}
+                  onChoisir={() => choisirDevoir(devoir.id)}
+                />
+              ))}
+            </div>
+          )}
 
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[18px] font-black leading-tight">{devoir.titre}</span>
-                    <span
-                      className={`block text-[14px] font-extrabold ${actif ? 'text-white/75' : 'text-doux'}`}
-                    >
-                      {formaterDate(devoir.date)}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          {/* Les tests et devoirs déjà passés, archivés à part et en lecture seule */}
+          {archives.length > 0 && (
+            <SectionRepliable
+              titre="Tests et devoirs passés"
+              description="Pour revoir ce qui a déjà été fait"
+              ouverte={archivesOuvertes}
+              onBasculer={() => setArchivesOuvertes((v) => !v)}
+            >
+              <div className="flex flex-col gap-2.5">
+                {archives.map((devoir) => (
+                  <LigneDevoir
+                    key={devoir.id}
+                    devoir={devoir}
+                    actif={selectionne?.id === devoir.id}
+                    onChoisir={() => choisirDevoir(devoir.id)}
+                  />
+                ))}
+              </div>
+            </SectionRepliable>
+          )}
 
           {/* Le détail du devoir choisi */}
-          {selectionne && <Detail devoir={selectionne} matiere={matiere} donnees={donnees} onJouer={demarrerDevoir} />}
+          {selectionne && (
+            <Detail
+              devoir={selectionne}
+              matiere={matiere}
+              donnees={donnees}
+              onJouer={demarrerDevoir}
+              archive={selectionneEstArchive}
+            />
+          )}
         </>
       )}
     </Page>
   )
 }
 
-function Detail({ devoir, matiere, donnees, onJouer }) {
+function LigneDevoir({ devoir, actif, onChoisir }) {
+  return (
+    <button
+      type="button"
+      onClick={onChoisir}
+      aria-pressed={actif}
+      className={`flex items-center gap-3 rounded-3xl px-4 py-3 text-left ${
+        actif ? 'bg-encre text-white' : 'bg-white text-encre'
+      }`}
+      style={{ minHeight: 76, boxShadow: actif ? 'none' : '0 5px 0 #E3D6C6' }}
+    >
+      <span
+        className="flex shrink-0 items-center rounded-full px-2.5 py-1 text-[13px] font-black"
+        style={{
+          background: devoir.type === 'test' ? '#F2655F' : '#BDEBD6',
+          color: devoir.type === 'test' ? '#FFFFFF' : '#3A2E39',
+        }}
+      >
+        {devoir.type === 'test' ? 'Test' : 'Devoir'}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[18px] font-black leading-tight">{devoir.titre}</span>
+        <span className={`block text-[14px] font-extrabold ${actif ? 'text-white/75' : 'text-doux'}`}>
+          {formaterDate(devoir.date)}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function Detail({ devoir, matiere, donnees, onJouer, archive = false }) {
   const progression = progressionDevoir(donnees, devoir, matiere)
   const estTest = devoir.type === 'test'
   // Niveau de l'entraînement, choisi par la joueuse. Le test blanc, lui, garde
@@ -103,78 +147,91 @@ function Detail({ devoir, matiere, donnees, onJouer }) {
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col gap-4"
     >
-      {/* Les sujets du devoir, juste au-dessus des boutons */}
-      <div className="carte p-5">
-        <Legende>Ce qu’on va réviser · {devoir.nombreQuestions} questions</Legende>
-        <div className="mt-3 flex flex-col gap-2.5">
-          {progression.competences.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
-              <span
-                className="shrink-0"
-                role="img"
-                aria-label={c.medaille ? `Médaille de ${c.medaille}` : 'Pas encore de médaille'}
-              >
-                <RepereMedaille type={c.medaille ?? 'bronze'} taille={26} atteinte={Boolean(c.medaille)} />
-              </span>
+      {/* Les sujets du devoir, juste au-dessus des boutons. Une fois le test
+          archivé, on ne s'entraîne plus dessus : la liste des sujets à réviser
+          n'a plus de sens et ne s'affiche pas. */}
+      {!archive && (
+        <div className="carte p-5">
+          <Legende>Ce qu’on va réviser · {devoir.nombreQuestions} questions</Legende>
+          <div className="mt-3 flex flex-col gap-2.5">
+            {progression.competences.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold">{c.nom}</span>
+                <span
+                  className="shrink-0"
+                  role="img"
+                  aria-label={c.medaille ? `Médaille de ${c.medaille}` : 'Pas encore de médaille'}
+                >
+                  <RepereMedaille type={c.medaille ?? 'bronze'} taille={26} atteinte={Boolean(c.medaille)} />
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {archive ? (
+        <p className="rounded-3xl bg-white px-4 py-3 text-center text-[14px] font-extrabold text-doux">
+          {estTest ? 'Ce test est déjà passé.' : 'Ce devoir est déjà passé.'} On ne peut plus s’entraîner dessus,
+          mais il reste là pour s’en souvenir.
+        </p>
+      ) : (
+        <>
+          {/* Le niveau de l'entraînement */}
+          <div className="flex flex-col gap-2">
+            <Legende>Entraînement : quel niveau ?</Legende>
+            <div className="grid grid-cols-3 gap-2.5">
+              {NIVEAUX.map((n) => {
+                const actif = niveau === n
+                const couleur = COULEURS_NIVEAUX[n]
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setNiveau(n)}
+                    aria-pressed={actif}
+                    // Sans ce libellé, les étoiles et le mot se cumuleraient
+                    // (« Facile Facile ») dans le nom lu à voix haute.
+                    aria-label={NOMS_NIVEAUX[n]}
+                    className={`flex flex-col items-center justify-center gap-1 rounded-3xl px-2 ${
+                      actif ? 'text-white' : 'text-encre'
+                    }`}
+                    style={{
+                      minHeight: 68,
+                      background: actif ? '#3A2E39' : couleur.fond,
+                      boxShadow: actif ? 'none' : `0 5px 0 ${couleur.ombre}`,
+                    }}
+                  >
+                    <EtoilesNiveau niveau={n} taille={15} />
+                    <span className="text-[14px] font-black">{NOMS_NIVEAUX[n]}</span>
+                  </button>
+                )
+              })}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Le niveau de l'entraînement */}
-      <div className="flex flex-col gap-2">
-        <Legende>Entraînement : quel niveau ?</Legende>
-        <div className="grid grid-cols-3 gap-2.5">
-          {NIVEAUX.map((n) => {
-            const actif = niveau === n
-            const couleur = COULEURS_NIVEAUX[n]
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setNiveau(n)}
-                aria-pressed={actif}
-                // Sans ce libellé, les étoiles et le mot se cumuleraient
-                // (« Facile Facile ») dans le nom lu à voix haute.
-                aria-label={NOMS_NIVEAUX[n]}
-                className={`flex flex-col items-center justify-center gap-1 rounded-3xl px-2 ${
-                  actif ? 'text-white' : 'text-encre'
-                }`}
-                style={{
-                  minHeight: 68,
-                  background: actif ? '#3A2E39' : couleur.fond,
-                  boxShadow: actif ? 'none' : `0 5px 0 ${couleur.ombre}`,
-                }}
-              >
-                <EtoilesNiveau niveau={n} taille={15} />
-                <span className="text-[14px] font-black">{NOMS_NIVEAUX[n]}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="mt-auto flex flex-col gap-2.5 pt-1">
-        <button
-          type="button"
-          className="bouton-principal w-full"
-          onClick={() => onJouer(devoir.id, 'entrainement', niveau)}
-        >
-          <span className="flex flex-col items-center leading-tight">
-            <span>Entraînement</span>
-            <span className="text-[13px] font-extrabold opacity-85">
-              Avec des indices · {NOMS_NIVEAUX[niveau]}
-            </span>
-          </span>
-        </button>
-        <button type="button" className="bouton-corail w-full" onClick={() => onJouer(devoir.id, 'test-blanc')}>
-          <span className="flex flex-col items-center leading-tight">
-            <span>{estTest ? 'Test blanc' : 'Devoir blanc'}</span>
-            <span className="text-[13px] font-extrabold opacity-85">Comme le vrai</span>
-          </span>
-        </button>
-      </div>
+          <div className="mt-auto flex flex-col gap-2.5 pt-1">
+            <button
+              type="button"
+              className="bouton-principal w-full"
+              onClick={() => onJouer(devoir.id, 'entrainement', niveau)}
+            >
+              <span className="flex flex-col items-center leading-tight">
+                <span>Entraînement</span>
+                <span className="text-[13px] font-extrabold opacity-85">
+                  Avec des indices · {NOMS_NIVEAUX[niveau]}
+                </span>
+              </span>
+            </button>
+            <button type="button" className="bouton-corail w-full" onClick={() => onJouer(devoir.id, 'test-blanc')}>
+              <span className="flex flex-col items-center leading-tight">
+                <span>{estTest ? 'Test blanc' : 'Devoir blanc'}</span>
+                <span className="text-[13px] font-extrabold opacity-85">Comme le vrai</span>
+              </span>
+            </button>
+          </div>
+        </>
+      )}
     </motion.div>
   )
 }

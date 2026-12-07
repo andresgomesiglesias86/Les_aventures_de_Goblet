@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useStore, MATIERES, cleNiveau } from '../state/store.js'
+import { useStore, TOUTES_MATIERES, cleNiveau } from '../state/store.js'
 import { MEDAILLES, NOMS_MEDAILLES, LONGUEURS, PIECES } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, JaugeScore, Confettis, Etoiles } from '../components/Ui.jsx'
@@ -10,7 +10,7 @@ export default function Resultat() {
   const donnees = useStore((e) => e.donnees)
   const aller = useStore((e) => e.aller)
   const jouerNiveau = useStore((e) => e.jouerNiveau)
-  const matiere = MATIERES[useStore((e) => e.matiereActive)]
+  const matiere = TOUTES_MATIERES[useStore((e) => e.matiereActive)]
 
   if (!resultat) return null
 

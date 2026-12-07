@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { INSTRUMENTS_SVG } from './IconesInstruments.jsx'
 
 /**
  * Rend l'énoncé visuel d'une question, selon `question.affichage.type`.
@@ -13,6 +14,12 @@ export default function Affichage({ affichage }) {
 
     case 'mot':
       return <MotNombre valeur={affichage.valeur} />
+
+    case 'instrument':
+      return <Instrument nom={affichage.valeur} />
+
+    case 'texte':
+      return <Texte lignes={affichage.lignes} />
 
     case 'suite':
       return <Suite cases={affichage.cases} />
@@ -48,6 +55,28 @@ function MotNombre({ valeur }) {
   return (
     <div className="text-center text-[36px] font-black leading-tight text-corail-fonce" lang="fr-CH">
       {valeur}
+    </div>
+  )
+}
+
+function Instrument({ nom }) {
+  const Dessin = INSTRUMENTS_SVG[nom]
+  if (!Dessin) return <MotNombre valeur={nom} />
+  return (
+    <div className="flex justify-center">
+      <Dessin taille={140} />
+    </div>
+  )
+}
+
+function Texte({ lignes }) {
+  return (
+    <div className="mx-auto max-w-sm text-left text-[19px] font-extrabold leading-relaxed" lang="fr-CH">
+      {lignes.map((ligne, i) => (
+        <p key={i} className={i > 0 ? 'mt-2' : ''}>
+          {ligne}
+        </p>
+      ))}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useStore, MATIERES } from '../state/store.js'
+import { useStore, TOUTES_MATIERES } from '../state/store.js'
 import { autoriseIndice } from '../engine/session.js'
 import { MEDAILLES } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
@@ -46,7 +46,7 @@ export default function Question() {
   const continuer = useStore((e) => e.continuer)
   const abandonner = useStore((e) => e.abandonnerSession)
   const aller = useStore((e) => e.aller)
-  const matiere = MATIERES[useStore((e) => e.matiereActive)]
+  const matiere = TOUTES_MATIERES[useStore((e) => e.matiereActive)]
   const equipes = useStore((e) => e.donnees.objets.equipes)
   const sexe = useStore((e) => e.donnees.reglages.sexe)
 
