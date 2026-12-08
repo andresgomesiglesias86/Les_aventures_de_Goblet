@@ -183,7 +183,7 @@ describe('Accueil', () => {
     expect(screen.getByText(/Salut Zoé/)).toBeTruthy()
     expect(screen.getByRole('button', { name: /Aventure/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Exercice' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Devoir/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Tests/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Classe' })).toBeTruthy()
     expect(screen.getByLabelText('0 pièces')).toBeTruthy()
   })
@@ -243,7 +243,7 @@ describe('Accueil', () => {
 
     try {
       render(<App />)
-      const tuile = screen.getByRole('button', { name: /Devoir/ })
+      const tuile = screen.getByRole('button', { name: /Tests/ })
       expect(/J-\d+|aujourd/.test(tuile.textContent)).toBe(true)
     } finally {
       useStore.setState({ donnees: { ...useStore.getState().donnees, devoirs: devoirsAvant } })
@@ -280,8 +280,9 @@ describe('navigation', () => {
     // La classe est grisée : parmi les tuiles restantes, Exercice et Devoir s'ouvrent.
     for (const [bouton, attendu] of [
       [/^Exercice/, /Qu’est-ce qu’on travaille/],
-      // La tuile Devoir porte son compte à rebours en tête de nom (« J-4 Devoir et test »).
-      [/Devoir et test$/, /Mes devoirs et tests/],
+      // La tuile Devoir porte son compte à rebours en tête de nom (« J-4 Tests »)
+      // ou le texte « Rien de prévu » quand il n'y a pas de test à venir.
+      [/Tests/, /Mes tests/],
     ]) {
       const u = userEvent.setup()
       render(<App />)
@@ -587,10 +588,10 @@ describe('Devoir', () => {
   it('liste les devoirs triés avec le J-, et ouvre le détail', async () => {
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByRole('button', { name: /Tests/ }))
 
-    expect(screen.getByText('Mes devoirs et tests')).toBeTruthy()
-    // La tuile « Devoir et test » de l'accueil reste sur la matière en cours
+    expect(screen.getByText('Mes tests')).toBeTruthy()
+    // La tuile « Tests » de l'accueil reste sur la matière en cours
     // (maths par défaut) : seul « TS Maths » y figure, pas le test de musique.
     expect(screen.queryByText('Les instruments de musique')).toBeNull()
 
@@ -605,12 +606,12 @@ describe('Devoir', () => {
     expect(screen.queryByText(/Ce qu’on va réviser/)).toBeNull()
     expect(screen.getByText(/Ce test est déjà passé/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Entraînement/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Test blanc/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Test à blanc/ })).toBeNull()
   })
 
-  it('montre la progression en médailles, pas en étoiles', async () => {
+  it('ne montre aucune médaille dans la liste des sujets', async () => {
     // « TS Maths » est désormais passé et n'affiche plus de sujets à réviser :
-    // il faut un devoir de maths à venir pour voir les médailles par sujet.
+    // il faut un devoir de maths à venir pour voir la liste des sujets.
     useStore.getState().ajouterDevoir({
       id: 'devoir-essai-medailles',
       type: 'devoir',
@@ -623,13 +624,11 @@ describe('Devoir', () => {
 
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByRole('button', { name: /Tests/ }))
     await u.click(screen.getByText('Devoir essai médailles'))
 
-    // Chaque sujet porte une médaille, sans compteur de points : à côté du nom
-    // du sujet, le chiffre n'apportait rien de lisible.
-    const medailles = screen.getAllByRole('img', { name: /Pas encore de médaille/ })
-    expect(medailles.length).toBeGreaterThan(0)
+    // Les médailles ont été retirées de l'écran Tests.
+    expect(screen.queryByRole('img', { name: /médaille/i })).toBe(null)
     expect(screen.queryByLabelText(/étoiles sur 5/)).toBe(null)
     expect(screen.queryByText(/points/)).toBe(null)
   })
@@ -651,7 +650,7 @@ describe('Devoir', () => {
 
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByRole('button', { name: /Tests/ }))
 
     expect(screen.getByText('Entraînement : quel niveau ?')).toBeTruthy()
     // « Moyen » est proposé par défaut.
@@ -681,17 +680,17 @@ describe('Devoir', () => {
 
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByRole('button', { name: /Tests/ }))
 
     await u.click(screen.getByRole('button', { name: /^Facile$/ }))
-    await u.click(screen.getByRole('button', { name: /Test blanc/ }))
+    await u.click(screen.getByRole('button', { name: /Test à blanc/ }))
 
     // Le niveau choisi ne s'applique pas : une répétition générale doit
     // ressembler au vrai test.
     expect(useStore.getState().session.contexte.niveau).toBeUndefined()
   })
 
-  it('le bouton devient « Devoir blanc » pour un devoir', async () => {
+  it('le bouton devient « Devoir à blanc » pour un devoir', async () => {
     // Les données d'exemple ne contiennent qu'un test : on ajoute un devoir
     // pour vérifier le libellé qui lui est propre.
     useStore.getState().ajouterDevoir({
@@ -708,9 +707,9 @@ describe('Devoir', () => {
 
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: /Devoir/ }))
+    await u.click(screen.getByRole('button', { name: /Tests/ }))
     await u.click(screen.getByText('Fiche d’essai'))
-    expect(screen.getByRole('button', { name: /Devoir blanc/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Devoir à blanc/ })).toBeTruthy()
   })
 
   it('lance le test blanc', async () => {
@@ -730,8 +729,8 @@ describe('Devoir', () => {
 
     const u = userEvent.setup()
     render(<App />)
-    await u.click(screen.getByRole('button', { name: /Devoir/ }))
-    await u.click(screen.getByRole('button', { name: /Test blanc/ }))
+    await u.click(screen.getByRole('button', { name: /Tests/ }))
+    await u.click(screen.getByRole('button', { name: /Test à blanc/ }))
     expect(screen.getByText(/Question 1 sur 8/)).toBeTruthy()
   })
 })

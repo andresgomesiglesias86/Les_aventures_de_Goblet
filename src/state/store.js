@@ -197,17 +197,6 @@ export const useStore = create((set, get) => ({
     if (MATIERES[id]) set({ matiereActive: id })
   },
 
-  /**
-   * Lance une révision (écran Exercice) sur un sujet du menu « Autre » (ex.
-   * Musique) : bascule la matière active sur ce sujet puis navigue vers
-   * l'écran Exercice existant, qui n'a besoin de rien savoir de plus (il lit
-   * `matiereActive` comme pour maths/français, voir `TOUTES_MATIERES`).
-   */
-  choisirMatiereRevision(id) {
-    if (!SUJETS_AUTRES[id]) return
-    set({ matiereActive: id, ecran: 'exercice' })
-  },
-
   choisirDevoir(id) {
     set({ devoirActif: id })
   },
@@ -1329,10 +1318,16 @@ export function devoirsTries(donnees, aujourdhui = new Date()) {
  * aucun. Contrairement à `devoirsTries(donnees)[0]`, ignore les devoirs déjà
  * passés : sinon un ancien devoir jamais retiré de la liste (ex. un exemple
  * resté trop longtemps) bloquerait indéfiniment le badge J-… de l'accueil,
- * même avec un vrai devoir à venir.
+ * même avec un vrai devoir à venir. Avec `matiere`, ne regarde que les
+ * devoirs/tests de cette matière (pour le petit texte de la tuile Tests,
+ * qui doit refléter la matière affichée et pas une autre).
  */
-export function prochainDevoir(donnees, aujourdhui = new Date()) {
-  return devoirsTries(donnees, aujourdhui).find((d) => d.jours >= 0) ?? null
+export function prochainDevoir(donnees, aujourdhui = new Date(), matiere = null) {
+  return (
+    devoirsTries(donnees, aujourdhui)
+      .filter((d) => !matiere || d.matiere === matiere)
+      .find((d) => d.jours >= 0) ?? null
+  )
 }
 
 /**
@@ -1391,9 +1386,14 @@ export function dateDuJour() {
  * mêmes et dans le même ordre pour toute une journée (la date du jour sert
  * de graine), sans intervention du parent. S'il y a moins de 5 compétences
  * au programme, on les reprend toutes, dans un ordre mélangé par le jour.
+ * Si le parent n'a laissé aucun sujet actif (tout masqué, ou tout archivé
+ * sans réactivation), on retombe sur 100 % du catalogue de la matière, y
+ * compris les sujets masqués ou archivés : l'exercice journalier ne doit
+ * jamais rester vide faute de réglage côté parent.
  */
 export function sujetsExerciceJournalier(donnees, matiere, date = dateDuJour(), sujetsDesactivesGlobalement = []) {
-  const competences = competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement)
+  const auProgramme = competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement)
+  const competences = auProgramme.length > 0 ? auProgramme : matiere.listeCompetences
   if (competences.length === 0) return []
 
   let graine = 0

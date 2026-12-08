@@ -1,10 +1,10 @@
 import { Modale } from './Ui.jsx'
-import { TuileExerciceJournalier, Parent, Eclair, BulleEncouragement, Etoile } from './Icones.jsx'
+import { TuileExerciceJournalier, Parent, Eclair, BulleEncouragement, Etoile, TuileDevoir } from './Icones.jsx'
 
 // Change cette valeur à chaque fois que la liste ci-dessous doit réapparaître
 // (nouvelles nouveautés à annoncer) : comparée à ce qui est stocké en local,
 // indépendamment de la version git/build affichée en pied de page.
-const VERSION_NOUVEAUTES = '2026-12-05-1'
+const VERSION_NOUVEAUTES = '2026-12-07-2'
 const CLE_VUE = 'goblet-nouveautes-vues'
 
 /** La dernière liste de nouveautés a-t-elle déjà été montrée sur cet appareil ? */
@@ -44,6 +44,12 @@ const NOUVEAUTES = [
     icone: <Etoile taille={32} />,
     titre: 'Ton niveau grandit avec toi',
     texte: 'Chaque bonne réponse te fait progresser vers le niveau suivant, affiché en haut de l’accueil.',
+  },
+  {
+    icone: <TuileDevoir taille={44} />,
+    titre: 'Tests sans fin, à ton rythme',
+    texte:
+      'Dans l’entraînement, les questions recommencent en boucle : tu t’arrêtes quand tu veux avec la croix, et tu gagnes toujours des pièces.',
   },
 ]
 

@@ -83,6 +83,7 @@ export default function Question() {
       !session ||
       session.mode === 'exercice' ||
       session.mode === 'exercice-journalier' ||
+      session.mode === 'entrainement' ||
       session.mode === 'defi-aller' ||
       session.mode === 'defi-retour'
     )
@@ -177,10 +178,16 @@ export default function Question() {
             <Fermer />
           </button>
           <div className="flex flex-1 flex-col gap-1.5">
-            <div className="text-sm font-extrabold text-doux">
-              Question {Math.min(session.index + 1, session.nombreQuestions)} sur {session.nombreQuestions}
-            </div>
-            <BarreQuestions total={session.nombreQuestions} index={session.index} statuts={statuts} />
+            {session.mode === 'entrainement' ? (
+              <div className="text-sm font-extrabold text-doux">Entraînement</div>
+            ) : (
+              <>
+                <div className="text-sm font-extrabold text-doux">
+                  Question {Math.min(session.index + 1, session.nombreQuestions)} sur {session.nombreQuestions}
+                </div>
+                <BarreQuestions total={session.nombreQuestions} index={session.index} statuts={statuts} />
+              </>
+            )}
           </div>
           <div
             className="flex h-12 items-center rounded-full bg-jaune px-3.5 text-[22px] font-black"
@@ -190,8 +197,8 @@ export default function Question() {
           </div>
         </header>
 
-        {/* Jauge de score et médailles */}
-        <JaugeScore ratio={session.score / max} seuils={MEDAILLES} />
+        {/* Jauge de score et médailles : pas de médaille en entraînement */}
+        {session.mode !== 'entrainement' && <JaugeScore ratio={session.score / max} seuils={MEDAILLES} />}
 
         {/* L'énoncé */}
         <div

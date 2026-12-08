@@ -386,9 +386,11 @@ describe('sujetsExerciceJournalier et exerciceJournalierDisponible', () => {
     expect(new Set(sujets.map((c) => c.id)).size).toBe(sujets.length)
   })
 
-  it('rend un tableau vide sans aucune compétence au programme', () => {
+  it('retombe sur tout le catalogue si le parent a masqué tous les sujets', () => {
     const donnees = { ...useStore.getState().donnees, devoirs: [], reglages: { ...useStore.getState().donnees.reglages, sujetsExerciceMasques: MATIERES.maths.listeCompetences.map((c) => c.id) } }
-    expect(sujetsExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')).toEqual([])
+    const sujets = sujetsExerciceJournalier(donnees, MATIERES.maths, '2026-12-04')
+    expect(sujets.length).toBeGreaterThan(0)
+    expect(sujets.every((c) => MATIERES.maths.listeCompetences.some((cat) => cat.id === c.id))).toBe(true)
   })
 
   it('disponible tant que `exerciceJournalierFaitLe` n’est pas la date du jour', () => {

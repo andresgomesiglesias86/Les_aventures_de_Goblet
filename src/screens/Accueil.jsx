@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useStore, compterMedaillesTotal, prochainDevoir, exerciceJournalierDisponible } from '../state/store.js'
+import { useStore, compterMedaillesTotal, devoirsArchivesTries, exerciceJournalierDisponible } from '../state/store.js'
 import { progressionNiveau } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import FondEcran from '../components/FondEcran.jsx'
@@ -37,8 +37,15 @@ export default function Accueil() {
 
   const medailles = compterMedaillesTotal(donnees)
   const { niveau, xpDansNiveau, xpPourMonter } = progressionNiveau(donnees.xp ?? 0)
-  const prochain = prochainDevoir(donnees)
-  const badgeDevoir = prochain && prochain.jours >= 0 ? `J-${prochain.jours}` : null
+  // Filtré sur la matière en cours : la tuile Tests ne doit annoncer un J-… ou
+  // dire « rien de prévu » que pour ce qui concerne la matière affichée.
+  const testsAVenir = devoirsArchivesTries(donnees).aVenir.filter((d) => d.matiere === matiereActive)
+  const nombreTestsAVenir = testsAVenir.length
+  const badgeDevoir = nombreTestsAVenir > 0 ? `J-${testsAVenir[0].jours}` : null
+  const mentionDevoir =
+    nombreTestsAVenir === 0
+      ? 'Rien de prévu'
+      : `${nombreTestsAVenir} test${nombreTestsAVenir > 1 ? 's' : ''} prévu${nombreTestsAVenir > 1 ? 's' : ''} ces prochains jours`
   const fondBanniere = objetParId(donnees.objets.equipes.banniere)
   const exerciceJournalierFait = !exerciceJournalierDisponible(donnees)
 
@@ -262,10 +269,11 @@ export default function Accueil() {
               />
               <Tuile
                 icone={<TuileDevoir />}
-                libelle="Devoir et test"
+                libelle="Tests"
                 fond="#FFD8BF"
                 ombre="#F4B892"
                 badge={badgeDevoir}
+                mention={mentionDevoir}
                 onClick={() => aller('devoir')}
               />
             </div>

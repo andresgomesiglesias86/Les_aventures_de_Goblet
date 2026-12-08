@@ -106,9 +106,14 @@ export function repondre(session, question, reponseDonnee) {
   return { session: suivante, correcte: false, statut: 'ratee', points: 0, pieces: 0, montreIndice: false, questionTerminee: true }
 }
 
-/** Passe à la question suivante ; marque la session terminée si c'était la dernière. */
+/**
+ * Passe à la question suivante ; marque la session terminée si c'était la
+ * dernière. En entraînement, les questions du devoir tournent en boucle sans
+ * jamais s'arrêter : seule la croix (voir Question.jsx) met fin à la séance.
+ */
 export function avancer(session) {
   const index = session.index + 1
+  if (session.mode === 'entrainement') return { ...session, index, terminee: false }
   return { ...session, index, terminee: index >= session.nombreQuestions }
 }
 
@@ -140,6 +145,7 @@ export function bilan(session) {
   const sansMedaille =
     session.mode === 'exercice' ||
     session.mode === 'exercice-journalier' ||
+    session.mode === 'entrainement' ||
     session.mode === 'defi-aller' ||
     session.mode === 'defi-retour'
   const medaille = sansMedaille ? null : medaillePour(session.score, nombreQuestionsNotees)

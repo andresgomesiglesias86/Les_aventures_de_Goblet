@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 12
+export const VERSION = 13
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -26,7 +26,7 @@ export const MONDES_RENOMMES = {
  * des parties déjà enregistrées. Sans cela, supprimer un devoir du code ne
  * changerait rien pour qui a déjà joué — il resterait dans sa sauvegarde.
  */
-export const DEVOIRS_RETIRES = ['fiche-bonds-2026-12-05']
+export const DEVOIRS_RETIRES = ['fiche-bonds-2026-12-05', 'ts-francais-2026-12-11']
 
 /**
  * Compétences éclatées en v2 : une seule fiche `calcul` ne permettait pas d'être
@@ -349,6 +349,16 @@ const MIGRATIONS = {
       devoirs: dejaPresent ? devoirs : [...devoirs, nouveau],
     }
   },
+
+  // v12 → v13 : retrait du test d'exemple « TS Français » (aucun vrai test de
+  // français n'est prévu pour le moment) — même logique qu'en v2 → v3.
+  12: (donnees) => ({
+    ...donnees,
+    version: 13,
+    devoirs: Array.isArray(donnees.devoirs)
+      ? donnees.devoirs.filter((devoir) => !DEVOIRS_RETIRES.includes(devoir?.id))
+      : donnees.devoirs,
+  }),
 }
 
 /**

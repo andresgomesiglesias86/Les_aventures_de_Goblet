@@ -343,7 +343,7 @@ export function Tuile({ icone, libelle, fond, ombre, badge, onClick, desactivee 
       >
         {libelle}
       </span>
-      {desactivee && mention && <span className="text-[14px] font-extrabold text-doux">{mention}</span>}
+      {mention && <span className="text-[14px] font-extrabold text-doux">{mention}</span>}
     </button>
   )
 }
