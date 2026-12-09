@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { useStore } from '../state/store.js'
+import { useState, useRef } from 'react'
+import { useStore, capitaliser } from '../state/store.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, Bulle } from '../components/Ui.jsx'
-import { trouverCamarade } from '../services/classe.js'
+import { trouverCamarade, synchroniserPersonnage } from '../services/classe.js'
 
 // Petits mots d'accueil pour un personnage retrouvé, et pour un personnage
 // tout neuf : un seul est tiré au sort à chaque connexion, pour varier.
@@ -33,22 +33,26 @@ function messageAuHasard(messages, prenom) {
  * classe pendant que l'app était fermée. Même écran, phrase d'accroche
  * adaptée au lieu du « Salut ! » du tout premier lancement.
  *
- * On vérifie d'abord si un personnage de ce nom existe déjà dans la classe
- * (même logique que « Charger » sur l'écran Parents), puis on écrit tout de
- * suite dans le store (`reprendrePersonnageCamarade` ou `reglerIdentite`) et
- * on affiche un petit message chaleureux (reprise ou création, tiré au sort
- * parmi quelques variantes). L'enfant est donc déjà connecté·e dès ce
- * premier (et seul) clic sur « Jouer ! » ; le clic sur « Continuer » qui
- * suit ne fait plus qu'entrer dans le jeu, sans autre effet de bord — avant,
- * cette étape n'écrivait rien, ce qui pouvait laisser l'enfant « à moitié
- * connecté·e » si elle abandonnait entre les deux clics (ex. rechargement de
- * page), et la faire recommencer en créant un doublon dans la galerie de
- * classe (nouveau `deviceId` pour le même prénom + nom).
+ * Déroulé en deux phases bien séparées, pour éviter une course avec
+ * `synchroniserPersonnageMaintenant` (`App.jsx`) : dès que `profilRenseigne`
+ * devient vrai, celle-ci relit tout de suite Supabase, et si la ligne n'y est
+ * pas *encore* (écriture pas terminée), elle efface le profil local en
+ * croyant le personnage supprimé — d'où l'écran « Oups, il faut te
+ * reconnecter ! » et, en re-saisissant le même nom, un doublon dans la
+ * galerie de classe (nouveau `deviceId` pour le même prénom + nom).
  *
- * `App.jsx` ne quitte cet écran que lorsque la navigation est explicitement
- * réinitialisée par ces deux actions du store : le message reste donc
- * affiché jusqu'au clic sur « Continuer », même si `profilRenseigne` est
- * déjà vrai entre-temps (voir `reinitialiserNavigation` dans ces actions).
+ * Phase 1 (ce clic sur « Jouer ! ») : on vérifie seulement si un personnage
+ * de ce nom existe déjà dans la classe (même logique que « Charger » sur
+ * l'écran Parents) et, s'il n'existe pas, on le crée tout de suite dans
+ * Supabase (`synchroniserPersonnage`, attendu) — mais on n'écrit encore rien
+ * dans le store local, donc `profilRenseigne` reste faux et cet écran reste
+ * affiché. Le petit message chaleureux (reprise ou création, tiré au sort)
+ * ne s'affiche qu'une fois cette écriture confirmée.
+ *
+ * Phase 2 (clic sur « Continuer » qui suit) : le personnage existe à coup
+ * sûr côté Supabase, on peut donc charger en toute sécurité son profil dans
+ * le store (`reprendrePersonnageCamarade` ou `reglerIdentite`) — la
+ * resynchronisation qui suivra ne trouvera plus jamais une ligne manquante.
  */
 export default function Bienvenue({ reconnexion = false }) {
   const donnees = useStore((e) => e.donnees)
@@ -60,6 +64,10 @@ export default function Bienvenue({ reconnexion = false }) {
   const [nom, setNom] = useState('')
   const [enCours, setEnCours] = useState(false)
 
+  // Phase 2 (posée par la phase 1, jouée au clic sur « Continuer ») : charge
+  // dans le store le camarade trouvé, ou l'identité tout juste créée en base.
+  const chargementEnAttente = useRef(null)
+
   const valider = async (e) => {
     e.preventDefault()
     const nomPropre = nom.trim()
@@ -68,21 +76,34 @@ export default function Bienvenue({ reconnexion = false }) {
 
     setEnCours(true)
     const trouve = await trouverCamarade(nomPropre, prenomPropre, donnees.deviceId)
+
+    if (!trouve) {
+      // Personnage neuf : on le crée tout de suite dans Supabase (attendu)
+      // avant d'afficher le message — sans ça, la relecture que fera
+      // `App.jsx` dès la phase 2 (`synchroniserPersonnageMaintenant`)
+      // pourrait arriver avant que cette écriture soit visible côté serveur,
+      // et croire à tort le personnage supprimé.
+      await synchroniserPersonnage({
+        ...donnees,
+        profil: { ...donnees.profil, nom: capitaliser(nomPropre), prenom: capitaliser(prenomPropre) },
+      })
+    }
     setEnCours(false)
 
-    // Pose le message avant d'écrire l'identité : `App.jsx` relit `profilPret`
-    // et `messageBienvenue` au même rendu, donc l'un et l'autre doivent être
-    // à jour ensemble pour que l'écran reste affiché avec son message.
+    // Pose le message avant que la phase 2 ne charge l'identité : `App.jsx`
+    // relit `profilPret` et `messageBienvenue` au même rendu, donc l'un et
+    // l'autre doivent être à jour ensemble pour que l'écran reste affiché.
     if (trouve) {
+      chargementEnAttente.current = () => reprendrePersonnageCamarade(trouve)
       useStore.setState({ messageBienvenue: messageAuHasard(MESSAGES_RETOUR, trouve.prenom) })
-      reprendrePersonnageCamarade(trouve)
     } else {
+      chargementEnAttente.current = () => reglerIdentite(nomPropre, prenomPropre)
       useStore.setState({ messageBienvenue: messageAuHasard(MESSAGES_CREATION, prenomPropre) })
-      reglerIdentite(nomPropre, prenomPropre)
     }
   }
 
   const continuer = () => {
+    chargementEnAttente.current?.()
     // Reconnexion réussie : l'écran dédié ne doit pas réapparaître après coup
     // (ex. si l'enfant revient plus tard sur cet écran pour une autre raison).
     if (reconnexion) useStore.setState({ profilSupprime: false })

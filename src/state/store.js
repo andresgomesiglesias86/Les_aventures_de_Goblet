@@ -68,7 +68,7 @@ export function profilRenseigne(donnees) {
 }
 
 /** Met la première lettre en majuscule, le reste en minuscules (ex. « andres »). */
-function capitaliser(texte) {
+export function capitaliser(texte) {
   const propre = texte.trim().toLowerCase()
   return propre.charAt(0).toUpperCase() + propre.slice(1)
 }

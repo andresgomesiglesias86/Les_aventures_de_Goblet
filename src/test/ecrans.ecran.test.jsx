@@ -69,6 +69,8 @@ function remettreAZero(extra = {}) {
     devoirActif: null,
     aventureActive: 'aventure-essai',
     matiereActive: 'maths',
+    messageBienvenue: null,
+    profilSupprime: false,
     ...extra,
   })
 }
@@ -97,6 +99,10 @@ afterEach(() => {
   cleanup()
   // Les tests qui simulent le temps ne doivent pas contaminer les suivants.
   vi.useRealTimers()
+  // Les compteurs d'appel des mocks Supabase (voir le vi.mock plus haut) ne
+  // doivent pas non plus contaminer les tests suivants (ex. assertions
+  // `toHaveBeenCalled` du bloc Bienvenue).
+  vi.clearAllMocks()
   // `remettreAZero` ne réinitialise pas `devoirs` (voir plus bas) : les tests
   // qui en ajoutent un via `ajouterDevoir` doivent le retirer pour ne pas
   // contaminer les tests suivants (ex. choix du devoir sélectionné par défaut).
@@ -108,7 +114,8 @@ describe('Bienvenue', () => {
     useStore.setState((s) => ({ donnees: { ...s.donnees, profil: { ...s.donnees.profil, prenom: 'Invité' } } }))
   })
 
-  it('crée un personnage neuf si le nom ne correspond à aucun camarade, dès le premier clic, après un message d’accueil', async () => {
+  it('crée un personnage neuf dans Supabase dès le premier clic, puis ne le charge dans le store qu’au second', async () => {
+    const classe = await import('../services/classe.js')
     const u = userEvent.setup()
     render(<App />)
 
@@ -116,20 +123,26 @@ describe('Bienvenue', () => {
     await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
-    // Le profil est déjà connecté dès ce premier clic (évite qu'un enfant
-    // reste « à moitié connecté » si elle abandonne avant le second clic),
-    // mais le message d'accueil reste affiché tant qu'on n'a pas confirmé.
+    // Le message d'accueil s'affiche une fois la création confirmée côté
+    // Supabase (attendue), mais le profil local n'est pas encore chargé :
+    // l'écran reste affiché tant que `continuer` n'a pas été cliqué, pour que
+    // `synchroniserPersonnageMaintenant` (voir App.jsx) ne retrouve jamais une
+    // ligne manquante juste après cette écriture.
     const message = await screen.findByRole('status')
     expect(message.textContent).toMatch(/Léo/)
-    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
-    expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
+    expect(classe.synchroniserPersonnage).toHaveBeenCalledWith(
+      expect.objectContaining({ profil: expect.objectContaining({ prenom: 'Léo', nom: 'Dupont' }) }),
+    )
+    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
 
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
+    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
+    expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
     expect(screen.queryByRole('status')).toBe(null)
   })
 
-  it('reprend directement la partie d’un camarade existant, dès le premier clic, après un message d’accueil', async () => {
+  it('reprend directement la partie d’un camarade existant au second clic, sans le recréer dans Supabase', async () => {
     const classe = await import('../services/classe.js')
     classe.trouverCamarade.mockResolvedValueOnce({
       deviceId: 'camarade-1',
@@ -150,11 +163,13 @@ describe('Bienvenue', () => {
 
     const message = await screen.findByRole('status')
     expect(message.textContent).toMatch(/léa/)
-    expect(useStore.getState().donnees.profil.prenom).toBe('léa')
-    expect(useStore.getState().donnees.pieces).toBe(42)
+    expect(classe.synchroniserPersonnage).not.toHaveBeenCalled()
+    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
 
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
+    expect(useStore.getState().donnees.profil.prenom).toBe('léa')
+    expect(useStore.getState().donnees.pieces).toBe(42)
     expect(screen.queryByRole('status')).toBe(null)
   })
 
@@ -169,11 +184,9 @@ describe('Bienvenue', () => {
     await u.type(screen.getByLabelText('Ton prénom'), 'Léo')
     await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
-
-    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
-
     await u.click(await screen.findByRole('button', { name: 'Jouer !' }))
 
+    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
     // La reconnexion est faite : le drapeau ne doit plus réafficher cet écran
     // dédié si le personnage est de nouveau supprimé plus tard.
     expect(useStore.getState().profilSupprime).toBe(false)
