@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -34,7 +35,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Les Aventures de Goblet',
@@ -61,5 +62,8 @@ export default defineConfig({
     environment: 'happy-dom',
     include: ['src/**/*.test.js', 'src/**/*.test.jsx'],
     setupFiles: ['./src/test/preparation.js'],
+    alias: {
+      'virtual:pwa-register': fileURLToPath(new URL('./src/test/pwa-register-stub.js', import.meta.url)),
+    },
   },
 })

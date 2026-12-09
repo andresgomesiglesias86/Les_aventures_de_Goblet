@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { registerSW } from 'virtual:pwa-register'
 import { useStore, profilRenseigne } from './state/store.js'
 import Bienvenue from './screens/Bienvenue.jsx'
 import NouveautesVersion, { nouveautesDejaVues, marquerNouveautesVues } from './components/NouveautesVersion.jsx'
@@ -50,6 +51,7 @@ export default function App() {
   const profilPret = useStore((e) => profilRenseigne(e.donnees))
   const deviceId = useStore((e) => e.donnees.deviceId)
   const profilSupprime = useStore((e) => e.profilSupprime)
+  const messageBienvenue = useStore((e) => e.messageBienvenue)
   const Composant = ECRANS[ecran] ?? Accueil
   const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
   const chargerDefisRecus = useStore((e) => e.chargerDefisRecus)
@@ -103,6 +105,26 @@ export default function App() {
     chargerSujetsDesactivesGlobalement()
   }, [chargerSujetsDesactivesGlobalement])
 
+  // Mise à jour du service worker (nouveau déploiement) : jamais appliquée
+  // automatiquement, sans quoi la page se rechargerait en silence en pleine
+  // saisie du prénom/nom sur l'écran Bienvenue, annulant la création en cours
+  // et forçant l'enfant à recommencer (ce qui a créé des doublons dans la
+  // galerie de classe, un même enfant se retrouvant avec deux `deviceId`).
+  // On n'applique la mise à jour que si le profil est déjà renseigné, jamais
+  // pendant l'écran Bienvenue ; si elle arrive pendant cet écran, on la
+  // retente dès que `profilPret` devient vrai (voir l'effet suivant).
+  const miseAJourEnAttente = useRef(null)
+  useEffect(() => {
+    miseAJourEnAttente.current = registerSW({
+      immediate: true,
+      onNeedRefresh() {},
+    })
+  }, [])
+
+  useEffect(() => {
+    if (profilPret) miseAJourEnAttente.current?.()
+  }, [profilPret])
+
   // Au chargement de la page, et à chaque changement de personnage actif :
   // relit d'abord les pièces/cœurs reçus pendant que l'app était fermée (voir
   // `synchroniserPersonnageMaintenant`), puis repousse l'état courant vers la
@@ -137,8 +159,10 @@ export default function App() {
   // Premier lancement (prénom pas encore renseigné) ou personnage supprimé de
   // la galerie de classe pendant que l'app était fermée (voir
   // `synchroniserPersonnageMaintenant`) : aucun écran du jeu n'est accessible
-  // avant une (re)connexion.
-  if (!profilPret) return <Bienvenue reconnexion={profilSupprime} />
+  // avant une (re)connexion. On reste aussi sur cet écran tant que le petit
+  // mot de bienvenue n'a pas été lu (`messageBienvenue`), même si le profil
+  // vient d'être renseigné par ce même écran.
+  if (!profilPret || messageBienvenue) return <Bienvenue reconnexion={profilSupprime} />
 
   // Pas de `AnimatePresence mode="wait"` ici : il retient l'écran sortant jusqu'à la fin
   // de son animation, ce qui retarde visiblement chaque changement d'écran. On anime

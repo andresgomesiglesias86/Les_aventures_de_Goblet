@@ -108,7 +108,7 @@ describe('Bienvenue', () => {
     useStore.setState((s) => ({ donnees: { ...s.donnees, profil: { ...s.donnees.profil, prenom: 'Invité' } } }))
   })
 
-  it('crée un personnage neuf si le nom ne correspond à aucun camarade, après un message d’accueil', async () => {
+  it('crée un personnage neuf si le nom ne correspond à aucun camarade, dès le premier clic, après un message d’accueil', async () => {
     const u = userEvent.setup()
     render(<App />)
 
@@ -116,19 +116,20 @@ describe('Bienvenue', () => {
     await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
-    // Le message d'accueil s'affiche d'abord, sans que le profil ne soit
-    // encore enregistré (sinon cet écran serait déjà quitté).
+    // Le profil est déjà connecté dès ce premier clic (évite qu'un enfant
+    // reste « à moitié connecté » si elle abandonne avant le second clic),
+    // mais le message d'accueil reste affiché tant qu'on n'a pas confirmé.
     const message = await screen.findByRole('status')
     expect(message.textContent).toMatch(/Léo/)
-    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
+    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
+    expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
 
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
-    expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
-    expect(useStore.getState().donnees.profil.nom).toBe('Dupont')
+    expect(screen.queryByRole('status')).toBe(null)
   })
 
-  it('reprend directement la partie d’un camarade existant, après un message d’accueil', async () => {
+  it('reprend directement la partie d’un camarade existant, dès le premier clic, après un message d’accueil', async () => {
     const classe = await import('../services/classe.js')
     classe.trouverCamarade.mockResolvedValueOnce({
       deviceId: 'camarade-1',
@@ -149,12 +150,12 @@ describe('Bienvenue', () => {
 
     const message = await screen.findByRole('status')
     expect(message.textContent).toMatch(/léa/)
-    expect(useStore.getState().donnees.profil.prenom).toBe('Invité')
+    expect(useStore.getState().donnees.profil.prenom).toBe('léa')
+    expect(useStore.getState().donnees.pieces).toBe(42)
 
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
 
-    expect(useStore.getState().donnees.profil.prenom).toBe('léa')
-    expect(useStore.getState().donnees.pieces).toBe(42)
+    expect(screen.queryByRole('status')).toBe(null)
   })
 
   it('affiche un message de reconnexion (pas « Salut ! ») si le personnage a été supprimé de la classe', async () => {
@@ -168,9 +169,11 @@ describe('Bienvenue', () => {
     await u.type(screen.getByLabelText('Ton prénom'), 'Léo')
     await u.type(screen.getByLabelText('Ton nom de famille'), 'Dupont')
     await u.click(screen.getByRole('button', { name: 'Jouer !' }))
-    await u.click(await screen.findByRole('button', { name: 'Jouer !' }))
 
     expect(useStore.getState().donnees.profil.prenom).toBe('Léo')
+
+    await u.click(await screen.findByRole('button', { name: 'Jouer !' }))
+
     // La reconnexion est faite : le drapeau ne doit plus réafficher cet écran
     // dédié si le personnage est de nouveau supprimé plus tard.
     expect(useStore.getState().profilSupprime).toBe(false)

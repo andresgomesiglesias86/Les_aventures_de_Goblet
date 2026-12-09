@@ -133,6 +133,21 @@ export const useStore = create((set, get) => ({
    */
   profilSupprime: false,
 
+  /**
+   * Petit mot d'accueil à afficher sur l'écran Bienvenue une fois le
+   * personnage connecté (voir `reglerIdentite`, `reprendrePersonnageCamarade`),
+   * tant que l'enfant n'a pas cliqué sur « Continuer » (voir
+   * `acquitterMessageBienvenue`). Porté par le store plutôt que par un état
+   * local de l'écran : `profilRenseigne` devient vrai dès la connexion, donc
+   * un état local serait perdu au démontage immédiat de l'écran par
+   * `App.jsx` avant que l'enfant ait pu lire le message.
+   */
+  messageBienvenue: null,
+
+  acquitterMessageBienvenue() {
+    set({ messageBienvenue: null })
+  },
+
   /** Applique une modification aux données et sauvegarde. */
   modifier(transformation) {
     const actuelles = get().donnees
@@ -928,6 +943,7 @@ export const useStore = create((set, get) => ({
       ...d,
       profil: { ...d.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
     }))
+    get().reinitialiserNavigation()
   },
 
   /**
