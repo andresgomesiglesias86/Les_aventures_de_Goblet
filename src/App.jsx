@@ -73,7 +73,12 @@ export default function App() {
   // Bienvenue occupe déjà tout l'écran et où il n'y a rien à « redécouvrir »).
   const [nouveautesOuvertes, setNouveautesOuvertes] = useState(false)
   useEffect(() => {
-    if (profilPret && !nouveautesDejaVues()) setNouveautesOuvertes(true)
+    if (profilPret && !nouveautesDejaVues()) {
+      // Marqué « vu » dès l'affichage (et non à la fermeture) : un rechargement
+      // ou une fermeture de l'app sans cliquer sur le bouton ne le refait pas revenir.
+      marquerNouveautesVues()
+      setNouveautesOuvertes(true)
+    }
   }, [profilPret])
 
   // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
