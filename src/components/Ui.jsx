@@ -319,7 +319,7 @@ export function Tuile({ icone, libelle, fond, ombre, badge, onClick, desactivee 
       onClick={desactivee ? undefined : onClick}
       disabled={desactivee}
       aria-label={desactivee && mention ? `${libelle} — ${mention}` : undefined}
-      className={`relative flex aspect-square flex-col items-center justify-center gap-2.5 rounded-4xl ${
+      className={`tuile relative flex aspect-square flex-col items-center justify-center gap-2.5 rounded-4xl ${
         desactivee ? 'cursor-not-allowed' : 'transition-transform active:translate-y-1'
       }`}
       style={

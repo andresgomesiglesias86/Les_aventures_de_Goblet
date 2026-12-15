@@ -1691,6 +1691,73 @@ export const objets = [
   },
 ]
 
+// ───── Objets de saison : n'apparaissent dans la boutique que lorsque l'admin
+// active la décoration correspondante pour toute la classe (`saison`), et sont
+// alors offerts d'office (voir `offrirCadeauxDeSaison` dans state/store.js).
+// Une fois reçus, ils restent à la joueuse même après les fêtes.
+objets.push(
+  {
+    id: 'tenue-pere-noel',
+    nom: 'Tenue de Père Noël',
+    categorie: 'tenues',
+    emplacement: 'tenue',
+    prix: 0,
+    rarete: 'commun',
+    saison: 'noel',
+    forme: 'pere-noel',
+    couleurs: { principale: '#D93A35', secondaire: '#FFFFFF' },
+  },
+  {
+    id: 'bonnet-pere-noel',
+    nom: 'Bonnet de Père Noël',
+    categorie: 'chapeaux',
+    emplacement: 'tete',
+    prix: 0,
+    rarete: 'commun',
+    saison: 'noel',
+    forme: 'bonnet-noel',
+    couleurs: { principale: '#D93A35', secondaire: '#FFFFFF' },
+  },
+  {
+    id: 'renne-pere-noel',
+    nom: 'Renne du Père Noël',
+    categorie: 'animaux',
+    emplacement: 'compagnon',
+    prix: 0,
+    rarete: 'commun',
+    saison: 'noel',
+    forme: 'renne',
+    couleurs: { principale: '#A8774F', secondaire: '#F3DDBF' },
+  },
+  {
+    // Un « effet » porté par Goblet (et non un meuble de la classe) : il se
+    // trouve ainsi dans « Mes objets », où l'enfant le cherche.
+    id: 'traineau-pere-noel',
+    nom: 'Traîneau du Père Noël',
+    categorie: 'effets',
+    emplacement: 'effet',
+    prix: 0,
+    rarete: 'commun',
+    saison: 'noel',
+    forme: 'traineau',
+    couleurs: { principale: '#D93A35', secondaire: '#F2B632' },
+  },
+)
+
+/** Identifiants des objets offerts quand la décoration de Noël est active. */
+export const CADEAUX_NOEL = objets.filter((o) => o.saison === 'noel').map((o) => o.id)
+
+/**
+ * Un objet apparaît-il dans la boutique ? Les objets de saison seulement quand
+ * leur saison est active, ou s'ils ont déjà été reçus (pour pouvoir encore les
+ * équiper après les fêtes).
+ */
+export function visibleEnBoutique(objet, { decorNoel = false, possedes = [] } = {}) {
+  if (!objet.saison) return true
+  if (possedes.includes(objet.id)) return true
+  return objet.saison === 'noel' && decorNoel
+}
+
 export const NOMS_RARETE = {
   commun: 'Commun',
   'peu-commun': 'Peu commun',

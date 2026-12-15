@@ -284,6 +284,11 @@ create table if not exists reglages_globaux (
   updated_at timestamptz not null default now()
 );
 
+-- Décoration de Noël (sapin, guirlandes, tenue de Père Noël offerte) activée
+-- ou non pour toute la classe depuis l'écran Admin. Ajoutée après coup :
+-- `add column if not exists` pour les bases déjà créées.
+alter table reglages_globaux add column if not exists decor_noel boolean not null default false;
+
 alter table reglages_globaux enable row level security;
 
 drop policy if exists "Lecture publique des réglages globaux" on reglages_globaux;

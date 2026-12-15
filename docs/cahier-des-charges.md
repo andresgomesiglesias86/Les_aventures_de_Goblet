@@ -218,11 +218,6 @@ Le transfert de sauvegarde, l'écran d'aide et le réglage « Écriture de 80 »
 - **Configuration des sujets** : désactiver un sujet pour toute la classe (`reglages_globaux`). Un sujet archivé encore
   utilisé par un test en cours reste listé dans « Sujets archivés ».
 
-### 12. Quoi de neuf
-Pop-up (`src/components/NouveautesVersion.jsx`) affiché une fois par appareil après une mise à jour notable. Chaque
-nouveauté ajoute une entrée à `NOUVEAUTES` **et** change `VERSION_NOUVEAUTES`, sinon rien ne s'affiche. Le pop-up est
-marqué comme vu dès son affichage.
-
 ## Progression visible par la joueuse
 - 0 à 5 étoiles par compétence, qui montrent le **meilleur niveau atteint** et ne baissent jamais.
 - Une baisse de difficulté reste invisible ; seule une montée peut être célébrée (« Tu deviens fort·e en dizaines ! »).

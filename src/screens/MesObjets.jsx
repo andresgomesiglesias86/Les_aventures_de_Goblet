@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore, compterMedaillesTotal } from '../state/store.js'
-import { CATEGORIES, objets as catalogue, objetsDeEmplacement, disponibilite, NOMS_RARETE } from '../config/boutique.js'
+import {
+  CATEGORIES,
+  objets as catalogue,
+  objetsDeEmplacement,
+  disponibilite,
+  NOMS_RARETE,
+  visibleEnBoutique,
+} from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import ObjetClasse from '../components/ObjetClasse.jsx'
@@ -32,6 +39,7 @@ export default function MesObjets() {
   const acheter = useStore((e) => e.acheter)
   const equiper = useStore((e) => e.equiper)
   const deposer = useStore((e) => e.deposer)
+  const decorNoel = useStore((e) => e.decorNoel)
 
   // La classe peut demander à ouvrir directement un emplacement précis
   // (ex. toucher le « + » du bureau n'y propose que ce qui va sur un bureau,
@@ -66,8 +74,11 @@ export default function MesObjets() {
 
   // Tout le catalogue de la catégorie, acheté ou non, trié du moins cher au
   // plus cher.
+  // Les objets de saison (tenue de Père Noël…) ne s'affichent que pendant leur
+  // saison ou une fois reçus.
   const liste = catalogue
     .filter((o) => o.categorie === categorie)
+    .filter((o) => visibleEnBoutique(o, { decorNoel, possedes: donnees.objets.possedes }))
     .slice()
     .sort((a, b) => prixAffiche(a) - prixAffiche(b))
 

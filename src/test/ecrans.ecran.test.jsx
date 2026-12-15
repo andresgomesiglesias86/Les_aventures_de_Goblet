@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import App from '../App.jsx'
 import { useStore, dateDuJour } from '../state/store.js'
 import { scoreMaximum } from '../config/economie.js'
-import { marquerNouveautesVues } from '../components/NouveautesVersion.jsx'
+import { CADEAUX_NOEL } from '../config/boutique.js'
 import { questionDeSaisie } from './questionDeSaisie.js'
 
 // Échéance toujours à venir : une date en dur finit par passer et le devoir
@@ -51,10 +51,6 @@ function aventureEssai() {
 
 function remettreAZero(extra = {}) {
   localStorage.clear()
-  // Le pop-up « Quoi de neuf » (voir NouveautesVersion.jsx) ne doit pas
-  // s'afficher dans ces tests : il ouvrirait un second <dialog> par-dessus
-  // celui de l'écran testé, et getByRole('dialog') échouerait partout.
-  marquerNouveautesVues()
   useStore.setState({
     donnees: {
       ...useStore.getState().donnees,
@@ -774,7 +770,10 @@ describe('Classe et Mes objets', () => {
     await u.click(screen.getByRole('button', { name: /Acheter pour/ }))
 
     expect(useStore.getState().donnees.pieces).toBeLessThan(prixAvant)
-    expect(useStore.getState().donnees.objets.possedes.length).toBe(1)
+    // Les cadeaux de Noël peuvent être offerts entre-temps si l'admin a activé
+    // la déco (réglage lu sur le serveur) : seuls les achats comptent ici.
+    const achetes = useStore.getState().donnees.objets.possedes.filter((id) => !CADEAUX_NOEL.includes(id))
+    expect(achetes.length).toBe(1)
   })
 
   it('mes objets permet d’équiper et de déséquiper un objet déjà acheté', async () => {

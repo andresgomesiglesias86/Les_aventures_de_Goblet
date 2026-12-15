@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { registerSW } from 'virtual:pwa-register'
 import { useStore, profilRenseigne } from './state/store.js'
 import Bienvenue from './screens/Bienvenue.jsx'
-import NouveautesVersion, { nouveautesDejaVues, marquerNouveautesVues } from './components/NouveautesVersion.jsx'
+import { EtincellesBoutons } from './components/DecorNoel.jsx'
 import Accueil from './screens/Accueil.jsx'
 import AventureListe from './screens/AventureListe.jsx'
 import AventureConfig from './screens/AventureConfig.jsx'
@@ -59,6 +59,8 @@ export default function App() {
   const chargerEncouragementsRecus = useStore((e) => e.chargerEncouragementsRecus)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
   const chargerSujetsDesactivesGlobalement = useStore((e) => e.chargerSujetsDesactivesGlobalement)
+  const chargerDecorNoel = useStore((e) => e.chargerDecorNoel)
+  const decorNoel = useStore((e) => e.decorNoel)
 
   // Les quatre files (cadeaux, défis reçus, résultats de défis lancés,
   // encouragements) peuvent se remplir en même temps au démarrage : on les
@@ -67,19 +69,6 @@ export default function App() {
   const cadeauxEnAttente = useStore((e) => e.fileCadeauxRecus.length > 0)
   const defisEnAttente = useStore((e) => e.fileDefisRecus.length > 0)
   const resultatsDefisEnAttente = useStore((e) => e.fileResultatsDefisRecus.length > 0)
-
-  // Pop-up « Quoi de neuf » : une seule fois par appareil, et seulement pour
-  // un personnage déjà existant (pas au tout premier lancement, où l'écran
-  // Bienvenue occupe déjà tout l'écran et où il n'y a rien à « redécouvrir »).
-  const [nouveautesOuvertes, setNouveautesOuvertes] = useState(false)
-  useEffect(() => {
-    if (profilPret && !nouveautesDejaVues()) {
-      // Marqué « vu » dès l'affichage (et non à la fermeture) : un rechargement
-      // ou une fermeture de l'app sans cliquer sur le bouton ne le refait pas revenir.
-      marquerNouveautesVues()
-      setNouveautesOuvertes(true)
-    }
-  }, [profilPret])
 
   // Pile des écrans visités, pour que le bouton « retour » du navigateur/tablette
   // revienne à l'écran précédent de l'app au lieu de quitter la page.
@@ -109,6 +98,18 @@ export default function App() {
   useEffect(() => {
     chargerSujetsDesactivesGlobalement()
   }, [chargerSujetsDesactivesGlobalement])
+
+  // Décoration de Noël (réglage admin global) : rechargée aussi dès qu'un
+  // profil est prêt, pour offrir la tenue de Père Noël au personnage tout
+  // juste créé ou rechargé.
+  useEffect(() => {
+    chargerDecorNoel()
+  }, [chargerDecorNoel, profilPret, deviceId])
+
+  // Classe `noel` sur <html> : active les petits chapeaux de neige des boutons (index.css).
+  useEffect(() => {
+    document.documentElement.classList.toggle('noel', decorNoel)
+  }, [decorNoel])
 
   // Mise à jour du service worker (nouveau déploiement) : jamais appliquée
   // automatiquement, sans quoi la page se rechargerait en silence en pleine
@@ -176,14 +177,7 @@ export default function App() {
     <>
       <motion.div key={ecran} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
         <Composant />
-        {nouveautesOuvertes ? (
-          <NouveautesVersion
-            onFermer={() => {
-              marquerNouveautesVues()
-              setNouveautesOuvertes(false)
-            }}
-          />
-        ) : cadeauxEnAttente ? (
+        {cadeauxEnAttente ? (
           <AnimationCoeurRecu />
         ) : defisEnAttente ? (
           <NotificationDefi />
@@ -194,6 +188,7 @@ export default function App() {
         )}
       </motion.div>
       <InstallationPWA />
+      {decorNoel && <EtincellesBoutons />}
     </>
   )
 }

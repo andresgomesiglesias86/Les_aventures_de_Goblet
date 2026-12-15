@@ -65,13 +65,13 @@ depuis, et ces changements priment sur le cahier des charges.
   (tableau d'ids de compétences), réglé par l'action du store `reglerSujetExercice(id, visible)`.
   `competencesAuProgramme` (`src/state/store.js`) applique ce filtre après celui des devoirs/tests,
   donc l'écran `Exercice.jsx` n'a rien à savoir de ce réglage.
+- **Décoration de Noël** : réglage global `decor_noel` (table `reglages_globaux`), interrupteur dans l'écran
+  Admin, état `decorNoel` du store (dernière valeur gardée en `localStorage`). Actif : sapin à la place de
+  l'arbre de l'accueil, neige, guirlandes (bannière, classes, haut des boutons via la classe `noel` sur
+  `<html>`), étincelles à l'appui des boutons (`src/components/DecorNoel.jsx`), et objets de saison
+  offerts (`saison: 'noel'`, `CADEAUX_NOEL` dans `src/config/boutique.js` : tenue, bonnet, renne,
+  traîneau volant) que l'élève garde ensuite. Hors saison, ces objets sont cachés de la boutique.
 - **Icônes** : SVG plats (dans `src/assets/svg/`) à la place des emojis du cahier des charges.
-- **Pop-up « Quoi de neuf »** (`src/components/NouveautesVersion.jsx`) : chaque fois qu'une nouveauté
-  notable est ajoutée à l'app (nouvel écran, nouvelle fonctionnalité de jeu, etc.), ajoute une entrée au
-  tableau `NOUVEAUTES` **et** change la constante `VERSION_NOUVEAUTES` (ex. date du jour + suffixe) —
-  c'est ce changement de valeur, comparé à ce qui est stocké en `localStorage`, qui fait réapparaître le
-  pop-up au lancement suivant pour les joueuses qui l'avaient déjà vu. Oublier de changer
-  `VERSION_NOUVEAUTES` revient à ne rien annoncer du tout.
 
 
 ## Références visuelles

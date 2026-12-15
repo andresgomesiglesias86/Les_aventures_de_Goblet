@@ -2,6 +2,8 @@ import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
 import Goblet from './Goblet.jsx'
 import ObjetClasse from './ObjetClasse.jsx'
 import { Plus } from './Icones.jsx'
+import { GuirlandeLumineuse } from './DecorNoel.jsx'
+import { useStore } from '../state/store.js'
 
 // Point le plus bas dessiné (sur 100) de chaque forme posée sur le bureau ou
 // l'étagère : sert à caler précisément sa base sur le meuble (voir decalageY).
@@ -20,6 +22,8 @@ const MARGE_BASSE = {
  * objets (lecture seule, pour voir en direct un meuble avant de l'acheter).
  */
 export default function SceneClasse({ equipes, sexe, tableau, onChoisirEmplacement, interactive = true }) {
+  // Décoration de Noël réglée par l'admin pour toute la classe.
+  const decorNoel = useStore((e) => e.decorNoel)
   return (
     <div className="relative w-full overflow-hidden rounded-4xl shrink-0" style={{ aspectRatio: '350 / 400' }}>
       <svg viewBox="0 0 350 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
@@ -55,6 +59,21 @@ export default function SceneClasse({ equipes, sexe, tableau, onChoisirEmplaceme
         <rect x="30" y="225" width="9" height="56" fill="#A8774F" />
         <rect x="87" y="225" width="9" height="56" fill="#A8774F" />
         <rect x="30" y="236" width="66" height="8" fill="#B87F4C" />
+
+        {/* Neige à la fenêtre pendant la décoration de Noël */}
+        {decorNoel && (
+          <g fill="#FFFFFF">
+            <path d="M272 112 q16 -8 31 0 t31 0 v8 h-62 Z" />
+            <circle cx="282" cy="58" r="1.8" />
+            <circle cx="318" cy="62" r="1.6" />
+            <circle cx="310" cy="94" r="1.8" />
+            <circle cx="284" cy="96" r="1.5" />
+            <circle cx="326" cy="88" r="1.5" />
+          </g>
+        )}
+
+        {/* Guirlandes lumineuses de Noël le long du haut du mur */}
+        {decorNoel && <GuirlandeLumineuse largeur={350} y={2} festons={5} creux={9} rayon={4.5} />}
 
         {/* Tapis sous Goblet */}
         <ellipse cx="175" cy="352" rx="88" ry="26" fill="#F7D9C4" />

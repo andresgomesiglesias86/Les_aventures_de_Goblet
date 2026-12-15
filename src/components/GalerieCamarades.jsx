@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import Goblet from './Goblet.jsx'
 import { Piece, Coeur, Etoile, Eclair, BulleEncouragement } from './Icones.jsx'
 import { Modale } from './Ui.jsx'
+import { GuirlandeLumineuse, Sapin } from './DecorNoel.jsx'
 import { chargerCamarades } from '../services/classe.js'
 import { encouragements } from '../config/encouragements.js'
 import { useStore, PRIX_COEUR, PRIX_DON_PIECES } from '../state/store.js'
@@ -189,6 +190,8 @@ export default function GalerieCamarades() {
   const demarrerDefiAller = useStore((e) => e.demarrerDefiAller)
   const envoyerEncouragement = useStore((e) => e.envoyerEncouragement)
   const reglerCoeursRecus = useStore((e) => e.reglerCoeursRecus)
+  // Décoration de Noël réglée par l'admin pour toute la classe.
+  const decorNoel = useStore((e) => e.decorNoel)
 
   // Le sol (bande brune) va de 30 % à 100 % de la hauteur de la scène. Les
   // pieds de chaque Goblet doivent toujours rester entre SOL_HAUT et SOL_BAS,
@@ -345,6 +348,33 @@ export default function GalerieCamarades() {
           {/* Porte, touche le sol (y=126) */}
           <rect x="296" y="56" width="38" height="70" rx="5" fill="#D68A4F" stroke="#A8774F" strokeWidth="5" />
           <circle cx="322" cy="91" r="3" fill="#F2B632" />
+
+          {decorNoel && (
+            <g>
+              {/* Neige sur le rebord et flocons derrière la vitre */}
+              <path d="M26 90 q15 -6 30 0 t30 0 v6 h-60 Z" fill="#FFFFFF" />
+              <g fill="#FFFFFF">
+                <circle cx="34" cy="38" r="1.8" />
+                <circle cx="68" cy="40" r="1.6" />
+                <circle cx="46" cy="70" r="1.6" />
+                <circle cx="74" cy="76" r="1.8" />
+                <circle cx="36" cy="80" r="1.4" />
+              </g>
+
+              {/* Couronne de Noël sur la porte */}
+              <circle cx="315" cy="71" r="9" fill="none" stroke="#2B7A45" strokeWidth="5.5" />
+              <circle cx="309" cy="66" r="1.8" fill="#F2655F" />
+              <circle cx="321" cy="68" r="1.8" fill="#F2655F" />
+              <circle cx="311" cy="77" r="1.8" fill="#F2655F" />
+              <path d="M311 79 L315 76 L319 79 L317 84 L315 81 L313 84 Z" fill="#F2655F" />
+
+              {/* Petit sapin décoré entre la fenêtre et le tableau */}
+              <Sapin x={104} y={127} hauteur={54} />
+
+              {/* Guirlande lumineuse le long du haut du mur */}
+              <GuirlandeLumineuse largeur={350} y={2} festons={5} creux={8} rayon={4} />
+            </g>
+          )}
         </svg>
 
         {/* Camarades debout sur le sol de la classe, chacun·e se promène sur place

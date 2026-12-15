@@ -4,6 +4,7 @@ import { useStore, compterMedaillesTotal, devoirsArchivesTries, exerciceJournali
 import { progressionNiveau } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import FondEcran from '../components/FondEcran.jsx'
+import { GuirlandeLumineuse, NeigeQuiTombe, Sapin } from '../components/DecorNoel.jsx'
 import { objetParId } from '../config/boutique.js'
 import { Page, CompteurPieces, CompteurMedailles, CompteurCoeurs, CompteurNiveau, Bulle, Tuile, Legende } from '../components/Ui.jsx'
 import {
@@ -24,6 +25,7 @@ export default function Accueil() {
   const aller = useStore((e) => e.aller)
   const choisirMatiere = useStore((e) => e.choisirMatiere)
   const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
+  const decorNoel = useStore((e) => e.decorNoel)
   const demarrerExerciceJournalier = useStore((e) => e.demarrerExerciceJournalier)
   const [menuAutreOuvert, setMenuAutreOuvert] = useState(false)
 
@@ -101,19 +103,43 @@ export default function Accueil() {
               <circle cx="54" cy="25" r="13" />
               <circle cx="68" cy="31" r="9" />
             </g>
-            <ellipse cx="120" cy="215" rx="240" ry="70" fill="#BFE3A8" />
-            <ellipse cx="330" cy="205" rx="120" ry="50" fill="#A9D893" />
-            <g>
-              <rect x="306" y="120" width="8" height="30" rx="3" fill="#A8774F" />
-              <circle cx="310" cy="112" r="20" fill="#86C77A" />
-            </g>
-            <g fill="#F7A8A8">
-              <circle cx="190" cy="168" r="4" />
-              <circle cx="226" cy="176" r="4" />
-            </g>
-            <g fill="#FFE49A">
-              <circle cx="30" cy="172" r="4" />
-            </g>
+            {/* Collines enneigées pendant la décoration de Noël */}
+            <ellipse cx="120" cy="215" rx="240" ry="70" fill={decorNoel ? '#F4F8FB' : '#BFE3A8'} />
+            <ellipse cx="330" cy="205" rx="120" ry="50" fill={decorNoel ? '#E3EDF5' : '#A9D893'} />
+            {/* Décoration de Noël (réglage admin) : un sapin décoré remplace l'arbre. */}
+            {decorNoel ? (
+              <Sapin x={310} y={154} hauteur={96} />
+            ) : (
+              <g>
+                <rect x="306" y="120" width="8" height="30" rx="3" fill="#A8774F" />
+                <circle cx="310" cy="112" r="20" fill="#86C77A" />
+              </g>
+            )}
+            {/* Petites fleurs dans l'herbe, cachées sous la neige à Noël */}
+            {!decorNoel && (
+              <>
+                <g fill="#F7A8A8">
+                  <circle cx="190" cy="168" r="4" />
+                  <circle cx="226" cy="176" r="4" />
+                </g>
+                <g fill="#FFE49A">
+                  <circle cx="30" cy="172" r="4" />
+                </g>
+              </>
+            )}
+          </svg>
+        )}
+
+        {/* Neige qui tombe et guirlande lumineuse, par-dessus n'importe quel fond. */}
+        {decorNoel && <NeigeQuiTombe />}
+        {decorNoel && (
+          <svg
+            viewBox="0 0 350 60"
+            preserveAspectRatio="xMidYMin slice"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[60px] w-full sm:h-[72px]"
+            aria-hidden="true"
+          >
+            <GuirlandeLumineuse largeur={350} y={-2} festons={5} creux={11} rayon={4} />
           </svg>
         )}
 
@@ -126,8 +152,8 @@ export default function Accueil() {
         </div>
 
         <Bulle
-          className="absolute left-[42%] top-1/2 max-w-[48%] -translate-y-1/2 px-2.5 py-1.5 leading-snug sm:top-6 sm:translate-y-0 sm:px-4 sm:py-3.5"
-          style={{ fontSize: 'clamp(10px, 3.2vw, 16px)' }}
+          className="absolute left-1/2 top-[62%] max-w-[48%] -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 leading-snug sm:top-16 sm:translate-y-0 sm:px-4 sm:py-3.5"
+          style={{ fontSize: 'clamp(10px, 3.2vw, 16px)', background: 'rgba(255,255,255,0.3)', boxShadow: 'none' }}
         >
           Salut {donnees.profil.prenom}, je m’appelle Goblet&nbsp;! On joue ensemble&nbsp;?
         </Bulle>

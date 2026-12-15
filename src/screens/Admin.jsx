@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useStore, MATIERES } from '../state/store.js'
-import { Page, EnTete, SectionRepliable, Legende, Modale } from '../components/Ui.jsx'
+import { Page, EnTete, SectionRepliable, Legende, Modale, Interrupteur } from '../components/Ui.jsx'
 import {
   chargerTousLesPersonnages,
   modifierPersonnageAdmin,
   supprimerPersonnageAdmin,
   chargerSujetsDesactivesGlobalement,
   enregistrerSujetsDesactivesGlobalement,
+  chargerDecorNoel,
+  enregistrerDecorNoel,
   CLASSES,
 } from '../services/classe.js'
 import { chargerLogs, viderLogs } from '../services/logs.js'
@@ -99,6 +101,33 @@ export default function Admin() {
   // de le réactiver depuis l'écran) ; seule la mention « encore utilisé par
   // un devoir » dépend d'un devoir par défaut qui le couvre encore.
   const sujetsArchivesAffiches = toutesLesCompetences.filter((c) => sujetsArchives.includes(c.id))
+
+  // ───────────────────────── Décoration de Noël ─────────────────────────
+  // Réglage global : sapin, guirlandes et tenue de Père Noël offerte pour
+  // toute la classe. Appliqué aussi tout de suite sur cet appareil.
+  const appliquerDecorNoel = useStore((e) => e.appliquerDecorNoel)
+  const [decorNoel, setDecorNoel] = useState(null) // null = chargement
+  const [erreurDecorNoel, setErreurDecorNoel] = useState(false)
+
+  useEffect(() => {
+    chargerDecorNoel().then((resultat) => {
+      if (resultat.ok) setDecorNoel(resultat.actif)
+      else setErreurDecorNoel(true)
+    })
+  }, [])
+
+  const basculerDecorNoel = async (actif) => {
+    const precedent = decorNoel
+    setDecorNoel(actif)
+    setErreurDecorNoel(false)
+    const resultat = await enregistrerDecorNoel(actif)
+    if (resultat.ok) {
+      appliquerDecorNoel(actif)
+    } else {
+      setDecorNoel(precedent)
+      setErreurDecorNoel(true)
+    }
+  }
 
   // ───────────────────────── Vider le cache ─────────────────────────
   const [cacheVide, setCacheVide] = useState(false)
@@ -329,6 +358,31 @@ export default function Admin() {
           </div>
         )}
       </SectionRepliable>
+
+      {/* ───── Décoration de Noël ───── */}
+      <section className="carte flex flex-col gap-3 p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <Legende>Décoration de Noël</Legende>
+            <span className="text-[12px] font-extrabold text-doux">
+              Pour toute la classe : un sapin à la place de l’arbre, des guirlandes, et une tenue de Père Noël
+              offerte à chaque élève (qui la garde ensuite).
+            </span>
+          </div>
+          <Interrupteur
+            actif={Boolean(decorNoel)}
+            disabled={decorNoel === null}
+            onChange={basculerDecorNoel}
+            libelle="Activer la décoration de Noël pour toute la classe"
+          />
+        </div>
+        {erreurDecorNoel && (
+          <p className="text-[13px] font-extrabold text-corail-fonce">
+            Réglage impossible à lire ou à enregistrer : vérifie la connexion, et que la colonne « decor_noel » existe
+            (rejoue supabase/schema.sql).
+          </p>
+        )}
+      </section>
 
       {/* ───── Cache ───── */}
       <section className="carte flex flex-col gap-3 p-5">

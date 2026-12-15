@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { objets, CATEGORIES, disponibilite, objetParId, objetsDe } from './boutique.js'
+import { objets, CATEGORIES, disponibilite, objetParId, objetsDe, CADEAUX_NOEL, visibleEnBoutique } from './boutique.js'
 
 describe('catalogue', () => {
   it('chaque objet a une catégorie connue et un prix valide', () => {
@@ -58,5 +58,20 @@ describe('disponibilite', () => {
   it('laisse toujours disponible un objet sans condition', () => {
     const objet = objetsDe('mobilier')[0]
     expect(disponibilite(objet, 0).disponible).toBe(true)
+  })
+})
+
+describe('objets de Noël', () => {
+  it('la tenue et le bonnet de Père Noël sont des cadeaux gratuits', () => {
+    expect(CADEAUX_NOEL).toEqual(expect.arrayContaining(['tenue-pere-noel', 'bonnet-pere-noel']))
+    for (const id of CADEAUX_NOEL) expect(objetParId(id).prix).toBe(0)
+  })
+
+  it('n’apparaissent en boutique que si la déco est active, ou une fois reçus', () => {
+    const tenue = objetParId('tenue-pere-noel')
+    expect(visibleEnBoutique(tenue, { decorNoel: false, possedes: [] })).toBe(false)
+    expect(visibleEnBoutique(tenue, { decorNoel: true, possedes: [] })).toBe(true)
+    expect(visibleEnBoutique(tenue, { decorNoel: false, possedes: ['tenue-pere-noel'] })).toBe(true)
+    expect(visibleEnBoutique(objetParId('bonnet-pompon'), { decorNoel: false })).toBe(true)
   })
 })

@@ -313,6 +313,29 @@ function dessin(forme, p, s, motif) {
         </g>
       )
 
+    case 'pere-noel':
+      return (
+        <g>
+          <path d="M28 32 H72 L80 46 L70 50 V82 H30 V50 L20 46 Z" fill={p} />
+          <rect x="18" y="42" width="11" height="7" rx="3" fill={s} transform="rotate(28 23 45)" />
+          <rect x="71" y="42" width="11" height="7" rx="3" fill={s} transform="rotate(-28 77 45)" />
+          <path d="M38 32 Q50 40 62 32" stroke={s} strokeWidth="6" fill="none" strokeLinecap="round" />
+          <rect x="46" y="34" width="8" height="40" rx="2" fill={s} />
+          <rect x="30" y="58" width="40" height="7" fill="#3A2E39" />
+          <rect x="44" y="56" width="12" height="11" rx="2" fill="none" stroke="#F2B632" strokeWidth="2.5" />
+          <rect x="28" y="74" width="44" height="10" rx="5" fill={s} />
+        </g>
+      )
+
+    case 'bonnet-noel':
+      return (
+        <g>
+          <path d="M24 66 C24 34 60 20 76 34 C82 40 86 48 88 56 L80 58 C78 52 74 48 70 46 C74 54 76 60 76 66 Z" fill={p} />
+          <rect x="20" y="60" width="60" height="12" rx="6" fill={s} />
+          <circle cx="84" cy="62" r="8" fill={s} />
+        </g>
+      )
+
     case 'costume-heros':
       return (
         <g>
@@ -380,6 +403,52 @@ function dessin(forme, p, s, motif) {
           <path d="M53 45 Q56 48 59 45" stroke="#3A2E39" strokeWidth="2" fill="none" strokeLinecap="round" />
           <ellipse cx="50" cy="72" rx="14" ry="9" fill={s} />
           <path d="M24 62 Q10 48 18 36" stroke={p} strokeWidth="9" fill="none" strokeLinecap="round" />
+        </g>
+      )
+
+    case 'renne':
+      return (
+        <g>
+          <ellipse cx="46" cy="90" rx="30" ry="5" fill="#3A2E39" opacity="0.1" />
+          {[28, 36, 52, 60].map((x) => (
+            <rect key={x} x={x} y="66" width="6" height="22" rx="3" fill="#6E4630" />
+          ))}
+          <circle cx="20" cy="58" r="5" fill={s} />
+          <ellipse cx="44" cy="62" rx="24" ry="14" fill={p} />
+          <ellipse cx="44" cy="68" rx="13" ry="6" fill={s} />
+          <path d="M56 58 L62 34 L72 36 L68 62 Z" fill={p} />
+          <path
+            d="M62 28 L56 10 M59 18 L50 14 M72 28 L78 10 M75 18 L84 14"
+            stroke="#8A5A3B"
+            strokeWidth="4"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <ellipse cx="68" cy="34" rx="12" ry="11" fill={p} />
+          <ellipse cx="77" cy="39" rx="7" ry="5.5" fill={s} />
+          <circle cx="83" cy="38" r="4.5" fill="#F2655F" />
+          <circle cx="67" cy="31" r="2.6" fill="#3A2E39" />
+        </g>
+      )
+
+    case 'traineau':
+      return (
+        <g>
+          <ellipse cx="50" cy="90" rx="40" ry="5" fill="#3A2E39" opacity="0.1" />
+          {/* Patins dorés recourbés à l'avant */}
+          <path d="M10 84 H78 Q92 84 90 72 Q88 66 82 68" stroke={s} strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M28 84 V74 M64 84 V74" stroke={s} strokeWidth="4" strokeLinecap="round" />
+          {/* Cadeaux chargés à l'arrière */}
+          <rect x="22" y="34" width="18" height="18" rx="2" fill="#6FA8DC" />
+          <path d="M31 34 V52 M22 43 H40" stroke="#FFE49A" strokeWidth="3" />
+          <rect x="40" y="40" width="16" height="14" rx="2" fill="#2B7A45" />
+          <path d="M48 40 V54" stroke="#F2655F" strokeWidth="3" />
+          {/* Caisse rouge, dossier haut à l'arrière */}
+          <path d="M14 34 Q12 26 22 26 H24 V50 H62 Q78 50 80 62 L76 76 H16 Z" fill={p} />
+          <path d="M18 60 H74" stroke={s} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="30" cy="68" r="3" fill={s} />
+          <circle cx="46" cy="68" r="3" fill={s} />
+          <circle cx="62" cy="68" r="3" fill={s} />
         </g>
       )
 

@@ -5,7 +5,7 @@ import maths from '../subjects/maths/index.js'
 import francais from '../subjects/francais/index.js'
 import musique from '../subjects/musique/index.js'
 import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES, BONUS_CHATEAU } from '../config/economie.js'
-import { objetParId, disponibilite } from '../config/boutique.js'
+import { objetParId, disponibilite, CADEAUX_NOEL } from '../config/boutique.js'
 import { prixAffiche } from '../config/economie.js'
 import {
   lireMaitrise,
@@ -37,6 +37,7 @@ import {
   chargerEncouragementsNonVus,
   marquerEncouragementsVus,
   chargerSujetsDesactivesGlobalement,
+  chargerDecorNoel,
 } from '../services/classe.js'
 import { sonBonneReponse, sonMauvaiseReponse } from '../utils/sons.js'
 export const PRIX_COEUR = 5
@@ -1247,7 +1248,62 @@ export const useStore = create((set, get) => ({
     const resultat = await chargerSujetsDesactivesGlobalement()
     if (resultat.ok) set({ sujetsDesactivesGlobalement: resultat.sujets })
   },
+
+  // Décoration de Noël pour toute la classe (sapin, guirlandes, tenue de Père
+  // Noël offerte), réglée depuis l'écran Admin. La dernière valeur connue est
+  // gardée en local pour que la déco reste affichée hors ligne.
+  decorNoel: lireDecorNoelLocal(),
+
+  async chargerDecorNoel() {
+    const resultat = await chargerDecorNoel()
+    if (!resultat.ok) return
+    ecrireDecorNoelLocal(resultat.actif)
+    set({ decorNoel: resultat.actif })
+    get().offrirCadeauxDeSaison()
+  },
+
+  /** Réglage appliqué tout de suite sur cet appareil (l'admin vient de le changer). */
+  appliquerDecorNoel(actif) {
+    ecrireDecorNoelLocal(actif)
+    set({ decorNoel: actif })
+    get().offrirCadeauxDeSaison()
+  },
+
+  /**
+   * Offre les objets de Noël (tenue et bonnet de Père Noël) quand la déco est
+   * active : ajoutés aux objets possédés, sans les équiper d'office (la
+   * joueuse choisit de les porter dans « Mes objets »). Rien tant qu'aucun
+   * personnage n'est créé.
+   */
+  offrirCadeauxDeSaison() {
+    const { decorNoel, donnees } = get()
+    if (!decorNoel || !donnees || !profilRenseigne(donnees)) return
+    const manquants = CADEAUX_NOEL.filter((id) => !donnees.objets.possedes.includes(id))
+    if (manquants.length === 0) return
+    get().modifier((d) => ({
+      ...d,
+      objets: { ...d.objets, possedes: [...d.objets.possedes, ...manquants] },
+    }))
+  },
 }))
+
+const CLE_DECOR_NOEL = 'goblet-decor-noel'
+
+function lireDecorNoelLocal() {
+  try {
+    return window.localStorage.getItem(CLE_DECOR_NOEL) === '1'
+  } catch {
+    return false
+  }
+}
+
+function ecrireDecorNoelLocal(actif) {
+  try {
+    window.localStorage.setItem(CLE_DECOR_NOEL, actif ? '1' : '0')
+  } catch {
+    // Stockage indisponible (navigation privée stricte) : la déco suivra le serveur.
+  }
+}
 
 // ───────────────────────── Sélecteurs ─────────────────────────
 

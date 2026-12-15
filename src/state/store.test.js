@@ -1227,3 +1227,22 @@ describe('persistance', () => {
     expect(storage.load().pieces).toBe(321)
   })
 })
+
+describe('décoration de Noël', () => {
+  it('offre la tenue, le bonnet, le renne et le traîneau du Père Noël quand l’admin active la déco, sans les équiper', () => {
+    useStore.setState((s) => ({ donnees: { ...s.donnees, profil: { ...s.donnees.profil, prenom: 'Léa' } } }))
+    useStore.getState().appliquerDecorNoel(true)
+    const { possedes, equipes } = useStore.getState().donnees.objets
+    expect(possedes).toEqual(
+      expect.arrayContaining(['tenue-pere-noel', 'bonnet-pere-noel', 'renne-pere-noel', 'traineau-pere-noel']),
+    )
+    expect(equipes.tenue).toBeUndefined()
+    useStore.getState().appliquerDecorNoel(false)
+  })
+
+  it('n’offre rien quand la déco est éteinte', () => {
+    useStore.setState((s) => ({ donnees: { ...s.donnees, profil: { ...s.donnees.profil, prenom: 'Léa' } } }))
+    useStore.getState().appliquerDecorNoel(false)
+    expect(useStore.getState().donnees.objets.possedes).not.toContain('tenue-pere-noel')
+  })
+})

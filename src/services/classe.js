@@ -683,3 +683,41 @@ export async function enregistrerSujetsDesactivesGlobalement(sujets) {
     return { ok: false }
   }
 }
+
+/**
+ * Lit si la décoration de Noël est activée pour toute la classe (réglage admin
+ * global). Requête séparée de celle des sujets désactivés : si la colonne
+ * `decor_noel` n'existe pas encore côté serveur (schéma pas rejoué), seule
+ * cette lecture échoue et la déco reste simplement éteinte.
+ */
+export async function chargerDecorNoel() {
+  if (!supabase) return { ok: false }
+  try {
+    const { data, error } = await supabase
+      .from('reglages_globaux')
+      .select('decor_noel')
+      .eq('id', 'global')
+      .maybeSingle()
+    if (error) throw error
+    return { ok: true, actif: Boolean(data?.decor_noel) }
+  } catch (erreur) {
+    console.warn('Chargement de la décoration de Noël impossible.', erreur)
+    return { ok: false }
+  }
+}
+
+/** Active ou désactive la décoration de Noël pour toute la classe. */
+export async function enregistrerDecorNoel(actif) {
+  if (!supabase) return { ok: false }
+  try {
+    const { error } = await supabase
+      .from('reglages_globaux')
+      .upsert({ id: 'global', decor_noel: actif, updated_at: new Date().toISOString() })
+    if (error) throw error
+    return { ok: true }
+  } catch (erreur) {
+    console.warn('Enregistrement de la décoration de Noël impossible.', erreur)
+    journaliser('erreur', 'Enregistrement admin de la décoration de Noël impossible.', { erreur: String(erreur) })
+    return { ok: false }
+  }
+}
