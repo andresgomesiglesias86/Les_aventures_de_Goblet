@@ -38,24 +38,31 @@ function extraireProgression(donnees) {
   }
 }
 
-/** Envoie le personnage courant vers Supabase. Silencieux en cas d'échec. */
+/**
+ * Envoie le personnage courant vers Supabase. Ne lève jamais d'erreur, mais
+ * renvoie `{ ok: false }` si l'écriture a échoué (hors ligne, refus du
+ * serveur) : supabase-js ne lève pas d'exception sur une erreur SQL, il la
+ * renvoie dans `error`, qu'il faut donc vérifier à la main.
+ * @returns {Promise<{ ok: boolean }>}
+ */
 export async function synchroniserPersonnage(donnees) {
-  if (!supabase) return
+  if (!supabase) return { ok: true }
   // Tant que l'enfant n'a pas choisi son prénom, le personnage reste local :
   // inutile de montrer un « Invité » dans la galerie de classe.
-  if (donnees.profil.prenom === 'Invité') return
+  if (donnees.profil.prenom === 'Invité') return { ok: true }
   try {
     // `classe_id` n'est volontairement envoyé qu'à la création (absent de cet
     // upsert sinon) : seul l'admin doit pouvoir la changer ensuite (voir
     // `modifierPersonnageAdmin`), jamais une resynchronisation normale qui
     // écraserait un déplacement fait côté Admin.
-    const { data: existe } = await supabase
+    const { data: existe, error: erreurLecture } = await supabase
       .from('personnages')
       .select('device_id')
       .eq('device_id', donnees.deviceId)
       .maybeSingle()
+    if (erreurLecture) throw erreurLecture
 
-    await supabase.from('personnages').upsert({
+    const { error } = await supabase.from('personnages').upsert({
       device_id: donnees.deviceId,
       ...(existe ? {} : { classe_id: CLASSE_PAR_DEFAUT }),
       prenom: donnees.profil.prenom,
@@ -69,9 +76,17 @@ export async function synchroniserPersonnage(donnees) {
       progression: extraireProgression(donnees),
       updated_at: new Date().toISOString(),
     })
+    if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.warn('Synchronisation du personnage impossible.', erreur)
-    journaliser('erreur', 'Synchronisation du personnage impossible.', { erreur: String(erreur) }, donnees.deviceId)
+    journaliser(
+      'erreur',
+      'Synchronisation du personnage impossible.',
+      { erreur: erreur?.message ?? String(erreur) },
+      donnees.deviceId,
+    )
+    return { ok: false }
   }
 }
 

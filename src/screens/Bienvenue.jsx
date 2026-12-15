@@ -63,6 +63,7 @@ export default function Bienvenue({ reconnexion = false }) {
   const [prenom, setPrenom] = useState('')
   const [nom, setNom] = useState('')
   const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState(null)
 
   // Phase 2 (posée par la phase 1, jouée au clic sur « Continuer ») : charge
   // dans le store le camarade trouvé, ou l'identité tout juste créée en base.
@@ -83,12 +84,20 @@ export default function Bienvenue({ reconnexion = false }) {
       // `App.jsx` dès la phase 2 (`synchroniserPersonnageMaintenant`)
       // pourrait arriver avant que cette écriture soit visible côté serveur,
       // et croire à tort le personnage supprimé.
-      await synchroniserPersonnage({
+      const ecriture = await synchroniserPersonnage({
         ...donnees,
         profil: { ...donnees.profil, nom: capitaliser(nomPropre), prenom: capitaliser(prenomPropre) },
       })
+      // Écriture refusée ou hors ligne : continuer ferait croire le
+      // personnage supprimé juste après. On laisse l'enfant réessayer.
+      if (ecriture?.ok === false) {
+        setEnCours(false)
+        setErreur('Oups, Goblet n’arrive pas à joindre la classe. Vérifie internet et réessaie !')
+        return
+      }
     }
     setEnCours(false)
+    setErreur(null)
 
     // Pose le message avant que la phase 2 ne charge l'identité : `App.jsx`
     // relit `profilPret` et `messageBienvenue` au même rendu, donc l'un et
@@ -147,6 +156,11 @@ export default function Bienvenue({ reconnexion = false }) {
               placeholder="Ton nom"
               aria-label="Ton nom de famille"
             />
+            {erreur && (
+              <p className="text-center text-[14px] font-extrabold leading-snug text-corail-fonce" role="alert">
+                {erreur}
+              </p>
+            )}
             <button
               type="submit"
               className="bouton-principal w-full"

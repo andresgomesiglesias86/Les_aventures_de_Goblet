@@ -826,6 +826,19 @@ describe('création d’un nouveau personnage', () => {
     )
   })
 
+  it('ne bascule pas sur le nouveau personnage si l’écriture Supabase échoue', async () => {
+    const classe = await import('../services/classe.js')
+    useStore.getState().modifier((d) => ({ ...d, profil: { ...d.profil, prenom: 'Andres' } }))
+    const deviceId = useStore.getState().donnees.deviceId
+    classe.synchroniserPersonnage.mockResolvedValueOnce({ ok: false })
+
+    const resultat = await useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
+
+    expect(resultat.ok).toBe(false)
+    expect(useStore.getState().donnees.deviceId).toBe(deviceId)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Andres')
+  })
+
   it('reprendre une archive existante restaure sa partie', () => {
     const archive = storage.archiver({ ...useStore.getState().donnees, pieces: 42, profil: { ...useStore.getState().donnees.profil, prenom: 'Andres' } })
     useStore.setState({ archives: storage.listerArchives() })
@@ -912,7 +925,10 @@ describe('synchronisation au chargement — la base fait autorité', () => {
 describe('reconnexion après suppression du personnage', () => {
   it('efface la partie locale et demande la reconnexion si Supabase ne connaît plus ce deviceId', async () => {
     const classe = await import('../services/classe.js')
-    classe.monPersonnage.mockResolvedValueOnce({ ok: false, raison: 'supprime' })
+    // Introuvable deux fois de suite (lecture, puis revérification).
+    classe.monPersonnage
+      .mockResolvedValueOnce({ ok: false, raison: 'supprime' })
+      .mockResolvedValueOnce({ ok: false, raison: 'supprime' })
     useStore.getState().modifier((d) => ({ ...d, pieces: 250, profil: { ...d.profil, prenom: 'Andres' } }))
 
     await useStore.getState().synchroniserPersonnageMaintenant()
@@ -923,6 +939,35 @@ describe('reconnexion après suppression du personnage', () => {
 
     // On ne contamine pas les tests suivants.
     useStore.setState({ profilSupprime: false })
+  })
+
+  it('n’efface rien si la ligne apparaît à la revérification (personnage tout juste créé)', async () => {
+    const classe = await import('../services/classe.js')
+    classe.monPersonnage
+      .mockResolvedValueOnce({ ok: false, raison: 'supprime' })
+      .mockResolvedValueOnce({ ok: true, pieces: 250, coeursRecus: 0, medailles: 0, xp: 0, prenom: 'Andres', nom: 'Goblet', sexe: 'fille', equipes: {}, progression: {}, classeId: 'invite' })
+    useStore.getState().modifier((d) => ({ ...d, pieces: 250, profil: { ...d.profil, prenom: 'Andres' } }))
+
+    await useStore.getState().synchroniserPersonnageMaintenant()
+
+    expect(useStore.getState().profilSupprime).toBe(false)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Andres')
+  })
+
+  it('ignore la réponse si le personnage actif a changé pendant la requête', async () => {
+    const classe = await import('../services/classe.js')
+    let repondre
+    classe.monPersonnage.mockImplementationOnce(() => new Promise((r) => (repondre = r)))
+    useStore.getState().modifier((d) => ({ ...d, profil: { ...d.profil, prenom: 'Andres' } }))
+
+    const enCours = useStore.getState().synchroniserPersonnageMaintenant()
+    // Pendant la requête, un nouveau personnage est créé (nouveau deviceId).
+    useStore.getState().modifier((d) => ({ ...d, deviceId: 'nouveau-device', profil: { ...d.profil, prenom: 'Lina' } }))
+    repondre({ ok: false, raison: 'supprime' })
+    await enCours
+
+    expect(useStore.getState().profilSupprime).toBe(false)
+    expect(useStore.getState().donnees.profil.prenom).toBe('Lina')
   })
 
   it('ne touche à rien si Supabase est juste indisponible (pas de raison « supprime »)', async () => {

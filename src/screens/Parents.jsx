@@ -523,8 +523,12 @@ export default function Parents() {
                 return
               }
               setValidationEnCours(true)
-              await creerNouveauPersonnage(nom, prenom)
+              const creation = await creerNouveauPersonnage(nom, prenom)
               setValidationEnCours(false)
+              if (creation?.ok === false) {
+                setErreurPersonnage('Impossible de créer le personnage pour l’instant. Vérifie la connexion internet et réessaie.')
+                return
+              }
               setActionPersonnage(null)
               aller('accueil')
             }}

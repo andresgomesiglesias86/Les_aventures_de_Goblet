@@ -55,6 +55,10 @@ export const TOUTES_MATIERES = { ...MATIERES, ...SUJETS_AUTRES }
 
 const donneesInitiales = storage.load()
 
+// Attente avant de revérifier un personnage introuvable sur Supabase, avant
+// d'effacer la partie (voir `synchroniserPersonnageMaintenant`). Nulle en test.
+const DELAI_REVERIFICATION_SUPPRESSION = import.meta.env.MODE === 'test' ? 0 : 1500
+
 /** Clé d'un niveau dans `resultats`. */
 export function cleNiveau(idMonde, numeroNiveau) {
   return `${idMonde}/${numeroNiveau}`
@@ -94,7 +98,24 @@ export const useStore = create((set, get) => ({
    * continuer à s'afficher après un rechargement de page.
    */
   async synchroniserPersonnageMaintenant() {
-    const resultat = await monPersonnage(get().donnees.deviceId)
+    const deviceId = get().donnees.deviceId
+    // Le personnage actif peut changer pendant la requête (« Créer » ou
+    // « Charger » sur l'écran Parents) : la réponse concerne alors l'ancien
+    // personnage et ne doit ni écraser le nouveau, ni l'effacer.
+    const toujoursActif = () => get().donnees.deviceId === deviceId
+    let resultat = await monPersonnage(deviceId)
+    if (!toujoursActif()) return
+
+    // Avant d'effacer une partie, on revérifie une fois un peu plus tard : une
+    // ligne tout juste créée peut ne pas encore être visible, et effacer à
+    // tort renvoie l'enfant sur l'écran « Oups, il faut te reconnecter ! ».
+    if (!resultat.ok && resultat.raison === 'supprime') {
+      await new Promise((r) => setTimeout(r, DELAI_REVERIFICATION_SUPPRESSION))
+      if (!toujoursActif()) return
+      resultat = await monPersonnage(deviceId)
+      if (!toujoursActif()) return
+    }
+
     if (resultat.ok) {
       get().modifier((d) => ({
         ...d,
@@ -1026,9 +1047,13 @@ export const useStore = create((set, get) => ({
       deviceId: storage.nouveauDeviceId(),
       profil: { ...neuve.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
     }
-    await synchroniserPersonnage(nouveau)
+    // Écriture refusée ou hors ligne : on ne bascule pas, sinon la partie
+    // serait aussitôt crue supprimée. L'écran Parents affiche l'erreur.
+    const ecriture = await synchroniserPersonnage(nouveau)
+    if (ecriture?.ok === false) return { ok: false }
     get().modifier(() => nouveau)
     get().reinitialiserNavigation()
+    return { ok: true }
   },
 
   /** Liste des personnages archivés sur cet appareil (plus récent en premier). */
