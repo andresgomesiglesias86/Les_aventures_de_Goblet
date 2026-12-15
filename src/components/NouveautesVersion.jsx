@@ -4,7 +4,7 @@ import { TuileExerciceJournalier, Parent, Eclair, BulleEncouragement, Etoile, Tu
 // Change cette valeur à chaque fois que la liste ci-dessous doit réapparaître
 // (nouvelles nouveautés à annoncer) : comparée à ce qui est stocké en local,
 // indépendamment de la version git/build affichée en pied de page.
-const VERSION_NOUVEAUTES = '2026-12-07-2'
+const VERSION_NOUVEAUTES = '2026-12-12-questions-neuves'
 const CLE_VUE = 'goblet-nouveautes-vues'
 
 /** La dernière liste de nouveautés a-t-elle déjà été montrée sur cet appareil ? */
@@ -18,6 +18,23 @@ export function marquerNouveautesVues() {
 }
 
 const NOUVEAUTES = [
+  {
+    icone: <Etoile taille={32} />,
+    titre: 'Des questions toutes neuves à chaque partie',
+    texte:
+      'Chaque fois que tu joues, Goblet invente de nouvelles questions, jamais deux fois la même. Et il y a de nouvelles petites histoires à lire et de nouveaux verbes à conjuguer !',
+  },
+  {
+    icone: <TuileDevoir taille={44} />,
+    titre: 'Un test de lecture en français',
+    texte: 'Un nouveau test arrive le 18 décembre : lis des phrases et des petits textes, puis réponds aux questions. Entraîne-toi avec le test blanc !',
+  },
+  {
+    icone: <Etoile taille={32} />,
+    titre: 'De nouveaux exercices',
+    texte:
+      'Compte les bonhommes de neige, écoute et écris les nombres dictés, complète les bandes numériques et touche les nombres qui se trouvent entre deux autres.',
+  },
   {
     icone: <TuileExerciceJournalier taille={44} />,
     titre: 'Exercice journalier',

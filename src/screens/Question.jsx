@@ -8,6 +8,7 @@ import Affichage, { Blocs } from '../components/Affichage.jsx'
 import PaveNumerique, { Ardoise } from '../components/saisies/PaveNumerique.jsx'
 import Qcm from '../components/saisies/Qcm.jsx'
 import Rangement from '../components/saisies/Rangement.jsx'
+import Selection from '../components/saisies/Selection.jsx'
 import DroiteNumerique from '../components/saisies/DroiteNumerique.jsx'
 import { Fermer, Ampoule, Medaille } from '../components/Icones.jsx'
 import { JaugeScore, BarreQuestions, Modale, Confettis } from '../components/Ui.jsx'
@@ -347,6 +348,16 @@ export default function Question() {
               onOrdre={setOrdre}
               onValider={() => valider(ordre)}
               croissant={question.affichage.croissant}
+              desactive={verrouille}
+            />
+          )}
+
+          {question.saisie === 'selection' && (
+            <Selection
+              choix={question.choix}
+              selection={selection}
+              onSelection={setSelection}
+              onValider={() => valider(selection)}
               desactive={verrouille}
             />
           )}

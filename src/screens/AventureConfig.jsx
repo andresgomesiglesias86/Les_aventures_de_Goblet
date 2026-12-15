@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore, MATIERES, prochainDevoir } from '../state/store.js'
 import { Page, EnTete, Legende } from '../components/Ui.jsx'
 import { EtoilesNiveau } from '../components/Icones.jsx'
-import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
+import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
 
 /** Les trois réglages de difficulté, du plus doux au plus corsé. */
 const REGLAGES_DIFFICULTE = [0, 1, 2]

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Aventure — Prairie des Nombres</title>
+<title>Aventure — Campagne des Nombres</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,8 +20,8 @@ a{color:#3A2E39;text-decoration:none}a:hover{color:#3A2E39}
 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3A2E39" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 L8 12 L15 19"></path></svg>
 </a>
 <div style="flex: 1 1 auto; min-width: 0">
-<div style="font-weight: 800; font-size: 14px; color: #6B5E68">Monde 1 sur 5 · 10 niveaux</div>
-<div style="font-weight: 900; font-size: 22px; line-height: 1.1">Prairie des Nombres</div>
+<div style="font-weight: 800; font-size: 14px; color: #6B5E68">Monde 1 sur 7 · 6 niveaux</div>
+<div style="font-weight: 900; font-size: 22px; line-height: 1.1">Campagne des Nombres</div>
 </div>
 <div style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; background: #FFFFFF; border-radius: 24px; font-weight: 900; font-size: 19px; box-shadow: 0 4px 0 rgba(58,46,57,0.08)">
 <svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#F7C948" stroke="#D9A21B" stroke-width="2"></circle><circle cx="13" cy="13" r="6" fill="none" stroke="#D9A21B" stroke-width="2"></circle></svg>
@@ -61,8 +61,8 @@ a{color:#3A2E39;text-decoration:none}a:hover{color:#3A2E39}
 <path d="M30 22 V6" stroke="#3A2E39" stroke-width="2"></path><path d="M30 6 L42 10 L30 14 Z" fill="#F2B632"></path>
 </g>
 </svg>
-<div style="position: absolute; left: 168px; top: 190px; width: 164px; height: 36px; border-radius: 18px; background: #F2655F; color: #FFFFFF; box-shadow: 0 4px 0 #C2413B; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">Sauve la princesse !</div>
-<div style="position: absolute; left: 190px; top: 232px; font-weight: 800; font-size: 12px; color: #4A3D48">Château · 10 questions</div>
+<div style="position: absolute; left: 100px; top: 190px; width: 240px; height: 30px; border-radius: 18px; background: #F2655F; color: #FFFFFF; box-shadow: 0 4px 0 #C2413B; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px">Sauve le château des méchants mots !</div>
+<div style="position: absolute; left: 190px; top: 226px; font-weight: 800; font-size: 12px; color: #4A3D48">Château · 10 questions</div>
 
 <a href="Question.dc.html" aria-label="Niveau 1, médaille d'or" style="position: absolute; left: 30px; top: 790px; width: 60px; height: 60px; border-radius: 30px; background: #FFFFFF; border: 4px solid #F2B632; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 24px">1</a>
 <span aria-hidden="true" style="position: absolute; left: 68px; top: 783px; width: 24px; height: 24px; border-radius: 12px; background: #F2B632; border: 3px solid #FFFFFF"></span>
@@ -72,7 +72,7 @@ a{color:#3A2E39;text-decoration:none}a:hover{color:#3A2E39}
 <span aria-hidden="true" style="position: absolute; left: 298px; top: 753px; width: 24px; height: 24px; border-radius: 12px; background: #D68A4F; border: 3px solid #FFFFFF"></span>
 <a href="Question.dc.html" aria-label="Niveau 4, à jouer" style="position: absolute; left: 196px; top: 666px; width: 68px; height: 68px; border-radius: 34px; background: #FFE49A; border: 5px solid #3A2E39; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 26px">4</a>
 <div style="position: absolute; left: 190px; top: 576px">
-<dc-import name="Grelot" w="80" h="100" hint-size="80px,100px"></dc-import>
+<dc-import name="Goblet" w="80" h="100" hint-size="80px,100px"></dc-import>
 </div>
 <sc-for list="{{locked}}" as="n" hint-placeholder-count="6">
 <div role="img" aria-label="Niveau {{n.num}}, verrouillé" style="position: absolute; left: {{n.x}}; top: {{n.y}}; width: 60px; height: 60px; border-radius: 30px; background: #E4EEDC; border: 4px dashed #93B887; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1">
@@ -84,8 +84,8 @@ a{color:#3A2E39;text-decoration:none}a:hover{color:#3A2E39}
 </div>
 <div style="background: #FFFFFF; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 rgba(58,46,57,0.08)">
 <div>
-<div style="font-weight: 800; font-size: 14px; color: #6B5E68">Niveau 4 · 6 questions</div>
-<div style="font-weight: 900; font-size: 21px">Nombre avant, nombre après</div>
+<div style="font-weight: 800; font-size: 14px; color: #6B5E68">Niveau 4 · 4 questions</div>
+<div style="font-weight: 900; font-size: 21px">Sur la ligne des nombres</div>
 </div>
 <a href="Question.dc.html" style="height: 64px; border-radius: 32px; background: #2B7A45; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 24px; box-shadow: 0 5px 0 #1E5A32">
 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path></svg>
@@ -97,7 +97,7 @@ Jouer
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const pts = [[5, 110, 680], [6, 55, 590], [7, 150, 520], [8, 280, 470], [9, 260, 370], [10, 120, 330]];
+    const pts = [[5, 110, 680], [6, 55, 590]];
     return {
       locked: pts.map(([num, cx, cy]) => ({ num, x: (cx - 30) + 'px', y: (cy - 30) + 'px' }))
     };

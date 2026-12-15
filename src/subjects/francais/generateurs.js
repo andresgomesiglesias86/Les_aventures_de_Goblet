@@ -4,8 +4,13 @@ import {
   SYNONYMES_CONTRAIRES,
   MOTS_INVARIABLES,
   SONS_COMPLEXES,
-  CONJUGAISON,
   TEXTES_COMPREHENSION,
+  SUJETS_PRONOMS,
+  SUJETS_NOMS,
+  SUJETS_PIEGES,
+  VERBES_IRREGULIERS,
+  VERBES_ER,
+  TERMINAISONS_ER,
 } from './banques.js'
 
 // Chaque générateur est une fonction `generate(difficulte, options) → question`.
@@ -132,20 +137,50 @@ export function completerMot(difficulte) {
 
 // ───────────────────────── 4. Conjugaison au présent ─────────────────────────
 
-/** Choisir la bonne forme conjuguée d'un verbe au présent. */
+/** Les six formes du présent d'un verbe de la banque (irrégulier ou en -er). */
+function formesDuPresent(verbe) {
+  if (verbe.formes) return verbe.formes
+  const radical = verbe.infinitif.slice(0, -2)
+  return TERMINAISONS_ER.map((fin) => radical + fin)
+}
+
+const commenceParVoyelle = (mot) => /^[aeiouyéèêh]/i.test(mot)
+const majusculeInitiale = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1)
+
+/**
+ * Choisir la bonne forme conjuguée d'un verbe au présent.
+ *
+ * La phrase est assemblée à la volée (sujet + verbe + complément) et la forme
+ * juste est calculée, pas tapée. La difficulté règle ce qu'on mélange :
+ * 1 être/avoir/aller au singulier, 2 + verbes en -er, 3 toutes les personnes,
+ * 4 + groupes nominaux (« les enfants »), 5 + sujets pièges (« Léa et moi »).
+ */
 export function accorderVerbe(difficulte) {
-  const item = parmi(banque(CONJUGAISON, difficulte))
-  const choix = propositions(item.correct, item.leurres, 4)
+  const verbes = difficulte <= 1 ? VERBES_IRREGULIERS : [...VERBES_IRREGULIERS, ...VERBES_ER]
+  const verbe = parmi(verbes)
+  const formes = formesDuPresent(verbe)
+
+  let sujets = difficulte <= 2 ? SUJETS_PRONOMS.filter((s) => s.personne <= 2) : SUJETS_PRONOMS
+  if (difficulte >= 4) sujets = [...sujets, ...SUJETS_NOMS]
+  if (difficulte >= 5) sujets = [...sujets, ...SUJETS_PIEGES]
+  // « Je » devant une voyelle devient « J’ » : le trou trahirait la réponse.
+  if (commenceParVoyelle(formes[0])) sujets = sujets.filter((s) => s.sujet !== 'je')
+
+  const { sujet, personne } = parmi(sujets)
+  const correct = formes[personne]
+  const complement = parmi(verbe.complements)
+  const phrase = `${majusculeInitiale(sujet)} ___ ${complement}.`
+  const choix = propositions(correct, formes.filter((f) => f !== correct), 4)
 
   return {
     competence: 'conjugaison-present',
     difficulte,
-    consigne: 'Complète la phrase avec le bon verbe :',
-    affichage: { type: 'mot', valeur: item.phrase },
+    consigne: `Complète avec le verbe « ${verbe.infinitif} » :`,
+    affichage: { type: 'mot', valeur: phrase },
     saisie: 'qcm',
     choix,
-    reponse: item.correct,
-    indice: 'Regarde qui fait l\'action (je, tu, il, nous, vous, ils) pour choisir la bonne terminaison.',
-    explication: `La phrase complète est : « ${item.phrase.replace('___', item.correct)} »`,
+    reponse: correct,
+    indice: `Regarde qui fait l'action : « ${sujet} ». Remplace-le par je, tu, il, nous, vous ou ils pour choisir la bonne terminaison.`,
+    explication: `Avec « ${sujet} », le verbe ${verbe.infinitif} s'écrit « ${correct} » : « ${phrase.replace('___', correct)} »`,
   }
 }

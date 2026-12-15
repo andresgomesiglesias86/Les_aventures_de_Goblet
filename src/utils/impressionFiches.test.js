@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { imprimerFiches, hauteurEstimee, HAUTEUR_UTILE_A4 } from './impressionFiches.js'
-import { fichesDe, competencesAvecFiches } from '../data/fiches.js'
+import { genererFiche } from './genererFiche.js'
+import maths from '../subjects/maths/index.js'
 
 /** Fausse fenêtre d'impression : on garde le HTML écrit pour l'inspecter. */
 function fausseFenetre({ bloquee = false } = {}) {
@@ -25,10 +26,13 @@ function fausseFenetre({ bloquee = false } = {}) {
 
 const competence = { id: 'bonds-5', nom: 'Compter de 5 en 5' }
 
+/** Quelques fiches générées pour la compétence de test, une par niveau. */
+const fichesBonds5 = () => [1, 2, 3].map((niveau) => genererFiche(maths.competences['bonds-5'], niveau))
+
 describe('impression des fiches', () => {
   it('écrit une page A4 et lance l’impression', () => {
     const f = fausseFenetre()
-    const pages = fichesDe('bonds-5').slice(0, 1)
+    const pages = fichesBonds5().slice(0, 1)
 
     expect(imprimerFiches({ competence, pages, fenetre: f.fenetre })).toBe(true)
 
@@ -44,7 +48,7 @@ describe('impression des fiches', () => {
 
   it('met une page par fiche quand on imprime tout', () => {
     const f = fausseFenetre()
-    const pages = fichesDe('bonds-5')
+    const pages = fichesBonds5()
     imprimerFiches({ competence, pages, fenetre: f.fenetre })
 
     const html = f.html()
@@ -123,7 +127,7 @@ describe('impression des fiches', () => {
 
   it('rend faux si le navigateur bloque la fenêtre', () => {
     const f = fausseFenetre({ bloquee: true })
-    const pages = fichesDe('bonds-5').slice(0, 1)
+    const pages = fichesBonds5().slice(0, 1)
     expect(imprimerFiches({ competence, pages, fenetre: f.fenetre })).toBe(false)
   })
 
@@ -156,30 +160,4 @@ describe('impression des fiches', () => {
   })
 })
 
-describe('tenue sur une feuille A4', () => {
-  it('chaque fiche tient sur une seule page', () => {
-    for (const id of competencesAvecFiches()) {
-      for (const page of fichesDe(id)) {
-        const hauteur = hauteurEstimee(page)
-        expect(
-          hauteur,
-          `${id} / ${page.titre} : ${hauteur}mm pour ${HAUTEUR_UTILE_A4}mm utiles`,
-        ).toBeLessThanOrEqual(HAUTEUR_UTILE_A4)
-      }
-    }
-  })
-
-  it('chaque fiche remplit vraiment sa feuille', () => {
-    // Une page qui s'arrête aux deux tiers laisse un grand blanc en bas :
-    // on exige 80 % de la hauteur utile au minimum.
-    for (const id of competencesAvecFiches()) {
-      for (const page of fichesDe(id)) {
-        const hauteur = hauteurEstimee(page)
-        const pourcent = Math.round((hauteur / HAUTEUR_UTILE_A4) * 100)
-        expect(hauteur, `${id} / ${page.titre} : ${hauteur}mm, ${pourcent} %`).toBeGreaterThanOrEqual(
-          HAUTEUR_UTILE_A4 * 0.8,
-        )
-      }
-    }
-  })
-})
+// La tenue des fiches générées sur une seule A4 est vérifiée dans genererFiche.test.js.

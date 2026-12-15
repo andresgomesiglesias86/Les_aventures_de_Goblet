@@ -7,41 +7,61 @@ depuis, et ces changements priment sur le cahier des charges.
 ## Décisions prises pendant la maquette (prioritaires)
 
 - **Le personnage s'appelle Goblet** (plus « Grelot »). Nom de l'app : « Les Aventures de Goblet ».
-- **Aventure** : chaque monde a **10 niveaux** de 6 questions (au lieu de 6), puis le château (10 questions).
-  La carte est plus haute que l'écran et défile ; elle s'ouvre sur le niveau en cours.
-  Sous le château : bandeau « Sauve la princesse ! », et une petite princesse (originale) à la fenêtre.
-- **Devoir** : plusieurs tests et devoirs, affichés en liste triée par date avec compte à rebours (J-5, J-6).
-  Chaque entrée a un type « Test » ou « Devoir ». On en choisit un, le détail s'affiche dessous.
-  Second bouton : « Test blanc » pour un test, « Devoir blanc » pour un devoir.
-  Données d'exemple : TS Maths 04.12.2026 (prérempli du cahier des charges) et « Fiche des bonds »
-  05.12.2026 (compter de 2 en 2, de 5 en 5, de 10 en 10 ; 8 questions).
+- **Aventure** : des mondes fixes (7 en Maths, 5 en Français), chacun de `LONGUEURS.niveauxParMonde` (6)
+  niveaux de `questionsParNiveau` (4) questions, puis le château (`questionsChateau`, 10) à libérer
+  (bandeau « Sauve le château des méchants mots ! », petite princesse à la fenêtre). Plus de choix de
+  difficulté à la création : les valeurs vivent dans `src/config/economie.js` (`LONGUEURS`). La carte est
+  plus haute que l'écran et défile ; elle s'ouvre sur le niveau en cours. Écrans : `AventureListe`,
+  `AventureConfig`, `Aventure`, `IntroMonde`.
+- **Devoir / Tests** : plusieurs tests et devoirs, affichés en liste triée par date avec compte à rebours
+  (J-5, J-6). Chaque entrée a un type « Test » ou « Devoir ». On en choisit un, le détail s'affiche
+  dessous. Second bouton : « Test blanc » / « Devoir blanc ». L'écran est `EcranTests` dans
+  `src/screens/Devoir.jsx`, partagé par Maths, Français et le menu « Autre ». Les devoirs d'exemple
+  retirés du code sont aussi retirés des sauvegardes existantes par migration (`DEVOIRS_RETIRES`,
+  `src/storage/schema.js`).
+- **Matières et menu « Autre »** : Maths et Français (`MATIERES`) plus des sujets d'école « Autre »
+  (`SUJETS_AUTRES`, ex. Musique, sans système de difficulté) dans `src/state/store.js`. Sur l'Accueil, `MenuAutre`
+  (`src/screens/MenuAutre.jsx`) remplace les 4 tuiles principales : « Classe » puis une tuile par sujet.
 - **Progression visible par la joueuse** : 0 à 5 étoiles par compétence et une jauge « Prête pour le jour J »
   (étoiles gagnées / étoiles possibles) avec un message d'encouragement.
   Les étoiles affichent le **meilleur niveau atteint** et ne baissent jamais ; la baisse de difficulté
   reste invisible. Le parent voit le niveau réel dans Paramètres.
 - **« Révision » s'appelle maintenant « Exercice »** : écran `src/screens/Exercice.jsx`, clé d'écran
   `exercice`, mode de session `'exercice'`, `LONGUEURS.questionsExercice`, action `demarrerExercice`.
+- **Questions générées à la volée** : il n'y a plus de banque de questions figée (l'ancien
+  `src/data/fiches.json` est supprimé). Chaque compétence de `src/subjects/<matière>/index.js` porte ses
+  générateurs `generate(difficulte, options) → question` (difficulté 1 à 5, avec `indice` et
+  `explication`). `src/engine/serie.js` en tire une série complète sans doublon (`genererSerie`, clé
+  `cleQuestion`) ; le store la génère au démarrage de chaque session (`demarrerSession` → état `serie`),
+  regénère la fin de série si la maîtrise monte ou descend, et en tire une nouvelle quand l'entraînement
+  boucle. Les niveaux affichés Facile/Moyen/Difficile, leurs couleurs et leurs paliers de difficulté
+  vivent dans `src/config/niveaux.js`. Ajouter un sujet ou un type d'exercice ne touche ni le store ni
+  les écrans : skill `/nouvel-exercice` (`.claude/skills/nouvel-exercice/SKILL.md`). Le test
+  `src/engine/serie.test.js` éprouve automatiquement chaque sujet (réponse juste, choix sans doublon,
+  12 questions distinctes par niveau).
 - **Fiches d'exercices à imprimer** : côté Parents (pas l'écran Exercice), une section liste tous les
-  sujets avec une icône de petit livre qui ouvre les fiches de ce sujet (plusieurs pages, feuilletables),
-  avec « Télécharger en PDF » et « Imprimer ». Le contenu vit dans `src/data/fiches.json` (une entrée
-  par compétence, pages figées, pas de tirage aléatoire) ; `src/data/fiches.js` l'expose et
+  sujets avec une icône de petit livre ; on choisit un niveau et une fiche toute neuve est générée
+  (`src/utils/genererFiche.js`, mêmes générateurs que l'écran), affichée en plein écran (`FicheDetail`)
+  avec « Télécharger en PDF », « Imprimer », « Une autre fiche » et « Imprimer 5 fiches ».
+  Les questions sans support papier (dictée, objets à compter, droite numérique, instrument à
+  reconnaître) sont écartées ; un QCM s'imprime avec ses choix à entourer.
   `src/utils/impressionFiches.js` fabrique la page A4. PDF et impression passent par la fenêtre
   d'impression du navigateur, qui propose les deux : aucune bibliothèque PDF embarquée, l'app reste
   légère et hors ligne.
-- **Écran Parents**, dans l'ordre : `Prénom` (section fixe, non repliable) ; `Tests` (repliable,
-  **ouverte** par défaut) ; `Progression` (repliable, **ouverte** par défaut) ; `Menu Exercice`
-  (repliable, **fermée** par défaut) ; `Fiches d'exercices à imprimer` (repliable, **fermée** par
-  défaut) ; `Transférer ma partie` (section fixe) ; `Réinitialisation` (section fixe). Les sections
-  repliables utilisent le composant générique `SectionRepliable` (`src/components/Ui.jsx`), qui accepte
-  une prop `description` affichant une ligne d'explication sous le titre (visible même repliée) ;
-  `Prénom`, `Transférer ma partie` et `Réinitialisation` restent de simples `<section>` toujours
-  visibles, avec la même ligne d'explication sous leur titre. La section « Écriture de 80 » a été
-  retirée de l'écran (le réglage `huitante` reste dans les données, seul le toggle UI a disparu). La
-  section « Tests » ne montre plus que la liste en lecture (plus d'ajout, modification ni suppression
-  depuis cet écran — `FormulaireDevoir.jsx` a été supprimé) ; cliquer sur un test déplie ses sujets.
-- **Menu Exercice (paramétrage parent)** : section Parents listant tout le catalogue de compétences
+- **Écran Parents** (`src/screens/Parents.jsx`), dans l'ordre : `Nom et prénom de l'enfant` (section fixe,
+  avec charger / modifier / créer un personnage) ; `Personnages précédents sur cet appareil` (si archives) ;
+  `Futurs tests` (repliable, liste en lecture seule, un test déplié montre ses sujets) ;
+  `Analyse de l'élève` (repliable, erreurs regroupées par sujet) ; `Configuration des sujets`
+  (repliable, ex-« Menu Exercice ») ; `Fiches d'exercices à imprimer` (repliable) ; `Réinitialisation`
+  (fixe) ; `Contact` (fixe, lien mail). Les sections repliables utilisent `SectionRepliable`
+  (`src/components/Ui.jsx`) avec une prop `description` (ligne d'explication visible même repliée) ;
+  les sections fixes sont de simples `<section>` avec la même ligne d'explication. Le transfert de
+  sauvegarde, l'écran d'aide et le toggle « Écriture de 80 » ont été retirés de l'UI (le réglage
+  `huitante` reste dans les données).
+- **Configuration des sujets (paramétrage parent)** : section Parents listant tout le catalogue de compétences
   avec un interrupteur (`Interrupteur`, `src/components/Ui.jsx`, `role="switch"`) par sujet, pour le
-  retirer du menu Exercice vu par l'enfant. Stocké dans `donnees.reglages.sujetsExerciceMasques`
+  retirer du menu Exercice vu par l'enfant (l'admin peut aussi désactiver des sujets pour toute la classe,
+  `sujetsDesactivesGlobalement`, réactivables côté parent). Stocké dans `donnees.reglages.sujetsExerciceMasques`
   (tableau d'ids de compétences), réglé par l'action du store `reglerSujetExercice(id, visible)`.
   `competencesAuProgramme` (`src/state/store.js`) applique ce filtre après celui des devoirs/tests,
   donc l'écran `Exercice.jsx` n'a rien à savoir de ce réglage.
@@ -52,6 +72,7 @@ depuis, et ces changements priment sur le cahier des charges.
   c'est ce changement de valeur, comparé à ce qui est stocké en `localStorage`, qui fait réapparaître le
   pop-up au lancement suivant pour les joueuses qui l'avaient déjà vu. Oublier de changer
   `VERSION_NOUVEAUTES` revient à ne rien annoncer du tout.
+
 
 ## Références visuelles
 
@@ -86,6 +107,8 @@ créé : le test `src/test/responsive.ecran.test.jsx` qui vérifie leur absence 
   après « Profil, Matière, Monde, Niveau, Résultat, »). Demande à la personne de la compléter avant
   d'écrire la couche `storage` et le schéma de sauvegarde.
 - Maquettes tablette et PC à dériver des écrans téléphone (mobile-first, tests à 360, 768 et 1280 px).
+- Les fichiers `docs/maquettes/*.dc.html` datent de la première version : le code a évolué (Aventure, Parents,
+  Accueil) et fait foi quand il diffère.
 
 ## Ordre de travail conseillé
 

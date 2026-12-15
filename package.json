@@ -8,7 +8,6 @@
     "build": "npm run changelog && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "fiches": "node scripts/construire-fiches.mjs",
     "changelog": "node scripts/construire-changelog.mjs"
   },
   "dependencies": {

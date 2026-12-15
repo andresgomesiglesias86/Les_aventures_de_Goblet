@@ -1,24 +1,18 @@
-import {
-  fichesDe,
-  compterExercices,
-  NIVEAUX,
-  NOMS_NIVEAUX,
-  COULEURS_NIVEAUX,
-} from '../data/fiches.js'
+import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
+import { estImprimable } from '../utils/genererFiche.js'
 import { Modale, Legende } from './Ui.jsx'
 import { EtoilesNiveau } from './Icones.jsx'
 
 /**
- * Le choix d'une fiche d'exercices, rangée par niveau.
+ * Le choix d'une fiche d'exercices : un bouton par niveau.
  *
- * Cette fenêtre ne montre QUE la liste : on y choisit une fiche, qui s'ouvre
- * ensuite en plein écran (`FicheDetail`). Afficher les 40 à 60 exercices ici
- * obligeait à faire défiler la fenêtre sans fin pour atteindre les boutons.
+ * Les fiches sont générées à la volée : toucher un niveau tire une fiche
+ * toute neuve, qui s'ouvre en plein écran (`FicheDetail`).
  */
 export default function Fiches({ ouverte, onFermer, competence, onChoisir }) {
-  const pages = competence ? fichesDe(competence.id) : []
-
   if (!ouverte || !competence) return null
+
+  const imprimable = competence.melange ? competence.competences.some(estImprimable) : estImprimable(competence)
 
   return (
     <Modale
@@ -27,55 +21,37 @@ export default function Fiches({ ouverte, onFermer, competence, onChoisir }) {
       titre={`Fiches — ${competence.nom}`}
       libelleFermer="Fermer les fiches"
     >
-      {pages.length === 0 ? (
+      {!imprimable ? (
         <p className="text-[17px] font-extrabold text-doux">
-          Pas encore de fiche pour ce sujet. Elles arrivent&nbsp;!
+          Pas de fiche imprimable pour ce sujet&nbsp;: il se travaille à l’écran.
         </p>
       ) : (
-        <div className="flex flex-col gap-4">
-          <Legende>
-            {pages.length} fiche{pages.length > 1 ? 's' : ''} à imprimer — choisis la tienne
-          </Legende>
+        <div className="flex flex-col gap-3">
+          <Legende>Choisis un niveau : une fiche toute neuve est créée à chaque fois</Legende>
 
           {NIVEAUX.map((niveau) => {
-            const duNiveau = pages.filter((p) => p.niveau === niveau)
-            if (duNiveau.length === 0) return null
             const couleur = COULEURS_NIVEAUX[niveau]
-
             return (
-              <div key={niveau} className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
+              <button
+                key={niveau}
+                type="button"
+                onClick={() => onChoisir(niveau)}
+                aria-label={`Fiche ${NOMS_NIVEAUX[niveau]} — ${competence.nom}`}
+                className="flex items-center justify-between gap-3 rounded-3xl px-4 text-left text-encre"
+                style={{
+                  minHeight: 64,
+                  background: couleur.fond,
+                  boxShadow: `0 5px 0 ${couleur.ombre}`,
+                }}
+              >
+                <span className="flex items-center gap-2">
                   <EtoilesNiveau niveau={niveau} taille={15} />
-                  <span className="text-[15px] font-black">{NOMS_NIVEAUX[niveau]}</span>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  {duNiveau.map((p) => (
-                    <button
-                      key={p.titre}
-                      type="button"
-                      onClick={() => onChoisir(pages.indexOf(p))}
-                      aria-label={`${p.titre} — ${NOMS_NIVEAUX[niveau]}`}
-                      className="flex items-center justify-between gap-3 rounded-3xl px-4 text-left text-encre"
-                      style={{
-                        minHeight: 64,
-                        background: couleur.fond,
-                        boxShadow: `0 5px 0 ${couleur.ombre}`,
-                      }}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[17px] font-black leading-tight">{p.titre}</span>
-                        <span className="block text-[13px] font-extrabold opacity-70">
-                          {compterExercices(p)} exercices
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-[22px] font-black opacity-50" aria-hidden="true">
-                        ›
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                  <span className="text-[17px] font-black">{NOMS_NIVEAUX[niveau]}</span>
+                </span>
+                <span className="shrink-0 text-[22px] font-black opacity-50" aria-hidden="true">
+                  ›
+                </span>
+              </button>
             )
           })}
         </div>

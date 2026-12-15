@@ -7,7 +7,7 @@ import { entre, parmi, melanger, propositions, leurresNombre } from './aleatoire
 // Format d'une question :
 // { competence, difficulte, consigne, affichage, saisie, reponse, indice, explication }
 //
-// `saisie` : 'pave' | 'qcm' | 'rangement' | 'droite'
+// `saisie` : 'pave' | 'qcm' | 'rangement' | 'droite' | 'selection'
 
 /** Plafond du domaine numérique selon la difficulté. */
 function plafond(difficulte) {
@@ -65,6 +65,32 @@ export function suiteATrous(difficulte, options = {}) {
     reponse,
     indice: `Les nombres se suivent un par un. Après ${suite[indexCache - 1]} vient…`,
     explication: `La suite est ${suite.join(', ')}. Le nombre manquant est ${reponse} (${nombreEnLettres(reponse, options)}).`,
+  }
+}
+
+/** Bande numérique de trois cases (« 88 · 89 · 90 »), dans le sens croissant ou décroissant. */
+export function bandeNumerique(difficulte, options = {}) {
+  const max = plafond(difficulte)
+  const decroissant = difficulte >= 2 && Math.random() < 0.5
+  const premier = entre(1, max - 2)
+  const bande = [premier, premier + 1, premier + 2]
+  if (decroissant) bande.reverse()
+  // Aux petites difficultés le trou reste en bout de bande ; ensuite il peut être au milieu.
+  const indexCache = difficulte <= 2 ? parmi([0, 2]) : entre(0, 2)
+  const reponse = bande[indexCache]
+  const cases = bande.map((v, i) => (i === indexCache ? null : v))
+
+  return {
+    competence: 'suite-numerique',
+    difficulte,
+    consigne: decroissant ? 'Complète la bande numérique (elle descend).' : 'Complète la bande numérique.',
+    affichage: { type: 'suite', cases },
+    saisie: 'pave',
+    reponse,
+    indice: decroissant
+      ? 'La bande recule : chaque case vaut un de moins que la précédente.'
+      : 'La bande avance : chaque case vaut un de plus que la précédente.',
+    explication: `La bande est ${bande.join(', ')}. Le nombre manquant est ${reponse} (${nombreEnLettres(reponse, options)}).`,
   }
 }
 
@@ -130,6 +156,27 @@ export function compterBlocsQcm(difficulte, options = {}) {
     reponse,
     indice: `Compte les barres de 10 : ${d} barres = ${d * 10}. Ajoute ensuite les ${u} petits cubes.`,
     explication: `${d} dizaine${d > 1 ? 's' : ''} et ${u} unité${u > 1 ? 's' : ''}, ça fait ${reponse} (${nombreEnLettres(reponse, options)}).`,
+  }
+}
+
+/** Dénombrer des objets rangés en grille (par exemple des bonhommes de neige). */
+export function compterObjets(difficulte, options = {}) {
+  const max = plafond(difficulte)
+  const reponse = entre(Math.min(8, max), max)
+  const forme = parmi(['bonhomme', 'etoile', 'fleur', 'ballon'])
+  const nom = { bonhomme: 'bonhommes de neige', etoile: 'étoiles', fleur: 'fleurs', ballon: 'ballons' }[forme]
+  const d = Math.floor(reponse / 10)
+  const u = reponse % 10
+
+  return {
+    competence: 'dizaines-unites',
+    difficulte,
+    consigne: `Combien y a-t-il de ${nom} ?`,
+    affichage: { type: 'objets', forme, nombre: reponse },
+    saisie: 'pave',
+    reponse,
+    indice: 'Compte par paquets de 10 : chaque ligne pleine vaut 10. Puis ajoute ceux de la dernière ligne.',
+    explication: `${d} ligne${d > 1 ? 's' : ''} de 10 et ${u} en plus, ça fait ${reponse} (${nombreEnLettres(reponse, options)}).`,
   }
 }
 
@@ -208,6 +255,25 @@ export function chiffreVersMot(difficulte, options = {}) {
     reponse: bonne,
     indice: `${n} a ${d} dizaines, c'est-à-dire « ${nombreEnLettres(d * 10, options)} ».`,
     explication: `${n} se lit « ${bonne} ».`,
+  }
+}
+
+/** Dictée de nombres : la phrase est lue à voix haute, l'enfant écrit le nombre en chiffres. */
+export function dictee(difficulte, options = {}) {
+  const max = plafond(difficulte)
+  const n = entre(11, max)
+  const mot = nombreEnLettres(n, options)
+  const d = Math.floor(n / 10)
+
+  return {
+    competence: 'mot-nombre',
+    difficulte,
+    consigne: 'Écoute le nombre, puis écris-le en chiffres.',
+    affichage: { type: 'dictee', mot: majuscule(mot) },
+    saisie: 'pave',
+    reponse: n,
+    indice: `${majuscule(nombreEnLettres(d * 10, options))} = ${d * 10}. Il reste ${n - d * 10} à ajouter.`,
+    explication: `« ${mot} » s'écrit ${n}.`,
   }
 }
 
@@ -315,7 +381,88 @@ export function encadrerIntercaler(difficulte, options = {}) {
   }
 }
 
+/** Toucher tous les nombres qui se trouvent entre deux nombres donnés. */
+export function nombresEntreDeux(difficulte) {
+  const max = Math.max(30, plafond(difficulte))
+  const ecart = difficulte <= 2 ? entre(8, 12) : difficulte === 3 ? entre(12, 25) : entre(20, 50)
+  const a = entre(1, max - ecart)
+  const b = a + ecart
+  const dedans = entre(3, 5)
+  const total = difficulte <= 2 ? 8 : 12
+  const retenus = new Set()
+  while (retenus.size < dedans) retenus.add(entre(a + 1, b - 1))
+  // Aux difficultés hautes, les bornes elles-mêmes sont des pièges.
+  if (difficulte >= 3) {
+    retenus.add(a)
+    retenus.add(b)
+  }
+  while (retenus.size < total) {
+    const v = entre(1, max)
+    if (v > a && v < b) continue
+    retenus.add(v)
+  }
+  const nombres = [...retenus].sort((x, y) => x - y)
+  const reponse = nombres.filter((v) => v > a && v < b)
+
+  return {
+    competence: 'comparaison',
+    difficulte,
+    consigne: `Touche les nombres qui se trouvent entre ${a} et ${b}.`,
+    affichage: { type: 'texte', lignes: [`Ni ${a}, ni ${b} : seulement ceux qui sont entre les deux.`] },
+    saisie: 'selection',
+    choix: nombres,
+    reponse,
+    indice: `Cherche les nombres plus grands que ${a} et plus petits que ${b}.`,
+    explication: `Entre ${a} et ${b} il y a : ${reponse.join(', ')}.`,
+  }
+}
+
+/** Trouver le plus petit ou le plus grand parmi quatre nombres. */
+export function plusPetitPlusGrand(difficulte) {
+  const max = plafond(difficulte)
+  const nombres = new Set()
+  while (nombres.size < 4) nombres.add(entre(1, max))
+  const liste = [...nombres]
+  const petit = Math.random() < 0.5
+  const reponse = petit ? Math.min(...liste) : Math.max(...liste)
+
+  return {
+    competence: 'comparaison',
+    difficulte,
+    consigne: petit ? 'Quel est le plus petit nombre ?' : 'Quel est le plus grand nombre ?',
+    affichage: { type: 'texte', lignes: ['Regarde bien les quatre nombres, puis choisis.'] },
+    saisie: 'qcm',
+    choix: melanger(liste),
+    reponse,
+    indice: petit
+      ? 'Regarde d’abord les dizaines : le plus petit en a le moins.'
+      : 'Regarde d’abord les dizaines : le plus grand en a le plus.',
+    explication: `Parmi ${[...liste].sort((x, y) => x - y).join(', ')}, le ${petit ? 'plus petit' : 'plus grand'} est ${reponse}.`,
+  }
+}
+
 // ───────────────────────── 4. Les bonds ─────────────────────────
+
+/**
+ * Plus grand nombre d'une suite de bonds. Compter de 10 en 10 jusqu'à 100 est
+ * facile dès le début ; de 5 en 5 et de 2 en 2 suivent le domaine numérique.
+ */
+function plafondBonds(difficulte, pas) {
+  if (pas === 10) return 100
+  if (pas === 5) return [40, 50, 60, 100, 100][Math.min(Math.max(difficulte, 1), 5) - 1]
+  return plafond(difficulte)
+}
+
+/**
+ * Premier nombre d'une suite de bonds. Aux petites difficultés on part d'un
+ * multiple du pas (10, 20, 30…) ; aux grandes, de n'importe où (7, 17, 27…).
+ */
+function departBonds(difficulte, pas, plusGrandDepart, plusPetitDepart = 0) {
+  const quelconque = pas === 2 ? difficulte >= 3 : difficulte >= 4
+  if (quelconque) return entre(plusPetitDepart, Math.max(plusPetitDepart, plusGrandDepart))
+  const k = entre(Math.ceil(plusPetitDepart / pas), Math.max(Math.ceil(plusPetitDepart / pas), Math.floor(plusGrandDepart / pas)))
+  return k * pas
+}
 
 /**
  * Compter de 2 en 2, de 5 en 5 ou de 10 en 10.
@@ -323,19 +470,14 @@ export function encadrerIntercaler(difficulte, options = {}) {
  * sans lui, le pas est tiré au hasard comme avant.
  */
 export function bonds(difficulte, options = {}) {
-  const max = plafond(difficulte)
   const pas = options.pas ?? (difficulte <= 1 ? parmi([10, 2]) : parmi([2, 5, 10]))
+  const max = plafondBonds(difficulte, pas)
   const longueur = 5
-  const departMax = Math.max(0, max - pas * (longueur - 1))
-  const depart =
-    pas === 10
-      ? entre(0, Math.max(0, Math.floor(departMax / 10))) * 10
-      : pas === 5
-        ? entre(0, Math.max(0, Math.floor(departMax / 5))) * 5
-        : entre(0, Math.max(0, departMax))
+  const depart = departBonds(difficulte, pas, max - pas * (longueur - 1))
   const suite = Array.from({ length: longueur }, (_, i) => depart + i * pas)
-  // Aux difficultés hautes, le trou peut être au milieu plutôt qu'à la fin.
-  const indexCache = difficulte >= 4 ? entre(1, longueur - 1) : longueur - 1
+  // Aux petites difficultés le trou est vers la fin (on continue la suite) ;
+  // ensuite il peut être n'importe où, même en tête.
+  const indexCache = difficulte <= 2 ? entre(2, longueur - 1) : entre(0, longueur - 1)
   const reponse = suite[indexCache]
   const cases = suite.map((v, i) => (i === indexCache ? null : v))
 
@@ -346,18 +488,20 @@ export function bonds(difficulte, options = {}) {
     affichage: { type: 'suite', cases, pas },
     saisie: 'pave',
     reponse,
-    indice: `Tu avances de ${pas} à chaque fois. ${suite[indexCache - 1]} + ${pas} = … ?`,
+    indice:
+      indexCache === 0
+        ? `Tu avances de ${pas} à chaque fois. Le nombre qui manque est ${pas} de moins que ${suite[1]}.`
+        : `Tu avances de ${pas} à chaque fois. ${suite[indexCache - 1]} + ${pas} = … ?`,
     explication: `De ${pas} en ${pas} : ${suite.join(', ')}. Le nombre manquant est ${reponse}.`,
   }
 }
 
 /** Bonds en sens inverse : compter à rebours (en QCM pour varier la saisie). */
 export function bondsArriere(difficulte, options = {}) {
-  const max = plafond(difficulte)
   const pas = options.pas ?? (difficulte <= 1 ? parmi([10, 2]) : parmi([2, 5, 10]))
+  const max = plafondBonds(difficulte, pas)
   const longueur = 4
-  const minDepart = pas * (longueur - 1)
-  const depart = entre(Math.ceil(minDepart / pas), Math.max(Math.ceil(minDepart / pas), Math.floor(max / pas))) * pas
+  const depart = departBonds(difficulte, pas, max, pas * (longueur - 1))
   const suite = Array.from({ length: longueur }, (_, i) => depart - i * pas)
   const reponse = suite[longueur - 1]
   const leurres = [reponse + pas, reponse - pas, reponse + 1, reponse - 1].filter((v) => v >= 0 && v !== reponse)

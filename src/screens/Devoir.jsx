@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore, MATIERES, TOUTES_MATIERES, devoirsArchivesTries, progressionDevoir } from '../state/store.js'
 import { Page, EnTete, CompteurPieces, Legende, Bulle, SectionRepliable } from '../components/Ui.jsx'
 import { EtoilesNiveau } from '../components/Icones.jsx'
-import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
+import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
 import Goblet from '../components/Goblet.jsx'
 import { motion } from 'framer-motion'
 

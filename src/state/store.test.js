@@ -40,8 +40,7 @@ const {
   dateDuJour,
   MATIERES,
 } = await import('./store.js')
-const { questionsDe, DIFFICULTES } = await import('../data/fiches.js')
-const { cleQuestion } = await import('../engine/banque.js')
+const { cleQuestion } = await import('../engine/serie.js')
 const storage = await import('../storage/index.js')
 const { maitriseInitiale } = await import('../storage/schema.js')
 
@@ -401,94 +400,104 @@ describe('sujetsExerciceJournalier et exerciceJournalierDisponible', () => {
   })
 })
 
-describe('les questions viennent du fichier JSON', () => {
-  /** Toutes les questions de la banque pour une compétence, toutes difficultés. */
-  function banqueDe(idCompetence) {
-    return DIFFICULTES.flatMap((n) => questionsDe(idCompetence, n)).map(cleQuestion)
+describe('séries générées à la volée', () => {
+  /** Joue la session en cours (réponses justes) et renvoie les questions posées. */
+  function questionsDeLaSession(limite = 30) {
+    const vues = []
+    let garde = 0
+    while (useStore.getState().session && !useStore.getState().session.terminee && garde < limite) {
+      const { question, repondre, continuer } = useStore.getState()
+      if (!question) break
+      vues.push(question)
+      repondre(question.reponse)
+      continuer()
+      garde += 1
+    }
+    return vues
   }
 
-  it('l’exercice pose des questions de la banque', () => {
+  it('génère toute la série au démarrage', () => {
     useStore.getState().demarrerExercice(['bonds-5'])
-    const banque = banqueDe('bonds-5')
+    const { serie, question, session } = useStore.getState()
+    expect(serie).toHaveLength(session.nombreQuestions)
+    expect(cleQuestion(question)).toBe(cleQuestion(serie[0]))
+  })
 
-    let garde = 0
-    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
-      const { question, repondre, continuer } = useStore.getState()
-      if (!question) break
-      expect(banque, `question hors banque : ${question.consigne}`).toContain(cleQuestion(question))
+  it('l’exercice pose des questions complètes, sans redite', () => {
+    useStore.getState().demarrerExercice(['suite-numerique'])
+    const vues = questionsDeLaSession()
+    expect(vues).toHaveLength(10)
+    expect(new Set(vues.map(cleQuestion)).size).toBe(10)
+    for (const question of vues) {
+      expect(question.competence).toBe('suite-numerique')
       expect(question.indice).toBeTruthy()
       expect(question.explication).toBeTruthy()
-      repondre(question.reponse)
-      continuer()
-      garde += 1
     }
-    expect(garde).toBeGreaterThan(0)
   })
 
-  it('le devoir pose des questions de la banque', () => {
+  it('le devoir ne pose que ses compétences', () => {
     const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === DEVOIR_BONDS.id)
-    const banque = devoir.competences.flatMap(banqueDe)
-
-    useStore.getState().demarrerDevoir(devoir.id, 'entrainement')
-
-    let garde = 0
-    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
-      const { question, repondre, continuer } = useStore.getState()
-      if (!question) break
-      expect(banque, `question hors banque : ${question.consigne}`).toContain(cleQuestion(question))
-      expect(devoir.competences).toContain(question.competence)
-      repondre(question.reponse)
-      continuer()
-      garde += 1
-    }
-    expect(garde).toBeGreaterThan(0)
+    useStore.getState().demarrerDevoir(devoir.id, 'test-blanc')
+    const vues = questionsDeLaSession()
+    expect(vues).toHaveLength(devoir.nombreQuestions)
+    for (const question of vues) expect(devoir.competences).toContain(question.competence)
+    expect(new Set(vues.map(cleQuestion)).size).toBe(vues.length)
   })
 
-  it('ne repose pas deux fois la même question dans une session', () => {
-    // 10 questions sur un seul sujet : la banque doit suffire sans se répéter.
-    useStore.getState().demarrerExercice(['suite-numerique'])
-    const vues = []
-
-    let garde = 0
-    while (useStore.getState().session && !useStore.getState().session.terminee && garde < 20) {
-      const { question, repondre, continuer } = useStore.getState()
-      if (!question) break
-      const cle = cleQuestion(question)
-      expect(vues, `question reposée : ${question.consigne}`).not.toContain(cle)
-      vues.push(cle)
-      repondre(question.reponse)
-      continuer()
-      garde += 1
-    }
-    expect(vues).toHaveLength(10)
-  })
-
-  it('remet le compteur à zéro entre deux sessions', () => {
-    useStore.getState().demarrerExercice(['bonds-2'])
-    expect(useStore.getState().questionsPosees).toHaveLength(1)
+  it('tire une série neuve à chaque partie', () => {
+    useStore.getState().demarrerExercice(['addition'])
+    const premiere = useStore.getState().serie.map(cleQuestion)
     jouerToutJuste()
-    useStore.getState().demarrerExercice(['bonds-2'])
-    expect(useStore.getState().questionsPosees).toHaveLength(1)
+    useStore.getState().demarrerExercice(['addition'])
+    const seconde = useStore.getState().serie.map(cleQuestion)
+    expect(seconde).not.toEqual(premiere)
   })
 
-  it('retombe sur les générateurs si la banque ne couvre pas la compétence', async () => {
-    // Banque vide : l'app doit continuer à poser des questions (les générateurs
-    // prennent le relais) au lieu de rester bloquée sur un écran sans énoncé.
-    vi.resetModules()
-    vi.doMock('../engine/banque.js', () => ({
-      piocherDansBanque: () => null,
-      cleQuestion: () => '',
-    }))
-    const { useStore: storeSansBanque } = await import('./store.js')
+  it('pose une question du Français ou de Musique sans dépendre de la matière active', () => {
+    useStore.setState({ matiereActive: 'maths' })
+    useStore.getState().demarrerSession({
+      mode: 'exercice',
+      competences: ['conjugaison-present', 'familles-instruments'],
+      nombreQuestions: 4,
+    })
+    const vues = questionsDeLaSession()
+    expect(vues.map((q) => q.competence)).toEqual([
+      'conjugaison-present',
+      'familles-instruments',
+      'conjugaison-present',
+      'familles-instruments',
+    ])
+  })
 
-    storeSansBanque.getState().demarrerExercice(['comparaison'])
-    const question = storeSansBanque.getState().question
-    expect(question).toBeTruthy()
-    expect(question.competence).toBe('comparaison')
-    expect(question.reponse ?? null).not.toBe(null)
+  it('l’entraînement continue après la série, avec une nouvelle série', () => {
+    const devoir = useStore.getState().donnees.devoirs.find((d) => d.id === DEVOIR_BONDS.id)
+    useStore.getState().demarrerDevoir(devoir.id, 'entrainement', 1)
+    const vues = questionsDeLaSession(devoir.nombreQuestions * 2 + 3)
+    expect(vues).toHaveLength(devoir.nombreQuestions * 2 + 3)
+    expect(useStore.getState().session.terminee).toBe(false)
+    // Chaque série, prise seule, est sans redite.
+    const premiere = vues.slice(0, devoir.nombreQuestions).map(cleQuestion)
+    const seconde = vues.slice(devoir.nombreQuestions, devoir.nombreQuestions * 2).map(cleQuestion)
+    expect(new Set(premiere).size).toBe(premiere.length)
+    expect(new Set(seconde).size).toBe(seconde.length)
+    useStore.getState().abandonnerSession()
+    expect(useStore.getState().serie).toEqual([])
+  })
 
-    vi.doUnmock('../engine/banque.js')
-    vi.resetModules()
+  it('la difficulté suit la maîtrise en cours de série (montée de niveau)', () => {
+    // Sans niveau choisi, la difficulté suit la maîtrise : 3 bonnes du premier
+    // coup la font monter, et la suite de la série doit monter avec elle.
+    useStore.getState().demarrerExercice(['addition'])
+    const depart = useStore.getState().donnees.maitrise.addition?.niveau ?? 1
+    const vues = questionsDeLaSession(3)
+    expect(vues.every((q) => q.difficulte === depart)).toBe(true)
+    const niveau = useStore.getState().donnees.maitrise.addition.niveau
+    expect(niveau).toBe(depart + 1)
+    const reste = useStore.getState().serie.slice(3)
+    expect(reste.length).toBeGreaterThan(0)
+    expect(reste.every((q) => q.difficulte === niveau)).toBe(true)
+    const toutes = useStore.getState().serie.map(cleQuestion)
+    expect(new Set(toutes).size).toBe(toutes.length)
   })
 })
 
@@ -929,6 +938,14 @@ describe('reconnexion après suppression du personnage', () => {
   })
 })
 
+// Échéance toujours à venir : une date en dur finit par passer et le devoir
+// disparaît alors des listes « à venir », ce qui casse les tests.
+function dateDansJours(n) {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 describe('competencesAuProgramme', () => {
   it('ne garde que les compétences inscrites dans un devoir', () => {
     // Un devoir qui ne couvre qu'un sujet : lui seul doit être proposé. On
@@ -937,7 +954,7 @@ describe('competencesAuProgramme', () => {
     const donnees = {
       ...useStore.getState().donnees,
       devoirs: [
-        { id: 'd1', type: 'devoir', matiere: 'maths', titre: 'Bonds', date: '2026-12-10', competences: ['bonds-5'] },
+        { id: 'd1', type: 'devoir', matiere: 'maths', titre: 'Bonds', date: dateDansJours(30), competences: ['bonds-5'] },
       ],
     }
 

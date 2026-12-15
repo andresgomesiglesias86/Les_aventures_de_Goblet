@@ -4,11 +4,7 @@ import { useStore, MATIERES, devoirsTries } from '../state/store.js'
 import { Page, EnTete, Legende, Modale, SectionRepliable, Interrupteur } from '../components/Ui.jsx'
 import { Livre } from '../components/Icones.jsx'
 import Fiches from '../components/Fiches.jsx'
-import { MELANGE } from '../data/fiches.js'
 import { trouverCamarade } from '../services/classe.js'
-
-/** Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ». */
-const FICHES_MELANGE = { id: MELANGE, nom: 'Tous les sujets' }
 
 export default function Parents() {
   const donnees = useStore((e) => e.donnees)
@@ -24,6 +20,8 @@ export default function Parents() {
   const reinitialiser = useStore((e) => e.reinitialiser)
   const ouvrirFiche = useStore((e) => e.ouvrirFiche)
   const matiere = MATIERES[useStore((e) => e.matiereActive)]
+  // Pseudo-compétence passée aux fiches pour le lot « tous sujets mélangés ».
+  const fichesMelange = { id: 'melange', nom: 'Tous les sujets', melange: true, competences: matiere.listeCompetences }
   const sujetsMasques = donnees.reglages.sujetsExerciceMasques ?? []
   const sujetsDesactivesGlobalement = useStore((e) => e.sujetsDesactivesGlobalement)
   const sujetsReactivesParParent = donnees.reglages.sujetsReactivesParParent ?? []
@@ -363,7 +361,7 @@ export default function Parents() {
       >
         <button
           type="button"
-          onClick={() => setFichesDe(FICHES_MELANGE)}
+          onClick={() => setFichesDe(fichesMelange)}
           className="flex items-center gap-3 rounded-3xl bg-creme px-4 text-left"
           style={{ minHeight: 60 }}
         >
@@ -586,11 +584,11 @@ export default function Parents() {
         ouverte={Boolean(fichesDe)}
         onFermer={() => setFichesDe(null)}
         competence={fichesDe}
-        onChoisir={(niveauChoisi) => {
+        onChoisir={(niveau) => {
           // La fiche s'ouvre en plein écran : on referme la fenêtre de choix.
           const competence = fichesDe
           setFichesDe(null)
-          ouvrirFiche(competence, niveauChoisi)
+          ouvrirFiche(competence, niveau)
         }}
       />
     </Page>

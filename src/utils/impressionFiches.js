@@ -9,6 +9,8 @@
 // de vraies lignes à remplir au crayon. Les couleurs de l'app ne survivent pas
 // à une imprimante noir et blanc et mangent de l'encre.
 
+import { NOMS_NIVEAUX } from '../config/niveaux.js'
+
 /** Hauteur utile d'une A4, en millimètres : 297 moins les marges du `@page`. */
 export const HAUTEUR_UTILE_A4 = 297 - 11 - 9
 
@@ -38,9 +40,11 @@ export function hauteurEstimee(page) {
       total += Math.ceil(bloc.operations.length / colonnes) * 10
     } else if (bloc.type === 'texte') {
       const courts = bloc.enonces.every((e) => e.length <= 30)
+      // Un énoncé long (petit texte à lire + question) passe sur plusieurs
+      // lignes : ~85 caractères par ligne à 11,5 pt, ~5,5 mm par ligne en plus.
       total += courts
         ? Math.ceil(bloc.enonces.length / 2) * 7.5
-        : bloc.enonces.length * 13
+        : bloc.enonces.reduce((h, e) => h + 13 + (Math.ceil(e.length / 85) - 1) * 5.5, 0)
     } else if (bloc.type === 'lignes') {
       total += bloc.lignes.length * 8.5
     } else {
@@ -124,8 +128,6 @@ function blocHtml(bloc) {
 
   return intitule
 }
-
-const NOMS_NIVEAUX = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile' }
 
 /**
  * Le niveau en étoiles, imprimé en haut de la feuille.

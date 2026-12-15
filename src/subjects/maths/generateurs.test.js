@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { listeCompetences, genererQuestion, competences } from './index.js'
 
-const SAISIES = ['pave', 'qcm', 'rangement', 'droite']
+const SAISIES = ['pave', 'qcm', 'rangement', 'droite', 'selection']
 
 describe('générateurs maths — invariants sur 2000 tirages par compétence et difficulté', () => {
   for (const competence of listeCompetences) {
@@ -43,6 +43,11 @@ describe('générateurs maths — invariants sur 2000 tirages par compétence et
             expect(Array.isArray(q.reponse)).toBe(true)
             expect(q.affichage.nombres.length).toBe(q.reponse.length)
             expect([...q.affichage.nombres].sort()).toEqual([...q.reponse].sort())
+          } else if (q.saisie === 'selection') {
+            expect(Array.isArray(q.reponse)).toBe(true)
+            expect(q.reponse.length).toBeGreaterThan(0)
+            for (const v of q.reponse) expect(q.choix).toContain(v)
+            expect(new Set(q.choix).size).toBe(q.choix.length)
           } else if (q.saisie === 'droite') {
             expect(Number.isInteger(q.reponse)).toBe(true)
             expect(q.reponse).toBeGreaterThan(q.affichage.debut)

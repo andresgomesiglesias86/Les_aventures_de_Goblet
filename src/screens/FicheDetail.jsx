@@ -1,26 +1,30 @@
 import { useStore } from '../state/store.js'
-import { fichesDe, compterExercices, NOMS_NIVEAUX } from '../data/fiches.js'
+import { NOMS_NIVEAUX } from '../config/niveaux.js'
+import { compterExercices, genererFiches } from '../utils/genererFiche.js'
 import { Page, EnTete } from '../components/Ui.jsx'
 import { Imprimante, Telecharger, EtoilesNiveau } from '../components/Icones.jsx'
 import { imprimerFiches } from '../utils/impressionFiches.js'
 import { BlocExercices } from '../components/Fiches.jsx'
 
+/** Combien de fiches neuves sort le bouton « plusieurs fiches ». */
+const FICHES_PAR_LOT = 5
+
 /**
  * Une fiche d'exercices en plein écran.
  *
- * On lui donne une page entière plutôt qu'un aperçu au fond d'une fenêtre :
- * une fiche fait 40 à 60 exercices, c'est long à parcourir dans une modale.
- * Ici on la lit comme la feuille imprimée, et les boutons d'impression
- * restent à portée en bas.
+ * La page a été générée à l'ouverture (voir `ouvrirFiche` dans le store) ; on
+ * la lit ici comme la feuille imprimée, et les boutons d'impression restent à
+ * portée en bas. « Une autre fiche » en tire une nouvelle au même niveau.
  */
 export default function FicheDetail() {
   const aller = useStore((e) => e.aller)
   const ficheOuverte = useStore((e) => e.ficheOuverte)
+  const ouvrirFiche = useStore((e) => e.ouvrirFiche)
+  const huitante = useStore((e) => e.donnees.reglages?.huitante)
 
-  const pages = ficheOuverte ? fichesDe(ficheOuverte.competence.id) : []
-  const page = pages[ficheOuverte?.index ?? 0]
+  const page = ficheOuverte?.page
 
-  // Sécurité : si l'écran s'ouvre sans fiche valide, on revient aux exercices.
+  // Sécurité : si l'écran s'ouvre sans fiche valide, on revient aux parents.
   if (!ficheOuverte || !page) {
     return (
       <Page>
@@ -30,8 +34,7 @@ export default function FicheDetail() {
     )
   }
 
-  const { competence } = ficheOuverte
-  const pagesDuNiveau = pages.filter((p) => p.niveau === page.niveau)
+  const { competence, niveau } = ficheOuverte
 
   return (
     <Page>
@@ -81,17 +84,20 @@ export default function FicheDetail() {
           <Imprimante />
           Imprimer cette fiche
         </button>
-        {/* Imprimer tout un niveau d'un coup : c'est ce qu'un parent veut faire
+        <button type="button" className="bouton-secondaire w-full" onClick={() => ouvrirFiche(competence, niveau)}>
+          Une autre fiche
+        </button>
+        {/* Plusieurs fiches neuves d'un coup : c'est ce qu'un parent veut faire
             pour la semaine, plutôt que page par page. */}
-        {pagesDuNiveau.length > 1 && (
-          <button
-            type="button"
-            className="bouton-secondaire w-full"
-            onClick={() => imprimerFiches({ competence, pages: pagesDuNiveau })}
-          >
-            Tout le niveau {NOMS_NIVEAUX[page.niveau]} ({pagesDuNiveau.length} pages)
-          </button>
-        )}
+        <button
+          type="button"
+          className="bouton-secondaire w-full"
+          onClick={() =>
+            imprimerFiches({ competence, pages: genererFiches(competence, niveau, FICHES_PAR_LOT, { huitante }) })
+          }
+        >
+          Imprimer {FICHES_PAR_LOT} fiches {NOMS_NIVEAUX[niveau]}
+        </button>
         <p className="text-center text-[13px] font-bold text-doux">
           La fenêtre d’impression propose « Imprimer » et « Enregistrer au format PDF ».
         </p>

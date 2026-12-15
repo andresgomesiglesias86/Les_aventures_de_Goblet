@@ -3,7 +3,7 @@ import { useStore, MATIERES, progressionAventure } from '../state/store.js'
 import { Page, EnTete, Modale } from '../components/Ui.jsx'
 import { Plus, Supprimer } from '../components/Icones.jsx'
 import { DecorMiniature } from '../components/DecorAventure.jsx'
-import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
+import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
 
 /** Liste des aventures : une tuile par partie en cours, et une tuile « + » pour en démarrer une. */
 export default function AventureListe() {

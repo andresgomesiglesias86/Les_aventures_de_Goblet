@@ -5,7 +5,7 @@
 // « Profil, Matière, Monde, Niveau, Résultat, ». Le schéma ci-dessous couvre tout ce que
 // les écrans utilisent aujourd'hui ; à compléter quand la liste des modèles sera connue.
 
-export const VERSION = 13
+export const VERSION = 14
 
 /**
  * Anciens ids de monde (choix de mondes à la création) remplacés par les 5
@@ -78,6 +78,17 @@ export function devoirsParDefaut() {
       objectif: 'Reconnaître les instruments et les classer par famille : percussion, cordes, vent',
       competences: ['instruments-musique', 'familles-instruments'],
       nombreQuestions: 8,
+      difficulteTest: 3,
+    },
+    {
+      id: 'test-lecture-2026-12-18',
+      type: 'test',
+      matiere: 'francais',
+      titre: 'Test de lecture',
+      date: '2026-12-18',
+      objectif: 'L1 21 — Lire et comprendre des phrases et des petits textes',
+      competences: ['lecture-comprehension'],
+      nombreQuestions: 10,
       difficulteTest: 3,
     },
   ]
@@ -359,6 +370,19 @@ const MIGRATIONS = {
       ? donnees.devoirs.filter((devoir) => !DEVOIRS_RETIRES.includes(devoir?.id))
       : donnees.devoirs,
   }),
+
+  // v13 → v14 : ajout du test d'exemple « Test de lecture » (français) —
+  // même logique qu'en v11 → v12 : ajouté s'il manque, rien d'autre ne bouge.
+  13: (donnees) => {
+    const nouveau = devoirsParDefaut().find((d) => d.id === 'test-lecture-2026-12-18')
+    const devoirs = Array.isArray(donnees.devoirs) ? donnees.devoirs : []
+    const dejaPresent = devoirs.some((d) => d?.id === nouveau.id)
+    return {
+      ...donnees,
+      version: 14,
+      devoirs: dejaPresent ? devoirs : [...devoirs, nouveau],
+    }
+  },
 }
 
 /**

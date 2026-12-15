@@ -36,6 +36,12 @@ export default function Affichage({ affichage }) {
     case 'blocs':
       return <Blocs dizaines={affichage.dizaines} unites={affichage.unites} />
 
+    case 'objets':
+      return <Objets forme={affichage.forme} nombre={affichage.nombre} />
+
+    case 'dictee':
+      return <Dictee mot={affichage.mot} />
+
     case 'droite':
       return null // la droite numérique est rendue par la zone de saisie
 
@@ -94,6 +100,88 @@ function Suite({ cases }) {
           {valeur === null ? '?' : valeur}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Petits dessins à dénombrer, tous dans un viewBox 24 × 24. */
+const DESSINS_OBJETS = {
+  bonhomme: (
+    <>
+      <circle cx="12" cy="16.5" r="5.5" fill="#fff" stroke="#3A2E39" strokeWidth="1.4" />
+      <circle cx="12" cy="8.5" r="3.4" fill="#fff" stroke="#3A2E39" strokeWidth="1.4" />
+      <path d="M8.8 5.6h6.4M10 5.6V2.6h4v3" fill="none" stroke="#3A2E39" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="12" cy="15" r=".7" fill="#3A2E39" />
+      <circle cx="12" cy="18" r=".7" fill="#3A2E39" />
+    </>
+  ),
+  etoile: (
+    <path
+      d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"
+      fill="#FFE49A"
+      stroke="#D9A21B"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+  ),
+  fleur: (
+    <>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse key={a} cx="12" cy="6.5" rx="3" ry="4" fill="#F9B8C8" stroke="#E0839B" strokeWidth="1.2" transform={`rotate(${a} 12 12)`} />
+      ))}
+      <circle cx="12" cy="12" r="2.6" fill="#FFE49A" stroke="#D9A21B" strokeWidth="1.2" />
+    </>
+  ),
+  ballon: (
+    <>
+      <ellipse cx="12" cy="9.5" rx="6" ry="7" fill="#F2655F" stroke="#C2413B" strokeWidth="1.4" />
+      <path d="M12 16.5v5" stroke="#3A2E39" strokeWidth="1.2" strokeLinecap="round" />
+    </>
+  ),
+}
+
+/** Grille d'objets à compter : lignes de 10, la dernière ligne peut être incomplète. */
+function Objets({ forme, nombre }) {
+  const dessin = DESSINS_OBJETS[forme] ?? DESSINS_OBJETS.etoile
+  return (
+    <div className="mx-auto grid max-w-[420px] grid-cols-10 gap-1" role="img" aria-label={`Des objets à compter`}>
+      {Array.from({ length: nombre }, (_, i) => (
+        <svg key={i} viewBox="0 0 24 24" className="aspect-square w-full" aria-hidden="true">
+          {dessin}
+        </svg>
+      ))}
+    </div>
+  )
+}
+
+/** Fait lire le nombre à voix haute (synthèse vocale du navigateur, aucun fichier audio). */
+function parler(texte) {
+  const synthese = window.speechSynthesis
+  if (!synthese || typeof SpeechSynthesisUtterance === 'undefined') return
+  synthese.cancel()
+  const phrase = new SpeechSynthesisUtterance(texte)
+  phrase.lang = 'fr-FR'
+  phrase.rate = 0.8
+  synthese.speak(phrase)
+}
+
+/**
+ * Dictée de nombre. Si l'appareil n'a pas de synthèse vocale, le mot est affiché
+ * pour que l'exercice reste jouable (il devient alors « du mot au nombre »).
+ */
+function Dictee({ mot }) {
+  const vocal = typeof window !== 'undefined' && !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined'
+  if (!vocal) return <MotNombre valeur={mot} />
+  return (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        onClick={() => parler(mot)}
+        className="bouton-secondaire px-8"
+        aria-label="Écouter le nombre"
+      >
+        Écouter le nombre
+      </button>
     </div>
   )
 }

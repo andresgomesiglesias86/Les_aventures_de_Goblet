@@ -16,9 +16,11 @@ import {
   pointsCompetence,
 } from '../engine/adaptatif.js'
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
-import { piocherDansBanque, cleQuestion } from '../engine/banque.js'
+import { genererSerie, cleQuestion } from '../engine/serie.js'
 import { remplacerProgression } from '../engine/fusion.js'
-import { difficultePourNiveau } from '../data/fiches.js'
+import { genererFiches } from '../utils/genererFiche.js'
+import { difficultePourNiveau, PALIERS_DU_NIVEAU } from '../config/niveaux.js'
+import { parmi } from '../subjects/maths/aleatoire.js'
 import {
   synchroniserPersonnage,
   monPersonnage,
@@ -204,7 +206,7 @@ export const useStore = create((set, get) => ({
       question: null,
       retour: null,
       montee: null,
-      questionsPosees: [],
+      serie: [],
     })
   },
 
@@ -216,12 +218,14 @@ export const useStore = create((set, get) => ({
     set({ devoirActif: id })
   },
 
-  // Fiche affichée en plein écran : { competence: { id, nom }, index }
+  // Fiche affichée en plein écran : { competence, niveau, page }. La page est
+  // générée à l'ouverture (voir `utils/genererFiche.js`) : jamais deux fois la même.
   ficheOuverte: null,
 
-  /** Ouvre une fiche d'exercices en plein écran. */
-  ouvrirFiche(competence, index) {
-    set({ ficheOuverte: { competence, index }, ecran: 'fiche' })
+  /** Génère une fiche d'exercices neuve et l'ouvre en plein écran. */
+  ouvrirFiche(competence, niveau) {
+    const [page] = genererFiches(competence, niveau, 1, { huitante: get().donnees.reglages?.huitante })
+    set({ ficheOuverte: { competence, niveau, page }, ecran: 'fiche' })
   },
 
   // ───────────────────────── Session en cours ─────────────────────────
@@ -229,7 +233,7 @@ export const useStore = create((set, get) => ({
   question: null,
   retour: null, // { type: 'juste'|'indice'|'rate', texte, points, pieces }
   montee: null, // message de montée de compétence à célébrer
-  questionsPosees: [], // clés des questions déjà posées dans la session en cours
+  serie: [], // toutes les questions de la session, générées au démarrage
 
   /**
    * Démarre une session.
@@ -242,55 +246,31 @@ export const useStore = create((set, get) => ({
    */
   demarrerSession({ mode, competences, nombreQuestions, difficulteBase, contexte = {} }) {
     const session = creerSession({ mode, nombreQuestions, contexte: { ...contexte, competences, difficulteBase } })
-    set({ session, retour: null, montee: null, questionsPosees: [], ecran: 'question' })
+    // Toute la série est tirée ici, d'un coup : neuve, aléatoire, sans doublon.
+    const serie = serieDeSession(session, get().donnees, 0, nombreQuestions)
+    set({ session, serie, retour: null, montee: null, ecran: 'question' })
     get().piocherQuestion()
   },
 
   /**
-   * Pose la question suivante, selon la compétence et la difficulté adaptée.
-   *
-   * Les questions viennent de `fiches.json` (banque écrite à la main, avec
-   * indice et explication). Les générateurs aléatoires servent de secours
-   * quand la banque ne couvre pas une compétence : l'app ne doit jamais se
-   * retrouver sans question à poser.
+   * Affiche la question du rang courant de la série. En entraînement (sans
+   * fin), une nouvelle série est tirée quand la précédente est épuisée.
    */
   piocherQuestion() {
-    const { session, donnees, matiereActive, questionsPosees } = get()
+    const { session, donnees } = get()
     if (!session) return
-    const matiere = TOUTES_MATIERES[matiereActive]
-    const { competences, difficulteBase } = session.contexte
+    let { serie } = get()
+
+    if (session.index >= serie.length) {
+      const precedente = serie.slice(-session.nombreQuestions).map(cleQuestion)
+      serie = [...serie, ...serieDeSession(session, donnees, serie.length, session.nombreQuestions, precedente)]
+    }
 
     // La question bonus du château (11e, au-delà des 10 questions notées) est
-    // toujours à la difficulté maximum, indépendamment de la maîtrise : elle
-    // doit rester un vrai défi.
-    const estBonus = session.index === session.contexte.indexBonus
-
-    // On tourne sur les compétences de la session pour les répartir équitablement.
-    // La liste a été mélangée au démarrage : l'ordre change d'une partie à l'autre.
-    const competence = competences[session.index % competences.length]
-    const fiche = lireMaitrise(donnees.maitrise, competence)
-    const difficulte = estBonus
-      ? BONUS_CHATEAU.difficulte
-      : difficultePour(fiche, {
-          mode: session.mode,
-          difficulteBase,
-          niveauChoisi: session.contexte.niveau,
-        })
-
-    const deLaBanque = piocherDansBanque(competence, difficulte, questionsPosees, {
-      niveau: session.contexte.niveau,
-    })
-    const question =
-      deLaBanque ??
-      matiere.genererQuestion(competence, difficulte, { huitante: donnees.reglages.huitante })
-
-    set({
-      question: estBonus ? { ...question, estBonus: true } : question,
-      retour: null,
-      // On retient ce qui a été posé pour ne pas reposer la même question
-      // deux fois dans la même session.
-      questionsPosees: [...questionsPosees, cleQuestion(question)],
-    })
+    // marquée comme telle ; sa difficulté maximum est fixée à la génération.
+    const question = serie[session.index] ?? null
+    const estBonus = question && session.index === session.contexte.indexBonus
+    set({ serie, question: estBonus ? { ...question, estBonus: true } : question, retour: null })
   },
 
   /** Traite une réponse de la joueuse. */
@@ -317,7 +297,7 @@ export const useStore = create((set, get) => ({
     // La question est terminée : on met à jour la maîtrise et les statistiques.
     const matiere = TOUTES_MATIERES[matiereActive]
     const fiche = lireMaitrise(donnees.maitrise, question.competence)
-    const { fiche: nouvelleFiche, monte } = appliquerReponse(fiche, resultat.statut, resultat.points)
+    const { fiche: nouvelleFiche, monte, descend } = appliquerReponse(fiche, resultat.statut, resultat.points)
 
     get().modifier((d) => {
       const erreurs = { ...d.erreurs }
@@ -337,6 +317,19 @@ export const useStore = create((set, get) => ({
         xp: (d.xp ?? 0) + resultat.points,
       }
     })
+
+    // La maîtrise a changé de niveau : la fin de la série est retirée à la
+    // nouvelle difficulté (sans reposer une question déjà vue), pour que la
+    // difficulté adaptative agisse dès la question suivante.
+    if (monte || descend) {
+      const { serie, donnees: donneesAJour } = get()
+      const faites = serie.slice(0, session.index + 1)
+      const reste = serie.length - faites.length
+      if (reste > 0) {
+        const nouvelle = serieDeSession(get().session, donneesAJour, faites.length, reste, faites.map(cleQuestion))
+        set({ serie: [...faites, ...nouvelle] })
+      }
+    }
 
     if (resultat.statut === 'ratee') sonMauvaiseReponse()
     else sonBonneReponse()
@@ -558,7 +551,7 @@ export const useStore = create((set, get) => ({
 
   /** Quitte la session en cours sans l'enregistrer. */
   abandonnerSession() {
-    set({ session: null, question: null, retour: null, montee: null, questionsPosees: [] })
+    set({ session: null, question: null, retour: null, montee: null, serie: [] })
   },
 
   // ───────────────────────── Aventure (instances) ─────────────────────────
@@ -1454,6 +1447,44 @@ function etiquetteErreur(question, reponseDonnee) {
   }
 
   return 'Réponse inexacte'
+}
+
+/** Une compétence par son id, quelle que soit sa matière (null si inconnue). */
+function competenceParId(id) {
+  for (const matiere of Object.values(TOUTES_MATIERES)) {
+    if (matiere.competences[id]) return matiere.competences[id]
+  }
+  return null
+}
+
+/**
+ * Tire `nombre` questions d'une session à partir du rang `debut`.
+ *
+ * La difficulté de chaque rang suit les mêmes règles qu'avant la génération en
+ * série : niveau choisi par la joueuse (palier tiré dans ceux du niveau), ou
+ * maîtrise ajustée par `difficultePour` (aventure, test blanc…), et toujours
+ * le maximum pour la question bonus du château.
+ */
+function serieDeSession(session, donnees, debut, nombre, exclues = []) {
+  const { competences: ids = [], difficulteBase, niveau, indexBonus } = session.contexte
+  const competences = ids.map(competenceParId).filter(Boolean)
+  const difficulteDe = (competence, rang) => {
+    if (rang === indexBonus) return BONUS_CHATEAU.difficulte
+    if (niveau && PALIERS_DU_NIVEAU[niveau] && session.mode !== 'test-blanc') return parmi(PALIERS_DU_NIVEAU[niveau])
+    return difficultePour(lireMaitrise(donnees.maitrise, competence.id), {
+      mode: session.mode,
+      difficulteBase,
+      niveauChoisi: niveau,
+    })
+  }
+  return genererSerie({
+    competences,
+    nombre,
+    difficulteDe,
+    options: { huitante: donnees.reglages?.huitante },
+    debut,
+    exclues,
+  })
 }
 
 function melangerListe(liste) {

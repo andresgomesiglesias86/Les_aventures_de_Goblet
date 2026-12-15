@@ -1,5 +1,5 @@
+import { genererQuestion as genererQuestionDeCompetence } from '../../engine/serie.js'
 import * as g from './generateurs.js'
-import { parmi } from '../maths/aleatoire.js'
 
 // Module matière « Français ». Suit le même contrat que `subjects/maths/index.js` :
 // { id, nom, competences, listeCompetences, mondes, genererQuestion }.
@@ -185,16 +185,15 @@ export const mondes = [
 ]
 
 /**
- * Génère une question pour une compétence donnée.
+ * Génère une question pour une compétence donnée (voir `engine/serie.js`).
  * @param {string} idCompetence
  * @param {number} difficulte 1 à 5
+ * @param {{ huitante?: boolean }} [options]
  */
-export function genererQuestion(idCompetence, difficulte) {
+export function genererQuestion(idCompetence, difficulte, options = {}) {
   const competence = competences[idCompetence]
   if (!competence) throw new Error(`Compétence inconnue : ${idCompetence}`)
-  const generateur = parmi(competence.generateurs)
-  const question = generateur(difficulte)
-  return { ...question, competence: idCompetence }
+  return genererQuestionDeCompetence(competence, difficulte, options)
 }
 
 export default { id, nom, competences, listeCompetences, mondes, genererQuestion }

@@ -1,5 +1,5 @@
+import { genererQuestion as genererQuestionDeCompetence } from '../../engine/serie.js'
 import * as g from './generateurs.js'
-import { parmi } from './aleatoire.js'
 
 // Module matière « Maths ». Pour ajouter une matière : créer un dossier frère
 // qui exporte le même contrat ({ id, nom, competences, mondes, genererQuestion }).
@@ -23,7 +23,7 @@ export const competences = {
     nom: 'Suite numérique',
     nomCourt: 'Suite jusqu’à 100',
     description: 'Compter jusqu’à 100, nombre avant / nombre après',
-    generateurs: [g.avantApres, g.suiteATrous, g.droiteNumerique],
+    generateurs: [g.avantApres, g.suiteATrous, g.bandeNumerique, g.droiteNumerique],
     prerequis: [],
     titres: [
       'Les premiers pas',
@@ -42,7 +42,7 @@ export const competences = {
     nom: 'Dizaines et unités',
     nomCourt: 'Dizaines',
     description: 'Dénombrer par paquets de 10, unités et dizaines',
-    generateurs: [g.compterBlocs, g.compterBlocsQcm, g.decomposer],
+    generateurs: [g.compterBlocs, g.compterBlocsQcm, g.compterObjets, g.decomposer],
     prerequis: ['suite-numerique'],
     titres: [
       'Les paquets de dix',
@@ -58,7 +58,7 @@ export const competences = {
     nom: 'Du mot au nombre',
     nomCourt: 'Mots-nombres',
     description: 'Passer du nombre écrit en lettres à l’écriture chiffrée',
-    generateurs: [g.motVersChiffre, g.chiffreVersMot],
+    generateurs: [g.motVersChiffre, g.chiffreVersMot, g.dictee],
     prerequis: ['dizaines-unites'],
     titres: ['Du mot au nombre', 'Septante et nonante', 'Lire les grands nombres', 'La forêt profonde'],
   },
@@ -67,7 +67,7 @@ export const competences = {
     nom: 'Comparer et ranger',
     nomCourt: 'Comparaisons',
     description: 'Les signes <, > et =, ranger, encadrer, intercaler',
-    generateurs: [g.comparer, g.ranger, g.encadrerIntercaler],
+    generateurs: [g.comparer, g.ranger, g.encadrerIntercaler, g.nombresEntreDeux, g.plusPetitPlusGrand],
     prerequis: ['suite-numerique'],
     titres: [
       'Plus grand ou plus petit',
@@ -293,19 +293,15 @@ export const mondes = [
 ]
 
 /**
- * Génère une question pour une compétence donnée.
+ * Génère une question pour une compétence donnée (voir `engine/serie.js`).
  * @param {string} idCompetence
  * @param {number} difficulte 1 à 5
- * @param {{ huitante?: boolean }} options
+ * @param {{ huitante?: boolean }} [options]
  */
 export function genererQuestion(idCompetence, difficulte, options = {}) {
   const competence = competences[idCompetence]
   if (!competence) throw new Error(`Compétence inconnue : ${idCompetence}`)
-  const generateur = parmi(competence.generateurs)
-  // Les options de la compétence (pas des bonds, opération du calcul) priment sur
-  // celles de l'appelant : c'est ce qui garantit que `bonds-5` ne sorte que des bonds de 5.
-  const question = generateur(difficulte, { ...options, ...(competence.options ?? {}) })
-  return { ...question, competence: idCompetence }
+  return genererQuestionDeCompetence(competence, difficulte, options)
 }
 
 export default { id, nom, competences, listeCompetences, mondes, genererQuestion }

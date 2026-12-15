@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import App from '../App.jsx'
 import { useStore } from '../state/store.js'
+import { questionDeSaisie } from './questionDeSaisie.js'
 
 // Vérifie les contraintes « enfant de 8 ans » et « mobile-first » que l'on peut
 // contrôler sans navigateur : tailles de cibles tactiles, pavé entier, pas de son.
@@ -73,11 +74,7 @@ describe('cibles tactiles', () => {
 describe('pavé numérique', () => {
   it('les 10 chiffres, Effacer et Valider sont tous présents', () => {
     useStore.getState().jouerNiveau('campagne', 1)
-    let garde = 0
-    while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
-      useStore.getState().piocherQuestion()
-      garde += 1
-    }
+    questionDeSaisie('pave')
     render(<App />)
 
     for (const chiffre of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) {
@@ -89,11 +86,7 @@ describe('pavé numérique', () => {
 
   it('chaque touche fait au moins 60 px de haut', () => {
     useStore.getState().jouerNiveau('campagne', 1)
-    let garde = 0
-    while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
-      useStore.getState().piocherQuestion()
-      garde += 1
-    }
+    questionDeSaisie('pave')
     render(<App />)
     const touche = screen.getByRole('button', { name: '5' })
     expect(touche.className).toContain('touche')

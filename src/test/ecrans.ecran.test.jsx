@@ -5,6 +5,15 @@ import App from '../App.jsx'
 import { useStore, dateDuJour } from '../state/store.js'
 import { scoreMaximum } from '../config/economie.js'
 import { marquerNouveautesVues } from '../components/NouveautesVersion.jsx'
+import { questionDeSaisie } from './questionDeSaisie.js'
+
+// Échéance toujours à venir : une date en dur finit par passer et le devoir
+// disparaît alors des listes « à venir », ce qui casse les tests.
+function dateDansJours(n) {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 // Évite tout appel réseau vers Supabase pendant les tests d'écrans.
 vi.mock('../services/classe.js', async (importOriginal) => {
@@ -76,18 +85,11 @@ function remettreAZero(extra = {}) {
 }
 
 /**
- * Repioche jusqu'à tomber sur une question à pavé numérique : la compétence
- * tire au hasard parmi ses générateurs, et seul le pavé donne des touches
- * chiffrées à cliquer.
+ * Pose une question à pavé numérique : la série est tirée au hasard, et seul
+ * le pavé donne des touches chiffrées à cliquer.
  */
 function questionAuPave() {
-  let question = useStore.getState().question
-  let garde = 0
-  while (question.saisie !== 'pave' && garde < 40) {
-    useStore.getState().piocherQuestion()
-    question = useStore.getState().question
-    garde += 1
-  }
+  const question = questionDeSaisie('pave')
   expect(question.saisie).toBe('pave')
   return question
 }
@@ -366,11 +368,7 @@ describe('Question', () => {
     // La compétence tire au hasard parmi ses générateurs : on cible une question
     // à pavé numérique, sinon il n'y a pas de touches à vérifier.
     useStore.getState().jouerNiveau('campagne', 1)
-    let garde = 0
-    while (useStore.getState().question?.saisie !== 'pave' && garde < 60) {
-      useStore.getState().piocherQuestion()
-      garde += 1
-    }
+    questionDeSaisie('pave')
     expect(useStore.getState().question.saisie).toBe('pave')
     render(<App />)
 
@@ -486,13 +484,7 @@ describe('Question', () => {
   it('une erreur laisse réessayer sans perte de pièces, l’indice venant à la 3e faute', async () => {
     const u = userEvent.setup()
     useStore.getState().jouerNiveau('campagne', 1)
-    let question = useStore.getState().question
-    let garde = 0
-    while (question.saisie !== 'pave' && garde < 30) {
-      useStore.getState().piocherQuestion()
-      question = useStore.getState().question
-      garde += 1
-    }
+    const question = questionDeSaisie('pave')
     render(<App />)
 
     // Une réponse sûrement fausse.
@@ -538,12 +530,8 @@ describe('tous les types de saisie se rendent', () => {
         competences: [competence],
         nombreQuestions: 10,
       })
-      // On tire jusqu'à obtenir le type de saisie voulu.
-      let garde = 0
-      while (useStore.getState().question?.saisie !== saisie && garde < 200) {
-        useStore.getState().piocherQuestion()
-        garde += 1
-      }
+      // On pose une question du type de saisie voulu.
+      questionDeSaisie(saisie)
       expect(useStore.getState().question.saisie).toBe(saisie)
 
       render(<App />)
@@ -657,7 +645,7 @@ describe('Devoir', () => {
       type: 'devoir',
       matiere: 'maths',
       titre: 'Fiche d’essai niveau',
-      date: '2026-12-10',
+      date: dateDansJours(30),
       objectif: 'Compter de 2 en 2',
       competences: ['bonds-2'],
       nombreQuestions: 8,
@@ -687,7 +675,7 @@ describe('Devoir', () => {
       type: 'test',
       matiere: 'maths',
       titre: 'Fiche d’essai test blanc',
-      date: '2026-12-10',
+      date: dateDansJours(30),
       objectif: 'Compter de 2 en 2',
       competences: ['bonds-2'],
       nombreQuestions: 8,
@@ -714,7 +702,7 @@ describe('Devoir', () => {
       type: 'devoir',
       matiere: 'maths',
       titre: 'Fiche d’essai',
-      date: '2026-12-10',
+      date: dateDansJours(30),
       objectif: 'Compter de 2 en 2',
       competences: ['bonds-2'],
       nombreQuestions: 8,
@@ -736,7 +724,7 @@ describe('Devoir', () => {
       type: 'test',
       matiere: 'maths',
       titre: 'Test d’essai lancé',
-      date: '2026-12-10',
+      date: dateDansJours(30),
       objectif: 'Compter de 2 en 2',
       competences: ['bonds-2'],
       nombreQuestions: 8,
@@ -1063,8 +1051,8 @@ describe('Parents', () => {
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices à imprimer/ }))
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
 
-    // La fenêtre ne montre que la LISTE des fiches, rangée par niveau :
-    // les exercices, eux, s'ouvrent en plein écran.
+    // La fenêtre ne propose que les trois niveaux : la fiche, générée au
+    // choix du niveau, s'ouvre en plein écran.
     expect(screen.getByText(/Fiches — Compter de 5 en 5/)).toBeTruthy()
     for (const nom of ['Facile', 'Moyen', 'Difficile']) {
       expect(screen.getAllByText(nom).length, nom).toBeGreaterThan(0)
@@ -1082,18 +1070,21 @@ describe('Parents', () => {
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices à imprimer/ }))
     await u.click(screen.getByRole('button', { name: /^Fiches d’exercices — Compter de 5 en 5/ }))
 
-    // Les fiches portent leur niveau dans leur nom accessible.
-    const difficiles = screen.getAllByRole('button', { name: /— Difficile$/ })
-    expect(difficiles.length).toBe(3)
-
-    await u.click(difficiles[0])
+    await u.click(screen.getByRole('button', { name: /^Fiche Difficile — Compter de 5 en 5/ }))
 
     // On a quitté la fenêtre pour une vraie page.
     expect(useStore.getState().ecran).toBe('fiche')
     expect(screen.queryByText(/^Fiches — /)).toBe(null)
     expect(screen.getByRole('button', { name: /Télécharger en PDF/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Imprimer cette fiche/ })).toBeTruthy()
-    expect(screen.getByText(/exercices/)).toBeTruthy()
+    expect(screen.getByText(/\d+ exercices/)).toBeTruthy()
+    expect(useStore.getState().ficheOuverte.page.niveau).toBe(3)
+
+    // « Une autre fiche » en tire une nouvelle, au même niveau.
+    const avant = JSON.stringify(useStore.getState().ficheOuverte.page)
+    await u.click(screen.getByRole('button', { name: /Une autre fiche/ }))
+    expect(JSON.stringify(useStore.getState().ficheOuverte.page)).not.toBe(avant)
+    expect(useStore.getState().ficheOuverte.niveau).toBe(3)
 
     // Et on revient aux parents.
     await u.click(screen.getByRole('button', { name: /Retour aux parents/ }))

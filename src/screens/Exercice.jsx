@@ -5,7 +5,7 @@ import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
 import { RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
 import { medailleCompetence, pointsCompetence } from '../engine/adaptatif.js'
-import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../data/fiches.js'
+import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
 
 export default function Exercice() {
   const donnees = useStore((e) => e.donnees)
