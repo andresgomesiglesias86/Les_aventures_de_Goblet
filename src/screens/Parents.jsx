@@ -524,7 +524,9 @@ export default function Parents() {
                 setErreurPersonnage(`${prenom} ${nom} existe déjà dans la classe. Utilise plutôt « Charger ».`)
                 return
               }
-              creerNouveauPersonnage(nom, prenom)
+              setValidationEnCours(true)
+              await creerNouveauPersonnage(nom, prenom)
+              setValidationEnCours(false)
               setActionPersonnage(null)
               aller('accueil')
             }}

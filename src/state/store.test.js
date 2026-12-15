@@ -785,19 +785,36 @@ describe('paramètres', () => {
 })
 
 describe('création d’un nouveau personnage', () => {
-  it('ne garde pas la partie précédente : pièces et progression repartent à zéro', () => {
+  it('ne garde pas la partie précédente : pièces et progression repartent à zéro', async () => {
     useStore.getState().modifier((d) => ({ ...d, pieces: 42, profil: { ...d.profil, prenom: 'Andres' } }))
 
-    useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
+    await useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
 
     expect(useStore.getState().donnees.profil.prenom).toBe('Jean')
     expect(useStore.getState().donnees.pieces).toBe(0)
   })
 
-  it('donne un nouveau deviceId au nouveau personnage, pour ne pas écraser l’ancien sur Supabase', () => {
+  it('donne un nouveau deviceId au nouveau personnage, pour ne pas écraser l’ancien sur Supabase', async () => {
     const deviceId = useStore.getState().donnees.deviceId
-    useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
+    await useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
     expect(useStore.getState().donnees.deviceId).not.toBe(deviceId)
+  })
+
+  it('crée la ligne Supabase AVANT de basculer sur le nouveau deviceId (sinon « Oups, il faut te reconnecter ! »)', async () => {
+    const classe = await import('../services/classe.js')
+    const ancienDeviceId = useStore.getState().donnees.deviceId
+    let deviceIdPendantEcriture = null
+    classe.synchroniserPersonnage.mockImplementationOnce(async (donnees) => {
+      deviceIdPendantEcriture = useStore.getState().donnees.deviceId
+      expect(donnees.profil.prenom).toBe('Jean')
+    })
+
+    await useStore.getState().creerNouveauPersonnage('Goblet', 'Jean')
+
+    expect(deviceIdPendantEcriture).toBe(ancienDeviceId)
+    expect(classe.synchroniserPersonnage).toHaveBeenCalledWith(
+      expect.objectContaining({ deviceId: useStore.getState().donnees.deviceId }),
+    )
   })
 
   it('reprendre une archive existante restaure sa partie', () => {

@@ -1019,14 +1019,22 @@ export const useStore = create((set, get) => ({
    * ferait que la synchronisation du nouveau personnage écraserait en ligne
    * la ligne de l'ancien (même sort que son profil local, mais côté serveur).
    * Avec un `deviceId` neuf, sa ligne Supabase reste intacte sous l'ancien.
+   *
+   * La ligne Supabase du nouveau personnage est créée (et attendue) AVANT de
+   * basculer le store dessus : dès que `deviceId` change, `App.jsx` relance
+   * `synchroniserPersonnageMaintenant`, qui croirait le personnage supprimé si
+   * la ligne n'existait pas encore — et renverrait l'enfant sur l'écran
+   * « Oups, il faut te reconnecter ! » (même course que dans `Bienvenue.jsx`).
    */
-  creerNouveauPersonnage(nom, prenom) {
+  async creerNouveauPersonnage(nom, prenom) {
     const neuve = storage.sauvegardeInitiale()
-    get().modifier(() => ({
+    const nouveau = {
       ...neuve,
       deviceId: storage.nouveauDeviceId(),
       profil: { ...neuve.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
-    }))
+    }
+    await synchroniserPersonnage(nouveau)
+    get().modifier(() => nouveau)
     get().reinitialiserNavigation()
   },
 
