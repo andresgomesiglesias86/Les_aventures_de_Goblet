@@ -5,5 +5,7 @@ dev-dist
 *.local
 
 # Réglages locaux des outils
-.claude/
+# (sauf l'équipe d'agents, partagée dans le dépôt)
+.claude/*
+!.claude/agents/
 *.log

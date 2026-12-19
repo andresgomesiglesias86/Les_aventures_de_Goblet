@@ -4,6 +4,34 @@ Web app éducative pour une enfant de 8 ans (4H, Suisse romande). Le cahier des 
 `docs/cahier-des-charges.md` : lis-le en entier avant de commencer. Ce fichier-ci liste ce qui a changé
 depuis, et ces changements priment sur le cahier des charges.
 
+## Équipe d'agents
+
+La session principale est le **chef de projet** : elle découpe chaque demande, la confie au bon agent
+(`.claude/agents/`), fait relire le résultat, puis l'intègre et le résume. Elle ne valide jamais seule
+un travail qu'elle a délégué.
+
+| Agent | Rôle | Écrit du code ? |
+| --- | --- | --- |
+| `professeur` | Sujets, compétences et générateurs de questions (PER 4H) | Oui, dans `src/subjects/` |
+| `pedagogue` | Relit et valide tout contenu destiné à l'enfant | Non (lecture seule) |
+| `ux-enfants` | Parcours, écrans, ergonomie, mise en page tablette/PC | Retouches de style seulement |
+| `graphiste` | Illustrations SVG : Goblet, objets, icônes, décors, saisons | Oui, dans `src/assets/svg/` |
+| `ingenieur` | Code de l'app : store, moteur, écrans, sauvegarde, Supabase, PWA | Oui, seul à toucher à l'architecture |
+| `qa-securite` | Relit le code, écrit les tests, audite la sécurité | Tests seulement |
+
+Enchaînements habituels :
+
+- **Nouveau sujet ou exercice** : `professeur` → `pedagogue` → (`ingenieur` si le moteur ou un écran
+  doit changer) → `qa-securite` → chef.
+- **Nouvelle fonctionnalité ou écran** : `ux-enfants` (spec) → `graphiste` (si illustrations) →
+  `ingenieur` → `qa-securite` → chef.
+- **Bug ou sécurité** : `ingenieur` → `qa-securite` → chef.
+- **Nouvel objet, décor ou saison** : `graphiste` → `ingenieur` (branchement) → `qa-securite` → chef.
+
+Règles communes à tous les agents : l'app reste **hors ligne** et **sans IA** ; elle n'est **jamais
+punitive** ; **peu de données sur les enfants** ; aucun secret dans le code client ; `npm test` vert
+avant de rendre la main. Un travail marqué « À corriger » ou « Bloquant » repart chez son auteur.
+
 ## Décisions prises pendant la maquette (prioritaires)
 
 - **Le personnage s'appelle Goblet** (plus « Grelot »). Nom de l'app : « Les Aventures de Goblet ».
