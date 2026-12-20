@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
+import BoutonValider from './BoutonValider.jsx'
 
 /**
  * Ranger des nombres, en touchant deux cartes pour les échanger.
@@ -12,21 +13,11 @@ export default function Rangement({ ordre, onOrdre, onValider, croissant, desact
 
   const toucher = (valeur) => {
     if (desactive) return
-    if (choisi === null) {
-      setChoisi(valeur)
-      return
+    // Premier toucher : on retient la carte. Retoucher la même annule.
+    if (choisi !== null && choisi !== valeur) {
+      onOrdre(ordre.map((v) => (v === choisi ? valeur : v === valeur ? choisi : v)))
     }
-    if (choisi === valeur) {
-      setChoisi(null)
-      return
-    }
-    const i = ordre.indexOf(choisi)
-    const j = ordre.indexOf(valeur)
-    const suivant = [...ordre]
-    suivant[i] = valeur
-    suivant[j] = choisi
-    onOrdre(suivant)
-    setChoisi(null)
+    setChoisi(choisi === null ? valeur : null)
   }
 
   return (
@@ -65,9 +56,7 @@ export default function Rangement({ ordre, onOrdre, onValider, croissant, desact
         ))}
       </div>
 
-      <button type="button" className="bouton-principal w-full" onClick={onValider} disabled={desactive}>
-        Valider
-      </button>
+      <BoutonValider onClick={onValider} disabled={desactive} />
     </div>
   )
 }

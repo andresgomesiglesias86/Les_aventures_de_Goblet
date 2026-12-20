@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { objetParId } from '../config/boutique.js'
+import { Etoile, Fleur, SymboleHeros } from './formes.jsx'
 
 // Goblet, dessiné en SVG par calques dans le viewBox partagé 0 0 200 250 :
 // dos · corps · tenue · tête/chapeau · accessoire main · effet.
@@ -30,6 +31,8 @@ const DANSE = {
   transition: { duration: 0.8, repeat: Infinity, ease: 'easeInOut' },
 }
 
+const ANIMATIONS = { idle: RESPIRATION, saut: SAUT, gratte: GRATTE, marche: MARCHE, danse: DANSE, fixe: {} }
+
 /**
  * @param {object} props
  * @param {number} [props.taille] largeur en px (la hauteur suit le ratio 200/250)
@@ -48,20 +51,6 @@ export default function Goblet({
   className = '',
   retourne = false,
 }) {
-  const hauteur = (taille * 250) / 200
-  const animation =
-    humeur === 'saut'
-      ? SAUT
-      : humeur === 'gratte'
-        ? GRATTE
-        : humeur === 'marche'
-          ? MARCHE
-          : humeur === 'danse'
-            ? DANSE
-            : humeur === 'fixe'
-              ? {}
-              : RESPIRATION
-
   const objet = (emplacement) => objetParId(equipes[emplacement])
   const chapeau = objet('tete')
   const echarpe = objet('cou')
@@ -81,30 +70,29 @@ export default function Goblet({
   // Le gyrophare clignote à la réussite.
   const gyrophareActif = humeur === 'saut'
 
-  if (retourne) {
-    return (
-      <motion.svg
-        viewBox="0 0 200 250"
-        width={taille}
-        height={hauteur}
-        className={className}
-        role="img"
-        aria-label="Goblet, vu de dos"
-        style={{ overflow: 'visible' }}
-        {...animation}
-      >
-        {ombre && <ellipse cx="100" cy="241" rx="54" ry="7" fill="#3A2E39" opacity="0.1" />}
+  // Cadre commun à la vue de face et à la vue de dos.
+  const cadre = (libelle, calques) => (
+    <motion.svg
+      viewBox="0 0 200 250"
+      width={taille}
+      height={(taille * 250) / 200}
+      className={className}
+      role="img"
+      aria-label={libelle}
+      style={{ overflow: 'visible' }}
+      {...(ANIMATIONS[humeur] ?? RESPIRATION)}
+    >
+      {ombre && <ellipse cx="100" cy="241" rx="54" ry="7" fill="#3A2E39" opacity="0.1" />}
+      {calques}
+    </motion.svg>
+  )
 
+  if (retourne) {
+    return cadre(
+      'Goblet, vu de dos',
+      <>
         {/* Corps vu de dos : jambes, bras, veste et tête pleine, sans visage */}
-        <g>
-          <rect x="66" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
-          <rect x="104" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
-          <rect x="66" y="228" width="30" height="8" rx="4" fill="#6E4630" />
-          <rect x="104" y="228" width="30" height="8" rx="4" fill="#6E4630" />
-          <rect x="76" y="198" width="14" height="22" fill="#FFDDBF" />
-          <rect x="110" y="198" width="14" height="22" fill="#FFDDBF" />
-          <path d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 Q100 200 92 204 H72 A6 6 0 0 1 66 198 Z" fill="#A8774F" />
-        </g>
+        <Jambes />
         <g>
           <rect x="46" y="144" width="20" height="38" rx="10" fill={couleurManches} transform="rotate(16 62 152)" />
           <rect x="134" y="144" width="20" height="38" rx="10" fill={couleurManches} transform="rotate(-16 138 152)" />
@@ -126,8 +114,7 @@ export default function Goblet({
               <rect x="32" y="85" width="136" height="15" rx="7.5" fill="#C99536" />
             </g>
           )}
-          {(chapeau?.forme === 'couronne-fleurs' || chapeau?.forme === 'couronne-etoile') && <TouffeSommet />}
-          {chapeau && <Chapeau objet={chapeau} />}
+          {chapeau && <CouvreTete chapeau={chapeau} />}
         </g>
 
         {/* ───── Calque dos : au centre, bien visible ───── */}
@@ -145,39 +132,18 @@ export default function Goblet({
             Rien au dos
           </text>
         )}
-      </motion.svg>
+      </>,
     )
   }
 
-  return (
-    <motion.svg
-      viewBox="0 0 200 250"
-      width={taille}
-      height={hauteur}
-      className={className}
-      role="img"
-      aria-label="Goblet"
-      style={{ overflow: 'visible' }}
-      {...animation}
-    >
-      {ombre && <ellipse cx="100" cy="241" rx="54" ry="7" fill="#3A2E39" opacity="0.1" />}
-
+  return cadre(
+    'Goblet',
+    <>
       {/* ───── Calque dos ───── */}
       {dos && <CalqueDos objet={dos} />}
 
       {/* ───── Calque corps : jambes, bottines, short ───── */}
-      <g>
-        <rect x="66" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
-        <rect x="104" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
-        <rect x="66" y="228" width="30" height="8" rx="4" fill="#6E4630" />
-        <rect x="104" y="228" width="30" height="8" rx="4" fill="#6E4630" />
-        <rect x="76" y="198" width="14" height="22" fill="#FFDDBF" />
-        <rect x="110" y="198" width="14" height="22" fill="#FFDDBF" />
-        <path
-          d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 Q100 200 92 204 H72 A6 6 0 0 1 66 198 Z"
-          fill="#A8774F"
-        />
-      </g>
+      <Jambes />
 
       {/* ───── Calque tenue : bras et veste ───── */}
       <g>
@@ -222,7 +188,7 @@ export default function Goblet({
         {tenuePereNoel ? (
           <VestePereNoel couleurs={tenue.couleurs} />
         ) : tenue?.forme === 'costume-heros' ? (
-          <SymboleCostume motif={tenue.motif} fill={tenue.couleurs.secondaire} />
+          <SymboleHeros motif={tenue.motif} fill={tenue.couleurs.secondaire} echelle="goblet" />
         ) : tenue?.forme === 'pull-etoiles' ? (
           <g fill={tenue.couleurs.secondaire}>
             <Etoile cx={84} cy={152} r={6} />
@@ -277,8 +243,7 @@ export default function Goblet({
           </g>
         )}
 
-        {(chapeau?.forme === 'couronne-fleurs' || chapeau?.forme === 'couronne-etoile') && <TouffeSommet />}
-        {chapeau && <Chapeau objet={chapeau} />}
+        {chapeau && <CouvreTete chapeau={chapeau} />}
 
         {/* Cheveux, par-dessus le casque/chapeau : dépassent sous son bord
             pour rester visibles quel que soit le couvre-tête équipé. */}
@@ -337,57 +302,25 @@ export default function Goblet({
           </text>
         </motion.g>
       )}
-    </motion.svg>
+    </>,
   )
 }
 
 // ───────────────────────── Calques d'objets ─────────────────────────
 
-function Etoile({ cx, cy, r, fill }) {
-  const points = []
-  for (let i = 0; i < 10; i += 1) {
-    const rayon = i % 2 === 0 ? r : r * 0.45
-    const angle = (Math.PI / 5) * i - Math.PI / 2
-    points.push(`${(cx + rayon * Math.cos(angle)).toFixed(1)},${(cy + rayon * Math.sin(angle)).toFixed(1)}`)
-  }
-  return <polygon points={points.join(' ')} fill={fill} />
-}
-
-/**
- * Emblème de poitrine des déguisements de héros : une poignée de motifs
- * génériques (pas de logo de licence) suffisent à distinguer 20 costumes par
- * leurs seules couleurs, plutôt que 20 silhouettes dessinées à la main.
- */
-function SymboleCostume({ motif, fill }) {
-  const cx = 100
-  const cy = 158
-  if (motif === 'eclair') {
-    return <path d="M106 142 L90 162 L100 162 L94 176 L112 154 L101 154 Z" fill={fill} />
-  }
-  if (motif === 'croissant') {
-    return <path d="M108 144 A16 16 0 1 0 108 174 A12 12 0 1 1 108 144 Z" fill={fill} />
-  }
-  if (motif === 'losange') {
-    return <polygon points={`${cx},144 ${cx + 13},158 ${cx},172 ${cx - 13},158`} fill={fill} />
-  }
-  if (motif === 'flamme') {
-    return (
-      <path
-        d="M100 142 C108 150 110 158 104 164 C106 158 102 156 100 160 C98 156 95 159 97 164 C90 158 92 149 100 142 Z"
-        fill={fill}
-      />
-    )
-  }
-  if (motif === 'toile') {
-    return (
-      <g stroke={fill} strokeWidth="1.6" fill="none">
-        <circle cx={cx} cy={cy} r="13" />
-        <path d="M100 145 V171 M88 158 H112 M91 148 L109 168 M109 148 L91 168" />
-      </g>
-    )
-  }
-  // Étoile par défaut.
-  return <Etoile cx={cx} cy={cy} r={10} fill={fill} />
+/** Jambes, bottines et short, identiques de face et de dos. */
+function Jambes() {
+  return (
+    <g>
+      <rect x="66" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
+      <rect x="104" y="216" width="30" height="20" rx="10" fill="#8A5A3B" />
+      <rect x="66" y="228" width="30" height="8" rx="4" fill="#6E4630" />
+      <rect x="104" y="228" width="30" height="8" rx="4" fill="#6E4630" />
+      <rect x="76" y="198" width="14" height="22" fill="#FFDDBF" />
+      <rect x="110" y="198" width="14" height="22" fill="#FFDDBF" />
+      <path d="M66 176 H134 V198 A6 6 0 0 1 128 204 H108 Q100 200 92 204 H72 A6 6 0 0 1 66 198 Z" fill="#A8774F" />
+    </g>
+  )
 }
 
 function Echarpe({ couleurs }) {
@@ -419,37 +352,31 @@ function Cheveux({ sexe }) {
   return (
     <g fill={COULEUR_CHEVEUX}>
       <Frange />
-      {sexe === 'garcon' ? (
-        <>
-          <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
-          <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
-        </>
-      ) : (
-        <>
-          <ellipse cx="34" cy="118" rx="10" ry="18" transform="rotate(-12 34 118)" />
-          <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
-        </>
-      )}
+      <Meches sexe={sexe} />
     </g>
   )
 }
 
 /** Cheveux vus de dos, sous le bord du casque/chapeau (même logique que `Cheveux`). */
 function CheveuxDos({ sexe }) {
-  if (sexe === 'garcon') {
-    return (
-      <g fill={COULEUR_CHEVEUX}>
-        <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
-        <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
-      </g>
-    )
-  }
-
   return (
     <g fill={COULEUR_CHEVEUX}>
+      <Meches sexe={sexe} />
+    </g>
+  )
+}
+
+function Meches({ sexe }) {
+  return sexe === 'garcon' ? (
+    <>
+      <path d="M38 96 Q34 112 42 122 Q48 112 46 98 Z" />
+      <path d="M162 96 Q166 112 158 122 Q152 112 154 98 Z" />
+    </>
+  ) : (
+    <>
       <ellipse cx="34" cy="118" rx="10" ry="18" transform="rotate(-12 34 118)" />
       <ellipse cx="166" cy="118" rx="10" ry="18" transform="rotate(12 166 118)" />
-    </g>
+    </>
   )
 }
 
@@ -486,6 +413,16 @@ function VestePereNoel({ couleurs }) {
         <circle key={cx} cx={cx} cy={182} r="3" fill="#EDE7E1" />
       ))}
     </g>
+  )
+}
+
+/** Couvre-chef équipé, avec la touffe qui se voit dans les creux des couronnes. */
+function CouvreTete({ chapeau }) {
+  return (
+    <>
+      {(chapeau.forme === 'couronne-fleurs' || chapeau.forme === 'couronne-etoile') && <TouffeSommet />}
+      <Chapeau objet={chapeau} />
+    </>
   )
 }
 
@@ -527,19 +464,7 @@ function Chapeau({ objet }) {
           [138, 80],
         ].map(([cx, cy], i) => (
           <g key={i}>
-            {[0, 1, 2, 3, 4].map((p) => {
-              const angle = (Math.PI * 2 * p) / 5
-              return (
-                <circle
-                  key={p}
-                  cx={cx + 7 * Math.cos(angle)}
-                  cy={cy + 7 * Math.sin(angle)}
-                  r="5.5"
-                  fill={i % 2 ? '#FFFFFF' : secondaire}
-                />
-              )
-            })}
-            <circle cx={cx} cy={cy} r="4" fill="#F2B632" />
+            <Fleur cx={cx} cy={cy} ecart={7} rayon="5.5" fill={i % 2 ? '#FFFFFF' : secondaire} coeur="4" />
           </g>
         ))}
       </g>

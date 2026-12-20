@@ -1,3 +1,5 @@
+import BoutonValider from './BoutonValider.jsx'
+
 /**
  * Sélection multiple : l'enfant touche tous les nombres qui répondent à la consigne
  * (« Colorie les nombres qui se trouvent entre 23 et 73 »). Rendu en cartes
@@ -35,14 +37,7 @@ export default function Selection({ choix, selection, onSelection, onValider, de
           )
         })}
       </div>
-      <button
-        type="button"
-        className="bouton-principal w-full"
-        onClick={onValider}
-        disabled={desactive || choisis.length === 0}
-      >
-        Valider
-      </button>
+      <BoutonValider onClick={onValider} disabled={desactive || choisis.length === 0} />
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import BoutonValider from './BoutonValider.jsx'
+
 /**
  * QCM à 3 ou 4 grosses réponses. Tactile et souris, sans survol indispensable.
  */
@@ -32,14 +34,7 @@ export default function Qcm({ choix, selection, onSelection, onValider, desactiv
           )
         })}
       </div>
-      <button
-        type="button"
-        className="bouton-principal w-full"
-        onClick={onValider}
-        disabled={desactive || selection === null || selection === undefined}
-      >
-        Valider
-      </button>
+      <BoutonValider onClick={onValider} disabled={desactive || selection === null || selection === undefined} />
     </div>
   )
 }

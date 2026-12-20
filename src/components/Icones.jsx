@@ -1,5 +1,25 @@
 // Icônes SVG plates, reprises de src/assets/svg/2-icones.
 // Toutes dessinées dans un viewBox carré pour être interchangeables.
+import { pointsEtoile } from './formes.jsx'
+
+/** Icône au trait (boutons et actions) : seuls la couleur et l'épaisseur changent. */
+function Trait({ taille, couleur = '#3A2E39', epaisseur, angles = 'round', children }) {
+  return (
+    <svg
+      width={taille}
+      height={taille}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={couleur}
+      strokeWidth={epaisseur}
+      strokeLinecap="round"
+      strokeLinejoin={angles}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
 
 export function Piece({ taille = 26 }) {
   return (
@@ -77,55 +97,26 @@ export function Parent({ taille = 22 }) {
 
 export function Fermer({ taille = 24 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#3A2E39"
-      strokeWidth="2.8"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} epaisseur="2.8" angles={null}>
       <path d="M6 6 L18 18 M18 6 L6 18" />
-    </svg>
+    </Trait>
   )
 }
 
 export function Retour({ taille = 24 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#3A2E39"
-      strokeWidth="2.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} epaisseur="2.8">
       <path d="M15 5 L8 12 L15 19" />
-    </svg>
+    </Trait>
   )
 }
 
 export function Effacer({ taille = 30 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#3A2E39"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} epaisseur="2.2">
       <path d="M9 5 H20 V19 H9 L3 12 Z" />
       <path d="M12 9 L17 15 M17 9 L12 15" />
-    </svg>
+    </Trait>
   )
 }
 
@@ -155,54 +146,25 @@ export function Cadenas({ taille = 26 }) {
 
 export function Plus({ taille = 24 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} couleur="currentColor" epaisseur="3" angles={null}>
       <path d="M12 5 V19 M5 12 H19" />
-    </svg>
+    </Trait>
   )
 }
 
 export function Modifier({ taille = 22 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#3A2E39"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} epaisseur="2.2">
       <path d="M4 20 h4 L19 9 a2.5 2.5 0 0 0 -3.5 -3.5 L4.5 16.5 Z" />
-    </svg>
+    </Trait>
   )
 }
 
 export function Supprimer({ taille = 22 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#C2413B"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} couleur="#C2413B" epaisseur="2.2">
       <path d="M5 7 h14 M9 7 V4.5 h6 V7 M7 7 l1 13 h8 l1 -13" />
-    </svg>
+    </Trait>
   )
 }
 
@@ -294,34 +256,18 @@ export function Imprimante({ taille = 24 }) {
 /** Flèche vers le bas sur un plateau : télécharger en PDF. */
 export function Telecharger({ taille = 24 }) {
   return (
-    <svg
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <Trait taille={taille} couleur="currentColor" epaisseur="2.4">
       <path d="M12 3.5 V14 M7.5 10 L12 14.5 L16.5 10" />
       <path d="M4 17.5 V19.5 a1 1 0 0 0 1 1 h14 a1 1 0 0 0 1 -1 V17.5" />
-    </svg>
+    </Trait>
   )
 }
 
 export function Etoile({ taille = 26, pleine = true }) {
-  const points = []
-  for (let i = 0; i < 10; i += 1) {
-    const r = i % 2 === 0 ? 11 : 4.8
-    const angle = (Math.PI / 5) * i - Math.PI / 2
-    points.push(`${(12 + r * Math.cos(angle)).toFixed(2)},${(12 + r * Math.sin(angle)).toFixed(2)}`)
-  }
   return (
     <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true">
       <polygon
-        points={points.join(' ')}
+        points={pointsEtoile(12, 12, 11, 4.8, 2)}
         fill={pleine ? '#F2B632' : '#EADFD2'}
         stroke={pleine ? '#D39A1C' : '#DCCFC0'}
         strokeWidth="1.4"
@@ -457,19 +403,7 @@ export function Medaille({ type = 'or', taille = 64 }) {
       <path d="M50 0 H38 L30 24 H44 Z" fill={c.ruban2} />
       <circle cx="32" cy="46" r="25" fill={c.disque} stroke={c.bord} strokeWidth="4" />
       <circle cx="32" cy="46" r="17" fill="none" stroke={c.bord} strokeWidth="2.5" opacity="0.6" />
-      <polygon
-        points={(() => {
-          const pts = []
-          for (let i = 0; i < 10; i += 1) {
-            const r = i % 2 === 0 ? 11 : 5
-            const a = (Math.PI / 5) * i - Math.PI / 2
-            pts.push(`${(32 + r * Math.cos(a)).toFixed(1)},${(46 + r * Math.sin(a)).toFixed(1)}`)
-          }
-          return pts.join(' ')
-        })()}
-        fill="#FFF8EC"
-        opacity="0.9"
-      />
+      <polygon points={pointsEtoile(32, 46, 11, 5)} fill="#FFF8EC" opacity="0.9" />
     </svg>
   )
 }
@@ -485,14 +419,6 @@ export function RepereMedaille({ type, taille = 26, atteinte = false }) {
   const bord = atteinte ? c.bord : '#D8CCBD'
   const etoile = atteinte ? '#FFF8EC' : '#C8BBAA'
 
-  // Étoile à 5 branches centrée sur le disque (cx 14, cy 20, rayon 6,2).
-  const branches = []
-  for (let i = 0; i < 10; i += 1) {
-    const r = i % 2 === 0 ? 6.2 : 2.8
-    const a = (Math.PI / 5) * i - Math.PI / 2
-    branches.push(`${(14 + r * Math.cos(a)).toFixed(1)},${(20 + r * Math.sin(a)).toFixed(1)}`)
-  }
-
   return (
     <svg width={taille} height={(taille * 30) / 28} viewBox="0 0 28 30" aria-hidden="true">
       {/* Les deux pans du ruban, en V */}
@@ -501,7 +427,8 @@ export function RepereMedaille({ type, taille = 26, atteinte = false }) {
       {/* Le disque, cerclé de crème pour se détacher de la jauge */}
       <circle cx="14" cy="20" r="9.5" fill={disque} stroke="#FFF8EC" strokeWidth="2.5" />
       <circle cx="14" cy="20" r="8.2" fill="none" stroke={bord} strokeWidth="1.6" />
-      <polygon points={branches.join(' ')} fill={etoile} />
+      {/* Étoile à 5 branches centrée sur le disque (cx 14, cy 20, rayon 6,2). */}
+      <polygon points={pointsEtoile(14, 20, 6.2, 2.8)} fill={etoile} />
     </svg>
   )
 }

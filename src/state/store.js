@@ -1,12 +1,10 @@
 import { create } from 'zustand'
 import * as storage from '../storage/index.js'
-import { maitriseInitiale } from '../storage/schema.js'
 import maths from '../subjects/maths/index.js'
 import francais from '../subjects/francais/index.js'
 import musique from '../subjects/musique/index.js'
-import { bonusAVerser, medaillePour, LONGUEURS, PIECES, ORDRE_MEDAILLES, BONUS_CHATEAU } from '../config/economie.js'
+import { bonusAVerser, LONGUEURS, PIECES, BONUS_CHATEAU, prixAffiche } from '../config/economie.js'
 import { objetParId, disponibilite, CADEAUX_NOEL } from '../config/boutique.js'
-import { prixAffiche } from '../config/economie.js'
 import {
   lireMaitrise,
   appliquerReponse,
@@ -17,10 +15,10 @@ import {
 } from '../engine/adaptatif.js'
 import { creerSession, repondre as repondreSession, avancer, bilan } from '../engine/session.js'
 import { genererSerie, cleQuestion } from '../engine/serie.js'
-import { remplacerProgression } from '../engine/fusion.js'
+import { remplacerProgression, meilleureDesDeux } from '../engine/fusion.js'
 import { genererFiches } from '../utils/genererFiche.js'
 import { difficultePourNiveau, PALIERS_DU_NIVEAU } from '../config/niveaux.js'
-import { parmi } from '../subjects/maths/aleatoire.js'
+import { parmi, melanger } from '../subjects/maths/aleatoire.js'
 import {
   synchroniserPersonnage,
   monPersonnage,
@@ -78,6 +76,30 @@ export function profilRenseigne(donnees) {
 export function capitaliser(texte) {
   const propre = texte.trim().toLowerCase()
   return propre.charAt(0).toUpperCase() + propre.slice(1)
+}
+
+/** Ce qui part vers la galerie de classe : toute différence déclenche un envoi. */
+function champsPartages(d) {
+  return [
+    d.profil.prenom,
+    d.profil.nom,
+    d.objets.equipes,
+    d.reglages.sexe,
+    d.pieces,
+    compterMedailles(d),
+    d.xp,
+    d.aventures,
+    d.maitrise,
+    d.erreurs,
+    d.testsBlancsTermines,
+  ]
+}
+
+/** Ajoute ou retire `id` d'une liste, sans doublon. */
+function basculer(liste, id, present) {
+  const actuelle = liste ?? []
+  if (!present) return actuelle.filter((autre) => autre !== id)
+  return actuelle.includes(id) ? actuelle : [...actuelle, id]
 }
 
 export const useStore = create((set, get) => ({
@@ -181,19 +203,8 @@ export const useStore = create((set, get) => ({
 
     // Le personnage (prénom, apparence, pièces, médailles, progression) part
     // vers la galerie de classe dès qu'un de ces champs change.
-    const prenomChange = enregistrees.profil.prenom !== actuelles.profil.prenom
-    const nomChange = enregistrees.profil.nom !== actuelles.profil.nom
-    const equipesChangees = enregistrees.objets.equipes !== actuelles.objets.equipes
-    const sexeChange = enregistrees.reglages.sexe !== actuelles.reglages.sexe
-    const piecesChangees = enregistrees.pieces !== actuelles.pieces
-    const medaillesChangees = compterMedailles(enregistrees) !== compterMedailles(actuelles)
-    const xpChangee = enregistrees.xp !== actuelles.xp
-    const progressionChangee =
-      enregistrees.aventures !== actuelles.aventures ||
-      enregistrees.maitrise !== actuelles.maitrise ||
-      enregistrees.erreurs !== actuelles.erreurs ||
-      enregistrees.testsBlancsTermines !== actuelles.testsBlancsTermines
-    if (prenomChange || nomChange || equipesChangees || sexeChange || piecesChangees || medaillesChangees || xpChangee || progressionChangee) {
+    const avant = champsPartages(actuelles)
+    if (champsPartages(enregistrees).some((valeur, i) => valeur !== avant[i])) {
       synchroniserPersonnage(enregistrees)
     }
 
@@ -624,24 +635,14 @@ export const useStore = create((set, get) => ({
 
   /** Change le monde actif à l'intérieur de l'instance d'aventure en cours. */
   choisirMondeAventure(index) {
-    const { aventureActive } = get()
-    get().modifier((d) => ({
-      ...d,
-      aventures: d.aventures.map((a) => (a.id === aventureActive ? { ...a, mondeActifIndex: index } : a)),
-    }))
+    modifierAventureActive((a) => ({ ...a, mondeActifIndex: index }))
   },
 
   /** Marque la cinématique d'intro d'un monde comme vue : elle ne se rejouera plus pour cette aventure. */
   marquerCinematiqueVue(idMonde) {
-    const { aventureActive } = get()
-    get().modifier((d) => ({
-      ...d,
-      aventures: d.aventures.map((a) =>
-        a.id === aventureActive && !a.cinematiquesVues.includes(idMonde)
-          ? { ...a, cinematiquesVues: [...a.cinematiquesVues, idMonde] }
-          : a,
-      ),
-    }))
+    modifierAventureActive((a) =>
+      a.cinematiquesVues.includes(idMonde) ? a : { ...a, cinematiquesVues: [...a.cinematiquesVues, idMonde] },
+    )
   },
 
   /** Démarre un niveau de l'aventure en cours. */
@@ -663,7 +664,7 @@ export const useStore = create((set, get) => ({
     // l'aventure (l'app est évolutive : rien ne doit rester cantonné à un
     // seul monde). `monde.competences` ne sert plus qu'au thème/décor.
     const choisies = instance.competencesChoisies ?? monde.competences
-    const competences = melangerListe(choisies)
+    const competences = melanger(choisies)
 
     // La difficulté de base monte régulièrement du niveau 1 au niveau 10, puis
     // le réglage choisi à la création (facile/normal/difficile) la décale.
@@ -700,7 +701,7 @@ export const useStore = create((set, get) => ({
 
     get().demarrerSession({
       mode: 'exercice',
-      competences: melangerListe(competences),
+      competences: melanger(competences),
       nombreQuestions: LONGUEURS.questionsExercice,
       // Le niveau choisi fixe la difficulté de la session, au lieu de la
       // laisser suivre la maîtrise : c'est la joueuse qui décide ici.
@@ -742,7 +743,7 @@ export const useStore = create((set, get) => ({
     const { donnees, matiereActive, sujetsDesactivesGlobalement } = get()
     const matiere = MATIERES[matiereActive]
     const competences = competencesAuProgramme(donnees, matiere, sujetsDesactivesGlobalement)
-    return melangerListe(competences).slice(0, 3)
+    return melanger(competences).slice(0, 3)
   },
 
   /**
@@ -774,19 +775,12 @@ export const useStore = create((set, get) => ({
   fileDefisRecus: [],
 
   async chargerDefisRecus() {
-    const { donnees } = get()
-    const resultat = await chargerDefisNonVus(donnees.deviceId)
-    if (resultat.ok && resultat.defis.length > 0) {
-      set({ fileDefisRecus: resultat.defis })
-    }
+    await chargerFile('fileDefisRecus', chargerDefisNonVus, 'defis')
   },
 
   /** Ferme la notification de défi sans y jouer : reste « en attente » côté serveur. */
   defiRecuFerme() {
-    const { fileDefisRecus } = get()
-    const [vu, ...reste] = fileDefisRecus
-    set({ fileDefisRecus: reste })
-    if (vu) marquerDefisVus([vu.id])
+    retirerEnTete('fileDefisRecus', marquerDefisVus)
   },
 
   /**
@@ -825,19 +819,12 @@ export const useStore = create((set, get) => ({
   fileResultatsDefisRecus: [],
 
   async chargerResultatsDefisRecus() {
-    const { donnees } = get()
-    const resultat = await chargerResultatsDefisNonVus(donnees.deviceId)
-    if (resultat.ok && resultat.resultats.length > 0) {
-      set({ fileResultatsDefisRecus: resultat.resultats })
-    }
+    await chargerFile('fileResultatsDefisRecus', chargerResultatsDefisNonVus, 'resultats')
   },
 
   /** Retire le résultat en tête de file une fois sa notification fermée. */
   resultatDefiFerme() {
-    const { fileResultatsDefisRecus } = get()
-    const [vu, ...reste] = fileResultatsDefisRecus
-    set({ fileResultatsDefisRecus: reste })
-    if (vu) marquerResultatsDefisVus([vu.id])
+    retirerEnTete('fileResultatsDefisRecus', marquerResultatsDefisVus)
   },
 
   // ───────────────────────── Devoir ─────────────────────────
@@ -858,7 +845,7 @@ export const useStore = create((set, get) => ({
     if (TOUTES_MATIERES[devoir.matiere]) set({ matiereActive: devoir.matiere })
     get().demarrerSession({
       mode, // 'entrainement' ou 'test-blanc'
-      competences: melangerListe(devoir.competences),
+      competences: melanger(devoir.competences),
       nombreQuestions: devoir.nombreQuestions,
       difficulteBase: niveauRetenu ? difficultePourNiveau(niveauRetenu) : devoir.difficulteTest ?? 3,
       contexte: { idDevoir, titre: devoir.titre, type: devoir.type, niveau: niveauRetenu },
@@ -931,11 +918,7 @@ export const useStore = create((set, get) => ({
   /** Équipe un objet sur son emplacement (remplace celui qui s'y trouvait). */
   equiper(idObjet) {
     const objet = objetParId(idObjet)
-    if (!objet) return
-    get().modifier((d) => ({
-      ...d,
-      objets: { ...d.objets, equipes: { ...d.objets.equipes, [objet.emplacement]: idObjet } },
-    }))
+    if (objet) regler('objets', { equipes: { ...get().donnees.objets.equipes, [objet.emplacement]: idObjet } })
   },
 
   deposer(emplacement) {
@@ -949,15 +932,12 @@ export const useStore = create((set, get) => ({
   // ───────────────────────── Parents ─────────────────────────
 
   reglerPrenom(prenom) {
-    get().modifier((d) => ({ ...d, profil: { ...d.profil, prenom } }))
+    regler('profil', { prenom })
   },
 
   /** Règle le nom et le prénom ensemble, chacun avec une majuscule initiale. */
   reglerIdentite(nom, prenom) {
-    get().modifier((d) => ({
-      ...d,
-      profil: { ...d.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
-    }))
+    regler('profil', { nom: capitaliser(nom), prenom: capitaliser(prenom) })
     get().reinitialiserNavigation()
   },
 
@@ -973,10 +953,7 @@ export const useStore = create((set, get) => ({
    */
   renommerPersonnageActuel(nom, prenom) {
     storage.archiverAvantRenommage(get().donnees)
-    get().modifier((d) => ({
-      ...d,
-      profil: { ...d.profil, nom: capitaliser(nom), prenom: capitaliser(prenom) },
-    }))
+    regler('profil', { nom: capitaliser(nom), prenom: capitaliser(prenom) })
   },
 
   /**
@@ -1087,52 +1064,34 @@ export const useStore = create((set, get) => ({
   },
 
   reglerHuitante(huitante) {
-    get().modifier((d) => ({ ...d, reglages: { ...d.reglages, huitante } }))
+    regler('reglages', { huitante })
   },
 
   /** Montre ou masque un sujet du menu Exercice. */
   reglerSujetExercice(idCompetence, visible) {
-    get().modifier((d) => {
-      const masques = d.reglages.sujetsExerciceMasques ?? []
-      const suivants = visible
-        ? masques.filter((id) => id !== idCompetence)
-        : masques.includes(idCompetence)
-          ? masques
-          : [...masques, idCompetence]
-      return { ...d, reglages: { ...d.reglages, sujetsExerciceMasques: suivants } }
-    })
+    const masques = get().donnees.reglages.sujetsExerciceMasques
+    regler('reglages', { sujetsExerciceMasques: basculer(masques, idCompetence, !visible) })
   },
 
   /** Réactive (ou non) pour son enfant un sujet archivé par l'admin pour toute la classe. */
   reglerReactivationSujet(idCompetence, reactive) {
-    get().modifier((d) => {
-      const reactives = d.reglages.sujetsReactivesParParent ?? []
-      const suivants = reactive
-        ? reactives.includes(idCompetence)
-          ? reactives
-          : [...reactives, idCompetence]
-        : reactives.filter((id) => id !== idCompetence)
-      return { ...d, reglages: { ...d.reglages, sujetsReactivesParParent: suivants } }
-    })
+    const reactives = get().donnees.reglages.sujetsReactivesParParent
+    regler('reglages', { sujetsReactivesParParent: basculer(reactives, idCompetence, reactive) })
   },
 
   /** Choisit ce qui est écrit au tableau noir de la classe (null = calcul du jour). */
   reglerTexteTableau(idProposition) {
-    get().modifier((d) => ({ ...d, reglages: { ...d.reglages, texteTableauId: idProposition } }))
+    regler('reglages', { texteTableauId: idProposition })
   },
 
   /** Choisit l'apparence de Goblet : 'fille' ou 'garcon'. */
   reglerSexe(sexe) {
-    get().modifier((d) => ({ ...d, reglages: { ...d.reglages, sexe } }))
+    regler('reglages', { sexe })
   },
 
   reinitialiser() {
     const neuves = storage.effacer()
     set({ donnees: storage.save(neuves), ecran: 'accueil', session: null, question: null })
-  },
-
-  marquerExport() {
-    get().modifier((d) => ({ ...d, dernierExport: new Date().toISOString() }))
   },
 
   appliquerImport(donneesImportees) {
@@ -1149,16 +1108,7 @@ export const useStore = create((set, get) => ({
    * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'pas-assez-de-pieces' | 'erreur' }>}
    */
   async envoyerCoeur(deviceIdCamarade) {
-    const { donnees } = get()
-    if (donnees.pieces < PRIX_COEUR) return { ok: false, raison: 'pas-assez-de-pieces' }
-
-    get().modifier((d) => ({ ...d, pieces: d.pieces - PRIX_COEUR }))
-
-    const resultat = await envoyerCadeau('coeur', donnees.deviceId, deviceIdCamarade)
-    if (!resultat.ok) {
-      get().modifier((d) => ({ ...d, pieces: d.pieces + PRIX_COEUR }))
-    }
-    return resultat
+    return offrir(PRIX_COEUR, 'coeur', get().donnees.deviceId, deviceIdCamarade)
   },
 
   /**
@@ -1168,16 +1118,7 @@ export const useStore = create((set, get) => ({
    * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'pas-assez-de-pieces' | 'erreur' }>}
    */
   async envoyerPieces(deviceIdCamarade) {
-    const { donnees } = get()
-    if (donnees.pieces < PRIX_DON_PIECES) return { ok: false, raison: 'pas-assez-de-pieces' }
-
-    get().modifier((d) => ({ ...d, pieces: d.pieces - PRIX_DON_PIECES }))
-
-    const resultat = await envoyerCadeau('pieces', donnees.deviceId, deviceIdCamarade, PRIX_DON_PIECES)
-    if (!resultat.ok) {
-      get().modifier((d) => ({ ...d, pieces: d.pieces + PRIX_DON_PIECES }))
-    }
-    return resultat
+    return offrir(PRIX_DON_PIECES, 'pieces', get().donnees.deviceId, deviceIdCamarade, PRIX_DON_PIECES)
   },
 
   // File des cadeaux reçus pas encore montrés à l'enfant (un à la fois, voir
@@ -1185,11 +1126,7 @@ export const useStore = create((set, get) => ({
   fileCadeauxRecus: [],
 
   async chargerCadeauxRecus() {
-    const { donnees } = get()
-    const resultat = await chargerCadeauxNonVus(donnees.deviceId)
-    if (resultat.ok && resultat.cadeaux.length > 0) {
-      set({ fileCadeauxRecus: resultat.cadeaux })
-    }
+    await chargerFile('fileCadeauxRecus', chargerCadeauxNonVus, 'cadeaux')
   },
 
   /** Recopie localement le total de cœurs reçus lu depuis Supabase (source de vérité). */
@@ -1200,10 +1137,7 @@ export const useStore = create((set, get) => ({
 
   /** Retire le cadeau en tête de file une fois son animation terminée. */
   cadeauRecuAnime() {
-    const { fileCadeauxRecus } = get()
-    const [vu, ...reste] = fileCadeauxRecus
-    set({ fileCadeauxRecus: reste })
-    if (vu) marquerCadeauxVus([vu.id])
+    retirerEnTete('fileCadeauxRecus', marquerCadeauxVus)
   },
 
   // ───────────────────────── Classe en ligne : encouragements ─────────────────────────
@@ -1214,27 +1148,19 @@ export const useStore = create((set, get) => ({
    * @returns {Promise<{ ok: true } | { ok: false, raison: 'deja-envoye' | 'erreur' }>}
    */
   async envoyerEncouragement(deviceIdCamarade, clePhrase) {
-    const { donnees } = get()
-    return envoyerEncouragementService(donnees.deviceId, deviceIdCamarade, clePhrase)
+    return envoyerEncouragementService(get().donnees.deviceId, deviceIdCamarade, clePhrase)
   },
 
   // File des encouragements reçus pas encore montrés à l'enfant.
   fileEncouragementsRecus: [],
 
   async chargerEncouragementsRecus() {
-    const { donnees } = get()
-    const resultat = await chargerEncouragementsNonVus(donnees.deviceId)
-    if (resultat.ok && resultat.encouragements.length > 0) {
-      set({ fileEncouragementsRecus: resultat.encouragements })
-    }
+    await chargerFile('fileEncouragementsRecus', chargerEncouragementsNonVus, 'encouragements')
   },
 
   /** Retire l'encouragement en tête de file une fois son animation terminée. */
   encouragementRecuAnime() {
-    const { fileEncouragementsRecus } = get()
-    const [vu, ...reste] = fileEncouragementsRecus
-    set({ fileEncouragementsRecus: reste })
-    if (vu) marquerEncouragementsVus([vu.id])
+    retirerEnTete('fileEncouragementsRecus', marquerEncouragementsVus)
   },
 
   // ───────────────────────── Réglages globaux (admin) ─────────────────────────
@@ -1256,10 +1182,7 @@ export const useStore = create((set, get) => ({
 
   async chargerDecorNoel() {
     const resultat = await chargerDecorNoel()
-    if (!resultat.ok) return
-    ecrireDecorNoelLocal(resultat.actif)
-    set({ decorNoel: resultat.actif })
-    get().offrirCadeauxDeSaison()
+    if (resultat.ok) get().appliquerDecorNoel(resultat.actif)
   },
 
   /** Réglage appliqué tout de suite sur cet appareil (l'admin vient de le changer). */
@@ -1286,6 +1209,47 @@ export const useStore = create((set, get) => ({
     }))
   },
 }))
+
+// ───────────────────────── Aides des actions ─────────────────────────
+
+/** Modifie quelques champs d'un objet de la sauvegarde (profil, réglages…). */
+function regler(section, champs) {
+  useStore.getState().modifier((d) => ({ ...d, [section]: { ...d[section], ...champs } }))
+}
+
+/** Modifie l'instance d'aventure en cours. */
+function modifierAventureActive(transformer) {
+  const { aventureActive, modifier } = useStore.getState()
+  modifier((d) => ({ ...d, aventures: d.aventures.map((a) => (a.id === aventureActive ? transformer(a) : a)) }))
+}
+
+/** Remplit une file de notifications avec ce qui n'a pas encore été vu. */
+async function chargerFile(file, charger, champ) {
+  const resultat = await charger(useStore.getState().donnees.deviceId)
+  if (resultat.ok && resultat[champ].length > 0) useStore.setState({ [file]: resultat[champ] })
+}
+
+/** Retire l'élément en tête d'une file de notifications et le marque vu. */
+function retirerEnTete(file, marquer) {
+  const [vu, ...reste] = useStore.getState()[file]
+  useStore.setState({ [file]: reste })
+  if (vu) marquer([vu.id])
+}
+
+/**
+ * Envoi payant à un camarade : débit immédiat (retour optimiste), recrédité
+ * si le service refuse (déjà envoyé aujourd'hui, ou hors ligne).
+ */
+async function offrir(prix, ...cadeau) {
+  const { donnees, modifier } = useStore.getState()
+  if (donnees.pieces < prix) return { ok: false, raison: 'pas-assez-de-pieces' }
+  const crediter = (montant) => modifier((d) => ({ ...d, pieces: d.pieces + montant }))
+
+  crediter(-prix)
+  const resultat = await envoyerCadeau(...cadeau)
+  if (!resultat.ok) crediter(prix)
+  return resultat
+}
 
 const CLE_DECOR_NOEL = 'goblet-decor-noel'
 
@@ -1359,11 +1323,7 @@ export function progressionAventure(instance, matiere) {
   return totalNiveaux === 0 ? 0 : termines / totalNiveaux
 }
 
-/** La meilleure des deux médailles (null compris). */
-export function meilleureDesDeux(a, b) {
-  const rang = (m) => (m ? ORDRE_MEDAILLES.indexOf(m) : -1)
-  return rang(b) > rang(a) ? b : a
-}
+export { meilleureDesDeux }
 
 /**
  * Progression visible par la joueuse pour un devoir : étoiles par compétence
@@ -1567,14 +1527,3 @@ function serieDeSession(session, donnees, debut, nombre, exclues = []) {
     exclues,
   })
 }
-
-function melangerListe(liste) {
-  const copie = [...liste]
-  for (let i = copie.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copie[i], copie[j]] = [copie[j], copie[i]]
-  }
-  return copie
-}
-
-export { etoilesPour }

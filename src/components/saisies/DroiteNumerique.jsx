@@ -1,16 +1,15 @@
 import { motion } from 'framer-motion'
+import BoutonValider from './BoutonValider.jsx'
 
 /**
  * Droite numérique : placer un nombre entre deux repères.
  * La joueuse touche la graduation voulue — pas de glissement à viser.
  */
 export default function DroiteNumerique({ debut, fin, pas, selection, onSelection, onValider, desactive = false }) {
-  // Les graduations cliquables : tous les nombres si le domaine est petit,
-  // sinon les multiples du pas plus les voisins utiles.
+  // Les graduations cliquables : tous les nombres du domaine.
   const etendue = fin - debut
-  const granularite = etendue <= 20 ? 1 : etendue <= 50 ? 1 : 1
   const valeurs = []
-  for (let v = debut; v <= fin; v += granularite) valeurs.push(v)
+  for (let v = debut; v <= fin; v += 1) valeurs.push(v)
 
   const position = (v) => ((v - debut) / etendue) * 100
 
@@ -71,14 +70,7 @@ export default function DroiteNumerique({ debut, fin, pas, selection, onSelectio
         </div>
       </div>
 
-      <button
-        type="button"
-        className="bouton-principal w-full"
-        onClick={onValider}
-        disabled={desactive || selection === null || selection === undefined}
-      >
-        Valider
-      </button>
+      <BoutonValider onClick={onValider} disabled={desactive || selection === null || selection === undefined} />
     </div>
   )
 }

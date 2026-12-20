@@ -11,8 +11,9 @@ import Rangement from '../components/saisies/Rangement.jsx'
 import Selection from '../components/saisies/Selection.jsx'
 import DroiteNumerique from '../components/saisies/DroiteNumerique.jsx'
 import { Fermer, Ampoule, Medaille } from '../components/Icones.jsx'
-import { JaugeScore, BarreQuestions, Modale, Confettis } from '../components/Ui.jsx'
+import { JaugeScore, BarreQuestions, Confettis } from '../components/Ui.jsx'
 import { scoreMaximum } from '../config/economie.js'
+import { ModaleConfirmation } from './Partages.jsx'
 
 /**
  * Temps d'affichage du « Bravo ! » avant d'enchaîner, en millisecondes.
@@ -29,6 +30,9 @@ const MOTS_MEDAILLE = {
   argent: 'Médaille d’argent !',
   or: 'Médaille d’or !',
 }
+
+/** Entrée des messages sous l'énoncé (indice, bravo, explication). */
+const APPARITION = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 } }
 
 /** La plus haute médaille atteinte pour un ratio de score donné. */
 function palierAtteint(ratio) {
@@ -130,6 +134,14 @@ export default function Question() {
   // ou quand l'indice a déjà été donné, pour les compétences où il aide.
   const indiceVisuel =
     session.indiceAffiche && typeof question.reponse === 'number' && question.reponse <= 100 && question.reponse >= 10
+
+  // Ce que partagent les saisies où l'on désigne une seule réponse.
+  const choixUnique = {
+    selection,
+    onSelection: setSelection,
+    onValider: () => valider(selection),
+    desactive: verrouille,
+  }
 
   const humeur =
     retour?.type === 'juste'
@@ -259,8 +271,7 @@ export default function Question() {
             {retour?.type === 'reessaie' && (
               <motion.div
                 key="reessaie"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                {...APPARITION}
                 className="flex min-h-[72px] items-center justify-center rounded-3xl bg-peche px-4 py-3 text-center text-[17px] font-extrabold text-corail-fonce"
               >
                 Pas tout à fait, essaie encore !
@@ -270,8 +281,7 @@ export default function Question() {
             {retour?.type === 'indice' && (
               <motion.div
                 key="indice"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                {...APPARITION}
                 className="flex min-h-[72px] items-center gap-2.5 rounded-3xl bg-[#FFF1C7] px-4 py-3 text-[17px] font-extrabold leading-tight"
               >
                 <span className="shrink-0">
@@ -284,8 +294,7 @@ export default function Question() {
             {retour?.type === 'juste' && (
               <motion.div
                 key="juste"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                {...APPARITION}
                 className="relative flex min-h-[72px] items-center justify-center overflow-hidden rounded-3xl bg-[#DFF5E6] px-4 py-3 text-center"
               >
                 <div className="min-w-0">
@@ -307,8 +316,7 @@ export default function Question() {
             {retour?.type === 'rate' && (
               <motion.div
                 key="rate"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                {...APPARITION}
                 className="flex min-h-[72px] items-center justify-between gap-3 rounded-3xl bg-peche py-2 pl-4 pr-2"
               >
                 <div className="min-w-0 text-[16px] font-extrabold leading-tight">{retour.texte}</div>
@@ -332,15 +340,7 @@ export default function Question() {
             />
           )}
 
-          {question.saisie === 'qcm' && (
-            <Qcm
-              choix={question.choix}
-              selection={selection}
-              onSelection={setSelection}
-              onValider={() => valider(selection)}
-              desactive={verrouille}
-            />
-          )}
+          {question.saisie === 'qcm' && <Qcm choix={question.choix} {...choixUnique} />}
 
           {question.saisie === 'rangement' && (
             <Rangement
@@ -352,43 +352,28 @@ export default function Question() {
             />
           )}
 
-          {question.saisie === 'selection' && (
-            <Selection
-              choix={question.choix}
-              selection={selection}
-              onSelection={setSelection}
-              onValider={() => valider(selection)}
-              desactive={verrouille}
-            />
-          )}
+          {question.saisie === 'selection' && <Selection choix={question.choix} {...choixUnique} />}
 
           {question.saisie === 'droite' && (
             <DroiteNumerique
               debut={question.affichage.debut}
               fin={question.affichage.fin}
               pas={question.affichage.pas}
-              selection={selection}
-              onSelection={setSelection}
-              onValider={() => valider(selection)}
-              desactive={verrouille}
+              {...choixUnique}
             />
           )}
         </div>
       </div>
 
-      <Modale ouverte={confirmeSortie} onFermer={() => setConfirmeSortie(false)} titre="Tu veux arrêter ?">
-        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
-          Si tu arrêtes maintenant, ce niveau ne sera pas compté. Tu pourras le refaire quand tu veux.
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setConfirmeSortie(false)}>
-            Je continue à jouer
-          </button>
-          <button type="button" className="bouton-corail w-full" onClick={quitter}>
-            Arrêter le niveau
-          </button>
-        </div>
-      </Modale>
+      <ModaleConfirmation
+        ouverte={confirmeSortie}
+        onFermer={() => setConfirmeSortie(false)}
+        titre="Tu veux arrêter ?"
+        texte="Si tu arrêtes maintenant, ce niveau ne sera pas compté. Tu pourras le refaire quand tu veux."
+        annuler="Je continue à jouer"
+        confirmer="Arrêter le niveau"
+        onConfirmer={quitter}
+      />
     </div>
   )
 }

@@ -13,6 +13,15 @@ import {
 } from '../services/classe.js'
 import { chargerLogs, viderLogs } from '../services/logs.js'
 import { competencesDesDevoirsParDefaut } from '../storage/index.js'
+import { SectionFixe, LigneListe, ActionsPersonnage, ModaleConfirmation } from './Partages.jsx'
+import { formaterDateHeure } from './formats.js'
+
+/** Compteurs d'un élève que l'administrateur peut corriger à la main. */
+const COMPTEURS_ELEVE = [
+  ['pieces', 'Pièces'],
+  ['medailles', 'Médailles'],
+  ['coeursRecus', 'Cœurs reçus'],
+]
 
 const TYPES_LOG = [
   { id: '', nom: 'Tous' },
@@ -84,17 +93,12 @@ export default function Admin() {
     })
   }, [])
 
-  const archiverSujet = async (idCompetence) => {
-    const suivants = [...sujetsArchives, idCompetence]
+  const enregistrerArchives = async (suivants) => {
     setSujetsArchives(suivants)
     await enregistrerSujetsDesactivesGlobalement(suivants)
   }
-
-  const reactiverSujet = async (idCompetence) => {
-    const suivants = sujetsArchives.filter((id) => id !== idCompetence)
-    setSujetsArchives(suivants)
-    await enregistrerSujetsDesactivesGlobalement(suivants)
-  }
+  const archiverSujet = (idCompetence) => enregistrerArchives([...sujetsArchives, idCompetence])
+  const reactiverSujet = (idCompetence) => enregistrerArchives(sujetsArchives.filter((id) => id !== idCompetence))
 
   const sujetsActifs = toutesLesCompetences.filter((c) => !sujetsArchives.includes(c.id))
   // Le sous-menu reste accessible pour tout sujet archivé (sinon aucun moyen
@@ -163,32 +167,28 @@ export default function Admin() {
         ) : (
           <div className="flex flex-col gap-2">
             {personnages.map((eleve) => (
-              <div key={eleve.deviceId} className="flex items-center gap-3 rounded-3xl bg-creme px-4 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-black leading-tight">
+              <LigneListe
+                key={eleve.deviceId}
+                className="flex items-center gap-3 rounded-3xl bg-creme px-4 py-2.5"
+                nom={
+                  <>
                     {eleve.prenom} {eleve.nom}
-                  </span>
-                  <span className="block truncate text-[12px] font-extrabold text-doux">
+                  </>
+                }
+                detail={
+                  <>
                     {CLASSES.find((c) => c.id === eleve.classeId)?.nom ?? eleve.classeId} · {eleve.pieces} pièces ·{' '}
                     {eleve.medailles} médailles · {eleve.coeursRecus} cœurs · niveau {eleve.niveau}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="bouton-secondaire shrink-0 px-3 py-2 text-[13px]"
-                  onClick={() => setEleveEnEdition({ ...eleve })}
-                >
-                  Modifier
-                </button>
-                <button
-                  type="button"
-                  className="shrink-0 text-[13px] font-extrabold text-corail"
-                  onClick={() => setEleveASupprimer(eleve)}
-                  aria-label={`Supprimer ${eleve.prenom} ${eleve.nom}`}
-                >
-                  Supprimer
-                </button>
-              </div>
+                  </>
+                }
+              >
+                <ActionsPersonnage
+                  libelle="Modifier"
+                  onAction={() => setEleveEnEdition({ ...eleve })}
+                  onSupprimer={() => setEleveASupprimer(eleve)}
+                  libelleSupprimer={`Supprimer ${eleve.prenom} ${eleve.nom}`}
+                />
+              </LigneListe>
             ))}
           </div>
         )}
@@ -296,17 +296,13 @@ export default function Admin() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               {sujetsActifs.map((competence) => (
-                <div
+                <LigneListe
                   key={competence.id}
                   className="flex items-center gap-3 rounded-3xl bg-creme px-4"
                   style={{ minHeight: 56 }}
+                  nom={competence.nom}
+                  detail={competence.description}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
-                    <span className="block truncate text-[12px] font-extrabold text-doux">
-                      {competence.description}
-                    </span>
-                  </span>
                   <button
                     type="button"
                     className="bouton-secondaire shrink-0 px-3 py-2 text-[13px]"
@@ -314,7 +310,7 @@ export default function Admin() {
                   >
                     Archiver
                   </button>
-                </div>
+                </LigneListe>
               ))}
             </div>
 
@@ -326,32 +322,27 @@ export default function Admin() {
                 onBasculer={() => basculerSection('sujetsArchives')}
               >
                 <div className="flex flex-col gap-2">
-                  {sujetsArchivesAffiches.map((competence) => {
-                    const utiliseParUnDevoir = competencesDevoirs.includes(competence.id)
-                    return (
-                      <div
-                        key={competence.id}
-                        className="flex items-center gap-3 rounded-3xl bg-sable/40 px-4"
-                        style={{ minHeight: 56 }}
+                  {sujetsArchivesAffiches.map((competence) => (
+                    <LigneListe
+                      key={competence.id}
+                      className="flex items-center gap-3 rounded-3xl bg-sable/40 px-4"
+                      style={{ minHeight: 56 }}
+                      nom={competence.nom}
+                      detail={
+                        competencesDevoirs.includes(competence.id)
+                          ? 'Encore utilisé par un test/devoir en cours'
+                          : competence.description
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="bouton-secondaire shrink-0 px-3 py-2 text-[13px]"
+                        onClick={() => reactiverSujet(competence.id)}
                       >
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
-                          <span className="block truncate text-[12px] font-extrabold text-doux">
-                            {utiliseParUnDevoir
-                              ? 'Encore utilisé par un test/devoir en cours'
-                              : competence.description}
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          className="bouton-secondaire shrink-0 px-3 py-2 text-[13px]"
-                          onClick={() => reactiverSujet(competence.id)}
-                        >
-                          Réactiver
-                        </button>
-                      </div>
-                    )
-                  })}
+                        Réactiver
+                      </button>
+                    </LigneListe>
+                  ))}
                 </div>
               </SectionRepliable>
             )}
@@ -385,17 +376,14 @@ export default function Admin() {
       </section>
 
       {/* ───── Cache ───── */}
-      <section className="carte flex flex-col gap-3 p-5">
-        <div className="flex flex-col gap-0.5">
-          <Legende>Cache de l’application</Legende>
-          <span className="text-[12px] font-extrabold text-doux">
-            Force le rechargement des derniers fichiers déployés sur cet appareil.
-          </span>
-        </div>
+      <SectionFixe
+        titre="Cache de l’application"
+        description="Force le rechargement des derniers fichiers déployés sur cet appareil."
+      >
         <button type="button" className="bouton-secondaire w-full" onClick={viderLeCache} disabled={cacheVide}>
           {cacheVide ? 'Cache vidé, rechargement…' : 'Vider le cache'}
         </button>
-      </section>
+      </SectionFixe>
 
       {/* ───── Modale modification élève ───── */}
       <Modale
@@ -406,22 +394,20 @@ export default function Admin() {
         {eleveEnEdition && (
           <div className="flex flex-col gap-3">
             <div className="flex gap-2">
-              <input
-                type="text"
-                value={eleveEnEdition.prenom}
-                onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, prenom: e.target.value })}
-                className="champ flex-1"
-                placeholder="Prénom"
-                aria-label="Prénom"
-              />
-              <input
-                type="text"
-                value={eleveEnEdition.nom}
-                onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, nom: e.target.value })}
-                className="champ flex-1"
-                placeholder="Nom"
-                aria-label="Nom"
-              />
+              {[
+                ['prenom', 'Prénom'],
+                ['nom', 'Nom'],
+              ].map(([champ, libelle]) => (
+                <input
+                  key={champ}
+                  type="text"
+                  value={eleveEnEdition[champ]}
+                  onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, [champ]: e.target.value })}
+                  className="champ flex-1"
+                  placeholder={libelle}
+                  aria-label={libelle}
+                />
+              ))}
             </div>
             <label className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
               Classe
@@ -437,33 +423,17 @@ export default function Admin() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
-              Pièces
-              <input
-                type="number"
-                value={eleveEnEdition.pieces}
-                onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, pieces: Number(e.target.value) })}
-                className="champ"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
-              Médailles
-              <input
-                type="number"
-                value={eleveEnEdition.medailles}
-                onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, medailles: Number(e.target.value) })}
-                className="champ"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
-              Cœurs reçus
-              <input
-                type="number"
-                value={eleveEnEdition.coeursRecus}
-                onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, coeursRecus: Number(e.target.value) })}
-                className="champ"
-              />
-            </label>
+            {COMPTEURS_ELEVE.map(([champ, libelle]) => (
+              <label key={champ} className="flex flex-col gap-1 text-[13px] font-extrabold text-doux">
+                {libelle}
+                <input
+                  type="number"
+                  value={eleveEnEdition[champ]}
+                  onChange={(e) => setEleveEnEdition({ ...eleveEnEdition, [champ]: Number(e.target.value) })}
+                  className="champ"
+                />
+              </label>
+            ))}
             <div className="flex flex-col gap-2.5">
               <button type="button" className="bouton-secondaire w-full" onClick={() => setEleveEnEdition(null)}>
                 Annuler
@@ -492,42 +462,23 @@ export default function Admin() {
       </Modale>
 
       {/* ───── Modale suppression élève ───── */}
-      <Modale
+      <ModaleConfirmation
         ouverte={Boolean(eleveASupprimer)}
         onFermer={() => setEleveASupprimer(null)}
         titre="Supprimer définitivement cet élève ?"
-      >
-        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
-          {eleveASupprimer?.prenom} {eleveASupprimer?.nom} disparaîtra de la galerie de classe. Si l’app est
-          encore ouverte sur son appareil, elle devra se reconnecter.
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setEleveASupprimer(null)}>
-            Annuler
-          </button>
-          <button
-            type="button"
-            className="bouton-corail w-full"
-            onClick={async () => {
-              await supprimerPersonnageAdmin(eleveASupprimer.deviceId)
-              setEleveASupprimer(null)
-              rechargerEleves()
-            }}
-          >
-            Oui, supprimer
-          </button>
-        </div>
-      </Modale>
+        texte={
+          <>
+            {eleveASupprimer?.prenom} {eleveASupprimer?.nom} disparaîtra de la galerie de classe. Si l’app est
+            encore ouverte sur son appareil, elle devra se reconnecter.
+          </>
+        }
+        confirmer="Oui, supprimer"
+        onConfirmer={async () => {
+          await supprimerPersonnageAdmin(eleveASupprimer.deviceId)
+          setEleveASupprimer(null)
+          rechargerEleves()
+        }}
+      />
     </Page>
   )
-}
-
-function formaterDateHeure(iso) {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '—'
-  const jj = String(date.getDate()).padStart(2, '0')
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const hh = String(date.getHours()).padStart(2, '0')
-  const min = String(date.getMinutes()).padStart(2, '0')
-  return `${jj}.${mm}.${date.getFullYear()} à ${hh}:${min}`
 }

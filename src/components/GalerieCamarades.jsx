@@ -132,18 +132,12 @@ function usePromenadeCamarades(nombre, solHaut, solBas) {
         const p = etat[i]
         p.x += (p.vx ?? 0) * dt
         p.y += (p.vy ?? 0) * dt
-        if (p.x < MARGE_X) {
-          p.x = MARGE_X
-          p.cibleX = MARGE_X + bruit(i, compteurTick) * (100 - 2 * MARGE_X)
-        } else if (p.x > 100 - MARGE_X) {
-          p.x = 100 - MARGE_X
+        if (p.x < MARGE_X || p.x > 100 - MARGE_X) {
+          p.x = p.x < MARGE_X ? MARGE_X : 100 - MARGE_X
           p.cibleX = MARGE_X + bruit(i, compteurTick) * (100 - 2 * MARGE_X)
         }
-        if (p.y < solHaut) {
-          p.y = solHaut
-          p.cibleY = solHaut + bruit(i, compteurTick + 1) * (solBas - solHaut)
-        } else if (p.y > solBas) {
-          p.y = solBas
+        if (p.y < solHaut || p.y > solBas) {
+          p.y = p.y < solHaut ? solHaut : solBas
           p.cibleY = solHaut + bruit(i, compteurTick + 1) * (solBas - solHaut)
         }
       }
@@ -169,6 +163,41 @@ function BadgeNiveau({ niveau }) {
       <Etoile taille={9} />
       Nv. {niveau}
     </span>
+  )
+}
+
+/** Une des actions proposées quand on touche un camarade. */
+function Choix({ icone, titre, detail, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
+    >
+      {icone}
+      <div>
+        <div className="text-[16px] font-black">{titre}</div>
+        <div className="text-[13px] font-extrabold text-doux">{detail}</div>
+      </div>
+    </button>
+  )
+}
+
+/** Liste de réponses possibles dans une sous-pop-up (sujet du défi, encouragement). */
+function ListeChoix({ elements }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {elements.map(({ cle, texte, onClick }) => (
+        <button
+          key={cle}
+          type="button"
+          onClick={onClick}
+          className="rounded-3xl bg-creme p-3 text-left text-[15px] font-black transition-transform active:translate-y-0.5"
+        >
+          {texte}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -226,6 +255,11 @@ export default function GalerieCamarades() {
     setCamaradeChoisi(camarade)
   }
 
+  function annoncer(texte, type = 'info') {
+    setMessage({ texte, type })
+    setTimeout(() => setMessage(null), 2400)
+  }
+
   async function choisirCadeau(type) {
     const camarade = camaradeChoisi
     if (!camarade) return
@@ -241,15 +275,14 @@ export default function GalerieCamarades() {
     const nomCadeau = type === 'coeur' ? 'un cœur' : `${PRIX_DON_PIECES} pièces`
     if (resultat.ok) {
       sonCoeurEnvoye()
-      setMessage({ texte: `Tu as envoyé ${nomCadeau} à ${camarade.prenom} !`, type: 'ok' })
+      annoncer(`Tu as envoyé ${nomCadeau} à ${camarade.prenom} !`, 'ok')
     } else if (resultat.raison === 'deja-envoye') {
-      setMessage({ texte: `Tu as déjà envoyé ça à ${camarade.prenom} aujourd’hui.`, type: 'info' })
+      annoncer(`Tu as déjà envoyé ça à ${camarade.prenom} aujourd’hui.`)
     } else if (resultat.raison === 'pas-assez-de-pieces') {
-      setMessage({ texte: `Il te manque des pièces pour envoyer ${nomCadeau}.`, type: 'info' })
+      annoncer(`Il te manque des pièces pour envoyer ${nomCadeau}.`)
     } else {
-      setMessage({ texte: 'Impossible d’envoyer ce cadeau pour le moment.', type: 'info' })
+      annoncer('Impossible d’envoyer ce cadeau pour le moment.')
     }
-    setTimeout(() => setMessage(null), 2400)
   }
 
   /**
@@ -292,34 +325,21 @@ export default function GalerieCamarades() {
 
     if (resultat.ok) {
       sonEncouragementEnvoye()
-      setMessage({ texte: `Tu as encouragé ${camarade.prenom} !`, type: 'ok' })
+      annoncer(`Tu as encouragé ${camarade.prenom} !`, 'ok')
     } else if (resultat.raison === 'deja-envoye') {
-      setMessage({ texte: `Tu as déjà encouragé ${camarade.prenom} aujourd’hui.`, type: 'info' })
+      annoncer(`Tu as déjà encouragé ${camarade.prenom} aujourd’hui.`)
     } else {
-      setMessage({ texte: 'Impossible d’envoyer l’encouragement pour le moment.', type: 'info' })
+      annoncer('Impossible d’envoyer l’encouragement pour le moment.')
     }
-    setTimeout(() => setMessage(null), 2400)
   }
 
-  if (etat === 'chargement') {
-    return <p className="py-8 text-center text-[16px] font-extrabold text-doux">Ça charge…</p>
-  }
-
-  if (etat === 'erreur') {
-    return (
-      <p className="py-8 text-center text-[16px] font-extrabold text-doux">
-        Impossible de voir les camarades pour le moment. Réessaie plus tard !
-      </p>
-    )
-  }
-
-  if (camarades.length === 0) {
-    return (
-      <p className="py-8 text-center text-[16px] font-extrabold text-doux">
-        Personne d’autre n’a encore créé son personnage.
-      </p>
-    )
-  }
+  const attente =
+    etat === 'chargement'
+      ? 'Ça charge…'
+      : etat === 'erreur'
+        ? 'Impossible de voir les camarades pour le moment. Réessaie plus tard !'
+        : camarades.length === 0 && 'Personne d’autre n’a encore créé son personnage.'
+  if (attente) return <p className="py-8 text-center text-[16px] font-extrabold text-doux">{attente}</p>
 
   return (
     <div className="flex flex-col gap-2">
@@ -452,50 +472,30 @@ export default function GalerieCamarades() {
         titre={camaradeChoisi ? `Envoyer un cadeau à ${camaradeChoisi.prenom}` : ''}
       >
         <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
+          <Choix
+            icone={<Coeur taille={32} />}
+            titre="Envoyer un cœur"
+            detail={<>Coûte {PRIX_COEUR} pièces</>}
             onClick={() => choisirCadeau('coeur')}
-            className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
-          >
-            <Coeur taille={32} />
-            <div>
-              <div className="text-[16px] font-black">Envoyer un cœur</div>
-              <div className="text-[13px] font-extrabold text-doux">Coûte {PRIX_COEUR} pièces</div>
-            </div>
-          </button>
-          <button
-            type="button"
+          />
+          <Choix
+            icone={<Piece taille={32} />}
+            titre={<>Envoyer {PRIX_DON_PIECES} pièces</>}
+            detail="Un cadeau direct, pas un échange"
             onClick={() => choisirCadeau('pieces')}
-            className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
-          >
-            <Piece taille={32} />
-            <div>
-              <div className="text-[16px] font-black">Envoyer {PRIX_DON_PIECES} pièces</div>
-              <div className="text-[13px] font-extrabold text-doux">Un cadeau direct, pas un échange</div>
-            </div>
-          </button>
-          <button
-            type="button"
+          />
+          <Choix
+            icone={<Eclair taille={32} />}
+            titre="Lancer un défi"
+            detail="3 questions, le meilleur score gagne un cœur"
             onClick={() => ouvrirSousModale('defi')}
-            className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
-          >
-            <Eclair taille={32} />
-            <div>
-              <div className="text-[16px] font-black">Lancer un défi</div>
-              <div className="text-[13px] font-extrabold text-doux">3 questions, le meilleur score gagne un cœur</div>
-            </div>
-          </button>
-          <button
-            type="button"
+          />
+          <Choix
+            icone={<BulleEncouragement taille={32} />}
+            titre="Encourager"
+            detail="Envoyer un petit message gratuit"
             onClick={() => ouvrirSousModale('encouragement')}
-            className="flex items-center gap-3 rounded-3xl bg-creme p-3 text-left transition-transform active:translate-y-0.5"
-          >
-            <BulleEncouragement taille={32} />
-            <div>
-              <div className="text-[16px] font-black">Encourager</div>
-              <div className="text-[13px] font-extrabold text-doux">Envoyer un petit message gratuit</div>
-            </div>
-          </button>
+          />
         </div>
       </Modale>
 
@@ -504,18 +504,9 @@ export default function GalerieCamarades() {
         onFermer={() => setSousModale(null)}
         titre={camaradeChoisi ? `Choisis un sujet pour ${camaradeChoisi.prenom}` : ''}
       >
-        <div className="flex flex-col gap-2">
-          {sujetsDefi.map((competence) => (
-            <button
-              key={competence.id}
-              type="button"
-              onClick={() => choisirDefi(competence.id)}
-              className="rounded-3xl bg-creme p-3 text-left text-[15px] font-black transition-transform active:translate-y-0.5"
-            >
-              {competence.nomCourt}
-            </button>
-          ))}
-        </div>
+        <ListeChoix
+          elements={sujetsDefi.map((c) => ({ cle: c.id, texte: c.nomCourt, onClick: () => choisirDefi(c.id) }))}
+        />
       </Modale>
 
       <Modale
@@ -523,18 +514,9 @@ export default function GalerieCamarades() {
         onFermer={() => setSousModale(null)}
         titre={camaradeChoisi ? `Encourager ${camaradeChoisi.prenom}` : ''}
       >
-        <div className="flex flex-col gap-2">
-          {encouragements.map((phrase) => (
-            <button
-              key={phrase.cle}
-              type="button"
-              onClick={() => choisirEncouragement(phrase.cle)}
-              className="rounded-3xl bg-creme p-3 text-left text-[15px] font-black transition-transform active:translate-y-0.5"
-            >
-              {phrase.texte}
-            </button>
-          ))}
-        </div>
+        <ListeChoix
+          elements={encouragements.map(({ cle, texte }) => ({ cle, texte, onClick: () => choisirEncouragement(cle) }))}
+        />
       </Modale>
     </div>
   )

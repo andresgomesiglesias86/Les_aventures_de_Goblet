@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useStore, MATIERES, TOUTES_MATIERES, devoirsArchivesTries, progressionDevoir } from '../state/store.js'
 import { Page, EnTete, CompteurPieces, Legende, Bulle, SectionRepliable } from '../components/Ui.jsx'
-import { EtoilesNiveau } from '../components/Icones.jsx'
-import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
+import { NOMS_NIVEAUX } from '../config/niveaux.js'
 import Goblet from '../components/Goblet.jsx'
 import { motion } from 'framer-motion'
+import { SelecteurNiveau } from './Partages.jsx'
+import { formaterDate } from './formats.js'
 
 /** Niveau fixe de l'entraînement pour les sujets sans système de difficulté (catégorie « Autre »). */
 const NIVEAU_SANS_DIFFICULTE = 2
@@ -40,6 +41,15 @@ export function EcranTests({ matiereId, avecEnTete = true }) {
   const selectionne = liste.find((d) => d.id === devoirActif) ?? aVenir[0] ?? archives[0] ?? null
   const selectionneEstArchive = Boolean(selectionne) && archives.some((d) => d.id === selectionne.id)
 
+  const ligne = (devoir) => (
+    <LigneDevoir
+      key={devoir.id}
+      devoir={devoir}
+      actif={selectionne?.id === devoir.id}
+      onChoisir={() => choisirDevoir(devoir.id)}
+    />
+  )
+
   return (
     <Page>
       {avecEnTete && (
@@ -64,16 +74,7 @@ export function EcranTests({ matiereId, avecEnTete = true }) {
         <>
           {/* Les devoirs/tests à venir, triés par date, avec le compte à rebours */}
           {aVenir.length > 0 && (
-            <div className="flex flex-col gap-2.5">
-              {aVenir.map((devoir) => (
-                <LigneDevoir
-                  key={devoir.id}
-                  devoir={devoir}
-                  actif={selectionne?.id === devoir.id}
-                  onChoisir={() => choisirDevoir(devoir.id)}
-                />
-              ))}
-            </div>
+            <div className="flex flex-col gap-2.5">{aVenir.map(ligne)}</div>
           )}
 
           {/* Les tests et devoirs déjà passés, archivés à part et en lecture seule */}
@@ -84,16 +85,7 @@ export function EcranTests({ matiereId, avecEnTete = true }) {
               ouverte={archivesOuvertes}
               onBasculer={() => setArchivesOuvertes((v) => !v)}
             >
-              <div className="flex flex-col gap-2.5">
-                {archives.map((devoir) => (
-                  <LigneDevoir
-                    key={devoir.id}
-                    devoir={devoir}
-                    actif={selectionne?.id === devoir.id}
-                    onChoisir={() => choisirDevoir(devoir.id)}
-                  />
-                ))}
-              </div>
+              <div className="flex flex-col gap-2.5">{archives.map(ligne)}</div>
             </SectionRepliable>
           )}
 
@@ -188,37 +180,15 @@ function Detail({ devoir, matiere, donnees, onJouer, archive = false, hasDifficu
               système de difficulté (Maths, Français). La catégorie « Autre »
               (Musique…) s'entraîne directement, sans ce choix. */}
           {hasDifficulty && (
-            <div className="flex flex-col gap-2">
-              <Legende>Entraînement : quel niveau ?</Legende>
-              <div className="grid grid-cols-3 gap-2.5">
-                {NIVEAUX.map((n) => {
-                  const actif = niveau === n
-                  const couleur = COULEURS_NIVEAUX[n]
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setNiveau(n)}
-                      aria-pressed={actif}
-                      // Sans ce libellé, les étoiles et le mot se cumuleraient
-                      // (« Facile Facile ») dans le nom lu à voix haute.
-                      aria-label={NOMS_NIVEAUX[n]}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-3xl px-2 ${
-                        actif ? 'text-white' : 'text-encre'
-                      }`}
-                      style={{
-                        minHeight: 68,
-                        background: actif ? '#3A2E39' : couleur.fond,
-                        boxShadow: actif ? 'none' : `0 5px 0 ${couleur.ombre}`,
-                      }}
-                    >
-                      <EtoilesNiveau niveau={n} taille={15} />
-                      <span className="text-[14px] font-black">{NOMS_NIVEAUX[n]}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+            <SelecteurNiveau
+              legende="Entraînement : quel niveau ?"
+              niveau={niveau}
+              onChoisir={setNiveau}
+              className="flex flex-col gap-2"
+              hauteur={68}
+              tailleEtoiles={15}
+              classeNom="text-[14px] font-black"
+            />
           )}
 
           <div className="mt-auto flex flex-col gap-2.5 pt-1">
@@ -258,9 +228,4 @@ function messageGoblet(devoir) {
   if (devoir.jours === 1) return `C’est demain ! On révise ${mot} ensemble ?`
   if (devoir.jours <= 5) return `Plus que ${devoir.jours} jours avant ${mot} : on s’entraîne ?`
   return `On a le temps de bien préparer ${mot} !`
-}
-
-function formaterDate(iso) {
-  const [a, m, j] = iso.split('-')
-  return `${j}.${m}.${a}`
 }

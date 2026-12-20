@@ -1,3 +1,5 @@
+import { Etoile, Fleur, SymboleHeros } from './formes.jsx'
+
 /**
  * Dessine un objet de classe (mobilier, décoration) dans un viewBox carré 0 0 100 100.
  * Sert à la fois pour la scène de la classe et pour les vignettes de la boutique.
@@ -85,15 +87,6 @@ function dessin(forme, p, s, motif) {
       )
 
     case 'rideaux':
-      return (
-        <g>
-          <rect x="4" y="4" width="92" height="7" rx="3.5" fill="#A8774F" />
-          <path d="M8 11 Q20 50 12 100 L34 100 Q40 50 32 11 Z" fill={p} />
-          <path d="M92 11 Q80 50 88 100 L66 100 Q60 50 68 11 Z" fill={p} />
-          <path d="M16 24 Q24 54 18 94 M84 24 Q76 54 82 94" stroke={s} strokeWidth="3" fill="none" />
-        </g>
-      )
-
     case 'rideaux-paillettes':
       return (
         <g>
@@ -101,12 +94,11 @@ function dessin(forme, p, s, motif) {
           <path d="M8 11 Q20 50 12 100 L34 100 Q40 50 32 11 Z" fill={p} />
           <path d="M92 11 Q80 50 88 100 L66 100 Q60 50 68 11 Z" fill={p} />
           <path d="M16 24 Q24 54 18 94 M84 24 Q76 54 82 94" stroke={s} strokeWidth="3" fill="none" />
-          {[
-            [18, 36], [26, 54], [19, 72], [28, 88],
-            [82, 36], [74, 54], [81, 72], [72, 88],
-          ].map(([cx, cy], i) => (
-            <Etoile key={`${cx}-${cy}`} cx={cx} cy={cy} r={i % 2 ? 3.5 : 2.5} fill={s} />
-          ))}
+          {forme === 'rideaux-paillettes' &&
+            [
+              [18, 36], [26, 54], [19, 72], [28, 88],
+              [82, 36], [74, 54], [81, 72], [72, 88],
+            ].map(([cx, cy], i) => <Etoile key={`${cx}-${cy}`} cx={cx} cy={cy} r={i % 2 ? 3.5 : 2.5} fill={s} />)}
         </g>
       )
 
@@ -133,13 +125,7 @@ function dessin(forme, p, s, motif) {
           ].map(([cx, cy], i) => (
             <g key={cx}>
               <path d={`M50 52 L${cx} ${cy + 10}`} stroke="#7CC67F" strokeWidth="2.5" fill="none" />
-              {[0, 1, 2, 3, 4].map((k) => {
-                const a = (Math.PI * 2 * k) / 5
-                return (
-                  <circle key={k} cx={cx + 6 * Math.cos(a)} cy={cy + 6 * Math.sin(a)} r="5" fill={i % 2 ? '#FFFFFF' : p} />
-                )
-              })}
-              <circle cx={cx} cy={cy} r="3.5" fill="#F2B632" />
+              <Fleur cx={cx} cy={cy} ecart={6} rayon="5" fill={i % 2 ? '#FFFFFF' : p} coeur="3.5" />
             </g>
           ))}
         </g>
@@ -268,13 +254,7 @@ function dessin(forme, p, s, motif) {
             [70, 52],
           ].map(([cx, cy], i) => (
             <g key={cx}>
-              {[0, 1, 2, 3, 4].map((k) => {
-                const a = (Math.PI * 2 * k) / 5
-                return (
-                  <circle key={k} cx={cx + 8 * Math.cos(a)} cy={cy + 8 * Math.sin(a)} r="6" fill={i % 2 ? '#FFFFFF' : s} />
-                )
-              })}
-              <circle cx={cx} cy={cy} r="4.5" fill="#F2B632" />
+              <Fleur cx={cx} cy={cy} ecart={8} rayon="6" fill={i % 2 ? '#FFFFFF' : s} coeur="4.5" />
             </g>
           ))}
         </g>
@@ -340,7 +320,7 @@ function dessin(forme, p, s, motif) {
       return (
         <g>
           <path d="M28 30 H72 L80 44 L70 49 V82 H30 V49 L20 44 Z" fill={p} />
-          <SymboleHerosVignette motif={motif} fill={s} />
+          <SymboleHeros motif={motif} fill={s} echelle="vignette" />
         </g>
       )
 
@@ -606,46 +586,4 @@ function dessin(forme, p, s, motif) {
     default:
       return <circle cx="50" cy="50" r="30" fill={p ?? '#CDBFB2'} />
   }
-}
-
-function Etoile({ cx, cy, r, fill }) {
-  const points = []
-  for (let i = 0; i < 10; i += 1) {
-    const rayon = i % 2 === 0 ? r : r * 0.45
-    const a = (Math.PI / 5) * i - Math.PI / 2
-    points.push(`${(cx + rayon * Math.cos(a)).toFixed(1)},${(cy + rayon * Math.sin(a)).toFixed(1)}`)
-  }
-  return <polygon points={points.join(' ')} fill={fill} />
-}
-
-/** Même jeu de motifs que `SymboleCostume` dans Goblet.jsx, à l'échelle de la vignette 100×100. */
-function SymboleHerosVignette({ motif, fill }) {
-  const cx = 50
-  const cy = 56
-  if (motif === 'eclair') {
-    return <path d="M56 36 L40 60 L50 60 L44 76 L64 52 L52 52 Z" fill={fill} />
-  }
-  if (motif === 'croissant') {
-    return <path d="M58 36 A18 18 0 1 0 58 76 A13 13 0 1 1 58 36 Z" fill={fill} />
-  }
-  if (motif === 'losange') {
-    return <polygon points={`${cx},38 ${cx + 15},56 ${cx},74 ${cx - 15},56`} fill={fill} />
-  }
-  if (motif === 'flamme') {
-    return (
-      <path
-        d="M50 34 C60 44 62 54 55 61 C57 54 52 51 50 56 C48 51 44 55 46 61 C38 54 40 42 50 34 Z"
-        fill={fill}
-      />
-    )
-  }
-  if (motif === 'toile') {
-    return (
-      <g stroke={fill} strokeWidth="1.8" fill="none">
-        <circle cx={cx} cy={cy} r="15" />
-        <path d="M50 41 V71 M35 56 H65 M39 45 L61 67 M61 45 L39 67" />
-      </g>
-    )
-  }
-  return <Etoile cx={cx} cy={cy} r={11} fill={fill} />
 }

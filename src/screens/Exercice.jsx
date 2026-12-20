@@ -3,9 +3,9 @@ import { useStore, TOUTES_MATIERES, competencesAuProgramme } from '../state/stor
 import { LONGUEURS } from '../config/economie.js'
 import Goblet from '../components/Goblet.jsx'
 import { Page, EnTete, CompteurPieces, Legende, Bulle } from '../components/Ui.jsx'
-import { RepereMedaille, EtoilesNiveau } from '../components/Icones.jsx'
+import { RepereMedaille } from '../components/Icones.jsx'
 import { medailleCompetence, pointsCompetence } from '../engine/adaptatif.js'
-import { NIVEAUX, NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
+import { SelecteurNiveau } from './Partages.jsx'
 
 export default function Exercice() {
   const donnees = useStore((e) => e.donnees)
@@ -118,37 +118,15 @@ export default function Exercice() {
       )}
 
       {/* Le niveau, choisi par la joueuse elle-même */}
-      <div className="flex flex-col gap-2 pt-1">
-        <Legende>Quel niveau ?</Legende>
-        <div className="grid grid-cols-3 gap-2.5">
-          {NIVEAUX.map((n) => {
-            const actif = niveau === n
-            const couleur = COULEURS_NIVEAUX[n]
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setNiveau(n)}
-                aria-pressed={actif}
-                // Sans ce libellé, les étoiles et le mot se cumuleraient
-                // (« Facile Facile ») dans le nom lu à voix haute.
-                aria-label={NOMS_NIVEAUX[n]}
-                className={`flex flex-col items-center justify-center gap-1 rounded-3xl px-2 ${
-                  actif ? 'text-white' : 'text-encre'
-                }`}
-                style={{
-                  minHeight: 72,
-                  background: actif ? '#3A2E39' : couleur.fond,
-                  boxShadow: actif ? 'none' : `0 5px 0 ${couleur.ombre}`,
-                }}
-              >
-                <EtoilesNiveau niveau={n} taille={16} />
-                <span className="text-[15px] font-black">{NOMS_NIVEAUX[n]}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      <SelecteurNiveau
+        legende="Quel niveau ?"
+        niveau={niveau}
+        onChoisir={setNiveau}
+        className="flex flex-col gap-2 pt-1"
+        hauteur={72}
+        tailleEtoiles={16}
+        classeNom="text-[15px] font-black"
+      />
 
       <div className="mt-auto pt-3">
         <button

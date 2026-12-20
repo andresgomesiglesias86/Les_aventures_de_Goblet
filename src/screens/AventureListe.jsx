@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useStore, MATIERES, progressionAventure } from '../state/store.js'
-import { Page, EnTete, Modale } from '../components/Ui.jsx'
+import { Page, EnTete } from '../components/Ui.jsx'
 import { Plus, Supprimer } from '../components/Icones.jsx'
 import { DecorMiniature } from '../components/DecorAventure.jsx'
 import { NOMS_NIVEAUX, COULEURS_NIVEAUX } from '../config/niveaux.js'
+import { ModaleConfirmation } from './Partages.jsx'
 
 /** Liste des aventures : une tuile par partie en cours, et une tuile « + » pour en démarrer une. */
 export default function AventureListe() {
@@ -53,26 +54,17 @@ export default function AventureListe() {
         </p>
       )}
 
-      <Modale ouverte={Boolean(aSupprimer)} onFermer={() => setASupprimer(null)} titre="Supprimer cette aventure ?">
-        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
-          La progression de cette aventure sera perdue. Les pièces et les objets ne sont pas concernés.
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setASupprimer(null)}>
-            Annuler
-          </button>
-          <button
-            type="button"
-            className="bouton-corail w-full"
-            onClick={() => {
-              supprimerAventure(aSupprimer.id)
-              setASupprimer(null)
-            }}
-          >
-            Oui, supprimer
-          </button>
-        </div>
-      </Modale>
+      <ModaleConfirmation
+        ouverte={Boolean(aSupprimer)}
+        onFermer={() => setASupprimer(null)}
+        titre="Supprimer cette aventure ?"
+        texte="La progression de cette aventure sera perdue. Les pièces et les objets ne sont pas concernés."
+        confirmer="Oui, supprimer"
+        onConfirmer={() => {
+          supprimerAventure(aSupprimer.id)
+          setASupprimer(null)
+        }}
+      />
     </Page>
   )
 }

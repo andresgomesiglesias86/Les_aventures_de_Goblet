@@ -106,26 +106,22 @@ export default function Classe() {
 
       {/* Choix du sexe de Goblet, juste au-dessus de la Boutique / Mes objets */}
       <div className="grid grid-cols-2 gap-2 rounded-3xl bg-white/60 p-1.5">
-        <button
-          type="button"
-          onClick={() => reglerSexe('fille')}
-          aria-pressed={donnees.reglages.sexe === 'fille'}
-          className={`rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
-            donnees.reglages.sexe === 'fille' ? 'bg-corail text-white' : 'text-doux'
-          }`}
-        >
-          Fille
-        </button>
-        <button
-          type="button"
-          onClick={() => reglerSexe('garcon')}
-          aria-pressed={donnees.reglages.sexe === 'garcon'}
-          className={`rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
-            donnees.reglages.sexe === 'garcon' ? 'bg-corail text-white' : 'text-doux'
-          }`}
-        >
-          Garçon
-        </button>
+        {[
+          ['fille', 'Fille'],
+          ['garcon', 'Garçon'],
+        ].map(([sexe, libelle]) => (
+          <button
+            key={sexe}
+            type="button"
+            onClick={() => reglerSexe(sexe)}
+            aria-pressed={donnees.reglages.sexe === sexe}
+            className={`rounded-2xl py-2.5 text-[15px] font-black transition-colors ${
+              donnees.reglages.sexe === sexe ? 'bg-corail text-white' : 'text-doux'
+            }`}
+          >
+            {libelle}
+          </button>
+        ))}
       </div>
 
       <Modale

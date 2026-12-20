@@ -73,15 +73,11 @@ export default function InstallationPWA() {
           <div className="flex items-start gap-3">
             <div className="flex-1">
               <p className="text-[15px] font-black leading-tight text-encre">Installe l'application</p>
-              {surIOS ? (
-                <p className="mt-1 text-[13px] font-extrabold leading-snug text-doux">
-                  Appuie sur Partager, puis « Sur l'écran d'accueil », pour jouer en plein écran.
-                </p>
-              ) : (
-                <p className="mt-1 text-[13px] font-extrabold leading-snug text-doux">
-                  Ajoute Goblet à l'écran d'accueil pour jouer en plein écran, sans le navigateur.
-                </p>
-              )}
+              <p className="mt-1 text-[13px] font-extrabold leading-snug text-doux">
+                {surIOS
+                  ? "Appuie sur Partager, puis « Sur l'écran d'accueil », pour jouer en plein écran."
+                  : "Ajoute Goblet à l'écran d'accueil pour jouer en plein écran, sans le navigateur."}
+              </p>
             </div>
             <button type="button" onClick={fermer} className="rond shrink-0" aria-label="Fermer">
               <Fermer />

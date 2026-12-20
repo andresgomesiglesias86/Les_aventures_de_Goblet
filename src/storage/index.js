@@ -67,12 +67,28 @@ export function effacer() {
 
 // ───────────────────────── Archives de personnages ─────────────────────────
 
+/** Contenu d'une liste d'archives ; lève une erreur si elle est illisible. */
+function lireListe(cle) {
+  const brut = localStorage.getItem(cle)
+  const liste = brut ? JSON.parse(brut) : []
+  return Array.isArray(liste) ? liste : []
+}
+
+/** Range une copie de `donnees` en tête de liste, bornée à 10 entrées. */
+function ajouterArchive(cle, prefixe, donnees, liste) {
+  const archive = {
+    id: `${prefixe}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    archiveLe: new Date().toISOString(),
+    donnees,
+  }
+  localStorage.setItem(cle, JSON.stringify([archive, ...liste].slice(0, 10)))
+  return archive
+}
+
 /** Lit la liste des personnages archivés (plus récent en premier). */
 export function listerArchives() {
   try {
-    const brut = localStorage.getItem(CLE_ARCHIVES)
-    const liste = brut ? JSON.parse(brut) : []
-    return Array.isArray(liste) ? liste : []
+    return lireListe(CLE_ARCHIVES)
   } catch (erreur) {
     console.warn('Archives illisibles, liste vide.', erreur)
     return []
@@ -86,14 +102,7 @@ export function listerArchives() {
  */
 export function archiver(donnees) {
   try {
-    const archive = {
-      id: `archive-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-      archiveLe: new Date().toISOString(),
-      donnees,
-    }
-    const suivantes = [archive, ...listerArchives()].slice(0, 10)
-    localStorage.setItem(CLE_ARCHIVES, JSON.stringify(suivantes))
-    return archive
+    return ajouterArchive(CLE_ARCHIVES, 'archive', donnees, listerArchives())
   } catch (erreur) {
     console.warn('Impossible d’archiver ce personnage.', erreur)
     return null
@@ -117,11 +126,7 @@ export function supprimerArchive(id) {
  */
 export function archiverAvantRenommage(donnees) {
   try {
-    const brut = localStorage.getItem(CLE_ARCHIVES_RENOMMAGE)
-    const liste = brut ? JSON.parse(brut) : []
-    const archive = { id: `renommage-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, archiveLe: new Date().toISOString(), donnees }
-    const suivantes = [archive, ...(Array.isArray(liste) ? liste : [])].slice(0, 10)
-    localStorage.setItem(CLE_ARCHIVES_RENOMMAGE, JSON.stringify(suivantes))
+    ajouterArchive(CLE_ARCHIVES_RENOMMAGE, 'renommage', donnees, lireListe(CLE_ARCHIVES_RENOMMAGE))
   } catch (erreur) {
     console.warn('Impossible d’archiver ce personnage avant renommage.', erreur)
   }
@@ -158,27 +163,12 @@ export function depuisBase64(code) {
  * @returns {{ json: string, code: string, nomFichier: string }}
  */
 export function exporter(donnees) {
-  const json = JSON.stringify({ ...donnees, version: VERSION }, null, 2)
+  const sauvegarde = { ...donnees, version: VERSION }
   return {
-    json,
-    code: versBase64(JSON.stringify({ ...donnees, version: VERSION })),
+    json: JSON.stringify(sauvegarde, null, 2),
+    code: versBase64(JSON.stringify(sauvegarde)),
     nomFichier: nomFichier(),
   }
-}
-
-/** Déclenche le téléchargement du fichier de sauvegarde. */
-export function telecharger(donnees) {
-  const { json, nomFichier: nom } = exporter(donnees)
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const lien = document.createElement('a')
-  lien.href = url
-  lien.download = nom
-  document.body.appendChild(lien)
-  lien.click()
-  document.body.removeChild(lien)
-  URL.revokeObjectURL(url)
-  return nom
 }
 
 // ───────────────────────── Import ─────────────────────────

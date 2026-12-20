@@ -134,8 +134,3 @@ export function tauxReussite(fiche) {
   if (!fiche || !fiche.repondues) return null
   return Math.round((fiche.reussies / fiche.repondues) * 100)
 }
-
-/** Message de félicitation à l'enfant quand une compétence monte. */
-export function messageMontee(nomCompetence) {
-  return `Tu deviens forte en ${nomCompetence.toLowerCase()} !`
-}

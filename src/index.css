@@ -147,20 +147,16 @@
 }
 
 @keyframes bras-gratte {
-  0% {
+  0%,
+  100% {
     transform: rotate(-16deg);
   }
-  25% {
+  25%,
+  75% {
     transform: rotate(-118deg);
   }
   50% {
     transform: rotate(-108deg);
-  }
-  75% {
-    transform: rotate(-118deg);
-  }
-  100% {
-    transform: rotate(-16deg);
   }
 }
 
@@ -177,32 +173,24 @@
 }
 
 @keyframes bras-saut-gauche {
-  0% {
-    transform: rotate(16deg);
-  }
-  25% {
-    transform: rotate(115deg);
-  }
-  75% {
-    transform: rotate(115deg);
-  }
+  0%,
   100% {
     transform: rotate(16deg);
+  }
+  25%,
+  75% {
+    transform: rotate(115deg);
   }
 }
 
 @keyframes bras-saut-droit {
-  0% {
-    transform: rotate(-16deg);
-  }
-  25% {
-    transform: rotate(-125deg);
-  }
-  75% {
-    transform: rotate(-125deg);
-  }
+  0%,
   100% {
     transform: rotate(-16deg);
+  }
+  25%,
+  75% {
+    transform: rotate(-125deg);
   }
 }
 

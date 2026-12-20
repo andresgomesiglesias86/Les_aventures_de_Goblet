@@ -2,6 +2,7 @@ import { EMPLACEMENTS_CLASSE, objetParId } from '../config/boutique.js'
 import Goblet from './Goblet.jsx'
 import ObjetClasse from './ObjetClasse.jsx'
 import { Plus } from './Icones.jsx'
+import { pointsEtoile } from './formes.jsx'
 import { GuirlandeLumineuse } from './DecorNoel.jsx'
 import { useStore } from '../state/store.js'
 
@@ -13,6 +14,31 @@ const MARGE_BASSE = {
   'vase-fleurs': 86,
   'petit-cactus': 90,
   'bocal-coquillages': 84,
+}
+
+/** Rend `children` cliquable seulement si la scène est interactive. */
+function Touchable({ actif, children, ...bouton }) {
+  if (!actif) return children
+  return (
+    <button type="button" {...bouton}>
+      {children}
+    </button>
+  )
+}
+
+/** Rond corail « + » d'un emplacement à remplir. */
+function BoutonPlus({ libelle, onClick, taillePlus, className, style }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={libelle}
+      className={`${className} items-center justify-center rounded-full bg-corail text-white transition-transform active:translate-y-0.5`}
+      style={{ ...style, boxShadow: '0 4px 0 #C2413B' }}
+    >
+      <Plus taille={taillePlus} />
+    </button>
+  )
 }
 
 /**
@@ -85,28 +111,21 @@ export default function SceneClasse({ equipes, sexe, tableau, onChoisirEmplaceme
           contour en pointillés : une enfant de 8 ans doit reconnaître du
           premier coup d'œil que c'est touchable. */}
       {interactive && onChoisirEmplacement && (
-        <button
-          type="button"
+        <BoutonPlus
+          libelle="Changer le texte du tableau"
           onClick={() => onChoisirEmplacement('tableau')}
-          aria-label="Changer le texte du tableau"
-          className="absolute flex items-center justify-center rounded-full bg-corail text-white transition-transform active:translate-y-0.5"
-          style={{
-            width: 44,
-            height: 44,
-            left: '50.6%',
-            top: '22.25%',
-            transform: 'translate(-50%, -50%)',
-            boxShadow: '0 4px 0 #C2413B',
-          }}
-        >
-          <Plus taille={22} />
-        </button>
+          taillePlus={22}
+          className="absolute flex"
+          style={{ width: 44, height: 44, left: '50.6%', top: '22.25%', transform: 'translate(-50%, -50%)' }}
+        />
       )}
 
       {/* Objets de classe ; touche l'objet (ou le « + » si vide) pour aller
           à la boutique, filtrée sur ce qui va à cet endroit précis. */}
       {EMPLACEMENTS_CLASSE.map((emplacement) => {
         const objet = objetParId(equipes[emplacement.id])
+        const choisir = () => onChoisirEmplacement?.(emplacement.id)
+        const libelleVide = `Placer un objet : ${emplacement.nom ?? emplacement.id}`
         // Les rideaux habillent toute la fenêtre : on les cale sur son cadre
         // exact (en % du viewBox 350×400) plutôt que sur un simple point.
         if (emplacement.id === 'rideaux') {
@@ -117,28 +136,16 @@ export default function SceneClasse({ equipes, sexe, tableau, onChoisirEmplaceme
               style={{ left: '77.7%', top: '11.5%', width: '17.7%', height: '18.5%' }}
             >
               {objet ? (
-                interactive ? (
-                  <button
-                    type="button"
-                    onClick={() => onChoisirEmplacement?.(emplacement.id)}
-                    aria-label={`${objet.nom}, touche pour changer`}
-                    className="block h-full w-full transition-transform active:translate-y-0.5"
-                  >
-                    <ObjetClasse objet={objet} taille="100%" />
-                  </button>
-                ) : (
-                  <ObjetClasse objet={objet} taille="100%" />
-                )
-              ) : interactive ? (
-                <button
-                  type="button"
-                  onClick={() => onChoisirEmplacement?.(emplacement.id)}
-                  aria-label={`Placer un objet : ${emplacement.nom ?? emplacement.id}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-corail text-white transition-transform active:translate-y-0.5"
-                  style={{ boxShadow: '0 4px 0 #C2413B' }}
+                <Touchable
+                  actif={interactive}
+                  onClick={choisir}
+                  aria-label={`${objet.nom}, touche pour changer`}
+                  className="block h-full w-full transition-transform active:translate-y-0.5"
                 >
-                  <Plus taille={20} />
-                </button>
+                  <ObjetClasse objet={objet} taille="100%" />
+                </Touchable>
+              ) : interactive ? (
+                <BoutonPlus libelle={libelleVide} onClick={choisir} taillePlus={20} className="flex h-9 w-9" />
               ) : null}
             </div>
           )
@@ -161,34 +168,24 @@ export default function SceneClasse({ equipes, sexe, tableau, onChoisirEmplaceme
             }}
           >
             {objet ? (
-              interactive ? (
-                <button
-                  type="button"
-                  onClick={() => onChoisirEmplacement?.(emplacement.id)}
-                  aria-label={`${objet.nom}, touche pour changer`}
-                  // `block` : un <svg> inline garde un espace de baseline sous lui,
-                  // ce qui décollait les objets posés (bureau/étagère) du meuble.
-                  className="block transition-transform active:translate-y-0.5"
-                >
-                  <ObjetClasse objet={objet} taille={surMeuble ? 52 : 72} />
-                </button>
-              ) : (
-                <ObjetClasse objet={objet} taille={surMeuble ? 52 : 72} />
-              )
-            ) : interactive ? (
-              <button
-                type="button"
-                onClick={() => onChoisirEmplacement?.(emplacement.id)}
-                aria-label={`Placer un objet : ${emplacement.nom ?? emplacement.id}`}
-                className="flex items-center justify-center rounded-full bg-corail text-white transition-transform active:translate-y-0.5"
-                style={{
-                  width: surMeuble ? 48 : 62,
-                  height: surMeuble ? 48 : 62,
-                  boxShadow: '0 4px 0 #C2413B',
-                }}
+              <Touchable
+                actif={interactive}
+                onClick={choisir}
+                aria-label={`${objet.nom}, touche pour changer`}
+                // `block` : un <svg> inline garde un espace de baseline sous lui,
+                // ce qui décollait les objets posés (bureau/étagère) du meuble.
+                className="block transition-transform active:translate-y-0.5"
               >
-                <Plus taille={surMeuble ? 22 : 28} />
-              </button>
+                <ObjetClasse objet={objet} taille={surMeuble ? 52 : 72} />
+              </Touchable>
+            ) : interactive ? (
+              <BoutonPlus
+                libelle={libelleVide}
+                onClick={choisir}
+                taillePlus={surMeuble ? 22 : 28}
+                className="flex"
+                style={{ width: surMeuble ? 48 : 62, height: surMeuble ? 48 : 62 }}
+              />
             ) : null}
           </div>
         )
@@ -197,18 +194,14 @@ export default function SceneClasse({ equipes, sexe, tableau, onChoisirEmplaceme
       {/* Goblet au centre : touche son personnage pour aller à la boutique
           filtrée sur ce qui s'équipe sur lui (chapeaux, tenues, etc.). */}
       <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2">
-        {interactive ? (
-          <button
-            type="button"
-            onClick={() => onChoisirEmplacement?.('goblet')}
-            aria-label="Goblet, touche pour l’habiller"
-            className="block transition-transform active:translate-y-0.5"
-          >
-            <Goblet taille={132} equipes={equipes} sexe={sexe} />
-          </button>
-        ) : (
+        <Touchable
+          actif={interactive}
+          onClick={() => onChoisirEmplacement?.('goblet')}
+          aria-label="Goblet, touche pour l’habiller"
+          className="block transition-transform active:translate-y-0.5"
+        >
           <Goblet taille={132} equipes={equipes} sexe={sexe} />
-        )}
+        </Touchable>
       </div>
     </div>
   )
@@ -243,11 +236,5 @@ function IconeTableau({ nom }) {
     )
   }
   // Étoile
-  const points = []
-  for (let i = 0; i < 10; i += 1) {
-    const rayon = i % 2 === 0 ? 36 : 15
-    const a = (Math.PI / 5) * i - Math.PI / 2
-    points.push(`${(177 + rayon * Math.cos(a)).toFixed(1)},${(89 + rayon * Math.sin(a)).toFixed(1)}`)
-  }
-  return <polygon points={points.join(' ')} fill="#F2B632" stroke="#D68A4F" strokeWidth="2" strokeLinejoin="round" />
+  return <polygon points={pointsEtoile(177, 89, 36, 15)} fill="#F2B632" stroke="#D68A4F" strokeWidth="2" strokeLinejoin="round" />
 }

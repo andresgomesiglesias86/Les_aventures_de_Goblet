@@ -138,25 +138,9 @@ export function compterBlocs(difficulte, options = {}) {
 
 /** Dénombrer des blocs de base 10, en QCM cette fois (pour varier la saisie). */
 export function compterBlocsQcm(difficulte, options = {}) {
-  const max = plafond(difficulte)
-  const dizaines = entre(difficulte <= 2 ? 1 : 2, Math.max(1, Math.floor(max / 10)))
-  const unites = entre(0, 9)
-  const reponse = Math.min(dizaines * 10 + unites, 100)
-  const d = Math.floor(reponse / 10)
-  const u = reponse % 10
-  const leurres = leurresNombre(reponse, { max: 100 })
-
-  return {
-    competence: 'dizaines-unites',
-    difficulte,
-    consigne: 'Combien y a-t-il en tout ?',
-    affichage: { type: 'blocs', dizaines: d, unites: u },
-    saisie: 'qcm',
-    choix: propositions(reponse, leurres, 4),
-    reponse,
-    indice: `Compte les barres de 10 : ${d} barres = ${d * 10}. Ajoute ensuite les ${u} petits cubes.`,
-    explication: `${d} dizaine${d > 1 ? 's' : ''} et ${u} unité${u > 1 ? 's' : ''}, ça fait ${reponse} (${nombreEnLettres(reponse, options)}).`,
-  }
+  const question = compterBlocs(difficulte, options)
+  const leurres = leurresNombre(question.reponse, { max: 100 })
+  return { ...question, saisie: 'qcm', choix: propositions(question.reponse, leurres, 4) }
 }
 
 /** Dénombrer des objets rangés en grille (par exemple des bonhommes de neige). */
@@ -553,40 +537,40 @@ export function calcul(difficulte, options = {}) {
     b = entre(4, Math.min(19, Math.max(5, max - a)))
   }
 
-  if (addition) {
-    const reponse = Math.min(a + b, MAX_ADDITION)
-    const vraiB = reponse - a
-    return {
-      competence: 'addition',
-      difficulte,
-      consigne: 'Calcule :',
-      affichage: { type: 'calcul', gauche: a, operateur: '+', droite: vraiB },
-      saisie: 'pave',
-      reponse,
-      indice:
-        vraiB >= 10
-          ? `Ajoute d'abord les dizaines : ${a} + ${Math.floor(vraiB / 10) * 10} = ${a + Math.floor(vraiB / 10) * 10}, puis les ${vraiB % 10} unités.`
-          : `Pars de ${a} et avance de ${vraiB}. Tu peux passer par ${Math.ceil((a + 1) / 10) * 10}.`,
-      explication: `${a} + ${vraiB} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
-    }
+  const question = questionCalcul(addition, a, b, difficulte, options)
+  const { gauche, droite } = question.affichage
+  const dizaines = Math.floor(droite / 10) * 10
+  let indice
+  if (!addition) {
+    indice =
+      droite >= 10
+        ? `Enlève d'abord les dizaines : ${gauche} − ${dizaines} = ${gauche - dizaines}.`
+        : `Pars de ${gauche} et recule de ${droite}.`
+  } else {
+    indice =
+      droite >= 10
+        ? `Ajoute d'abord les dizaines : ${gauche} + ${dizaines} = ${gauche + dizaines}, puis les ${droite % 10} unités.`
+        : `Pars de ${gauche} et avance de ${droite}. Tu peux passer par ${Math.ceil((gauche + 1) / 10) * 10}.`
   }
+  return { ...question, indice }
+}
 
+/** Partie commune à `calcul` et `probleme` : opération posée, réponse et explication. */
+function questionCalcul(addition, a, b, difficulte, options) {
   // Soustraction : on part du total pour rester dans les positifs.
-  const total = Math.min(a + b, MAX_SOUSTRACTION)
-  const retire = Math.min(b, total)
-  const reponse = total - retire
+  const gauche = addition ? a : Math.min(a + b, MAX_SOUSTRACTION)
+  const droite = addition ? Math.min(a + b, MAX_ADDITION) - a : Math.min(b, gauche)
+  const operateur = addition ? '+' : '−'
+  const reponse = addition ? gauche + droite : gauche - droite
+
   return {
-    competence: 'soustraction',
+    competence: addition ? 'addition' : 'soustraction',
     difficulte,
     consigne: 'Calcule :',
-    affichage: { type: 'calcul', gauche: total, operateur: '−', droite: retire },
+    affichage: { type: 'calcul', gauche, operateur, droite },
     saisie: 'pave',
     reponse,
-    indice:
-      retire >= 10
-        ? `Enlève d'abord les dizaines : ${total} − ${Math.floor(retire / 10) * 10} = ${total - Math.floor(retire / 10) * 10}.`
-        : `Pars de ${total} et recule de ${retire}.`,
-    explication: `${total} − ${retire} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
+    explication: `${gauche} ${operateur} ${droite} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
   }
 }
 
@@ -616,32 +600,12 @@ export function probleme(difficulte, options = {}) {
     b = entre(2, Math.min(19, Math.max(2, max - a)))
   }
 
-  if (addition) {
-    const reponse = Math.min(a + b, MAX_ADDITION)
-    const vraiB = reponse - a
-    return {
-      competence: 'addition',
-      difficulte,
-      consigne: parmi(HISTOIRES_ADDITION)(a, vraiB),
-      affichage: { type: 'calcul', gauche: a, operateur: '+', droite: vraiB },
-      saisie: 'pave',
-      reponse,
-      indice: `C'est une addition : ${a} + ${vraiB} = … ?`,
-      explication: `${a} + ${vraiB} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
-    }
-  }
-
-  const total = Math.min(a + b, MAX_SOUSTRACTION)
-  const retire = Math.min(b, total)
-  const reponse = total - retire
+  const question = questionCalcul(addition, a, b, difficulte, options)
+  const { gauche, operateur, droite } = question.affichage
+  const histoires = addition ? HISTOIRES_ADDITION : HISTOIRES_SOUSTRACTION
   return {
-    competence: 'soustraction',
-    difficulte,
-    consigne: parmi(HISTOIRES_SOUSTRACTION)(total, retire),
-    affichage: { type: 'calcul', gauche: total, operateur: '−', droite: retire },
-    saisie: 'pave',
-    reponse,
-    indice: `C'est une soustraction : ${total} − ${retire} = … ?`,
-    explication: `${total} − ${retire} = ${reponse} (${nombreEnLettres(reponse, options)}).`,
+    ...question,
+    consigne: parmi(histoires)(gauche, droite),
+    indice: `C'est une ${question.competence} : ${gauche} ${operateur} ${droite} = … ?`,
   }
 }

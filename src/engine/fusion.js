@@ -8,26 +8,32 @@
 
 import { ORDRE_MEDAILLES } from '../config/economie.js'
 
-/** La meilleure des deux médailles (null compris). Copie de `meilleureDesDeux`
- * (`state/store.js`), dupliquée ici pour éviter un import circulaire
- * (`store.js` importe ce module). */
-function meilleureMedaille(a, b) {
+/** La meilleure des deux médailles (null compris). Définie ici plutôt que dans
+ * `state/store.js` (qui la réexporte) pour éviter un import circulaire. */
+export function meilleureDesDeux(a, b) {
   const rang = (m) => (m ? ORDRE_MEDAILLES.indexOf(m) : -1)
   return rang(b) > rang(a) ? b : a
 }
 
-/** Date ISO la plus récente des deux (null compris). */
-function plusRecente(a, b) {
+/** Entre deux dates ISO, celle que `preferee` désigne, les valeurs vides étant ignorées. */
+function choisirDate(a, b, preferee) {
   if (!a) return b ?? null
   if (!b) return a
-  return new Date(b) > new Date(a) ? b : a
+  return preferee(new Date(b), new Date(a)) ? b : a
 }
 
-/** Date ISO la plus ancienne des deux, en ignorant les valeurs vides. */
-function plusAncienne(a, b) {
-  if (!a) return b ?? null
-  if (!b) return a
-  return new Date(b) < new Date(a) ? b : a
+/** Union sans doublon de deux listes (absentes comprises). */
+function union(a, b) {
+  return [...new Set([...(a ?? []), ...(b ?? [])])]
+}
+
+/** Fusionne deux dictionnaires clé par clé. */
+function fusionnerParCle(a, b, fusionner) {
+  const resultat = {}
+  for (const cle of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {
+    resultat[cle] = fusionner(a?.[cle], b?.[cle])
+  }
+  return resultat
 }
 
 /** Fusionne un résultat de niveau d'aventure (clé `monde/numéro`). */
@@ -36,10 +42,10 @@ function fusionnerResultatNiveau(a, b) {
   if (!b) return a
   return {
     meilleurScore: Math.max(a.meilleurScore ?? 0, b.meilleurScore ?? 0),
-    medaille: meilleureMedaille(a.medaille, b.medaille),
-    bonusVerses: [...new Set([...(a.bonusVerses ?? []), ...(b.bonusVerses ?? [])])],
+    medaille: meilleureDesDeux(a.medaille, b.medaille),
+    bonusVerses: union(a.bonusVerses, b.bonusVerses),
     parties: Math.max(a.parties ?? 0, b.parties ?? 0),
-    derniereFois: plusRecente(a.derniereFois, b.derniereFois),
+    derniereFois: choisirDate(a.derniereFois, b.derniereFois, (autre, retenue) => autre > retenue),
   }
 }
 
@@ -47,18 +53,13 @@ function fusionnerResultatNiveau(a, b) {
 function fusionnerInstanceAventure(a, b) {
   if (!a) return b
   if (!b) return a
-  const cles = new Set([...Object.keys(a.resultats ?? {}), ...Object.keys(b.resultats ?? {})])
-  const resultats = {}
-  for (const cle of cles) {
-    resultats[cle] = fusionnerResultatNiveau(a.resultats?.[cle], b.resultats?.[cle])
-  }
   return {
     ...a,
-    resultats,
+    resultats: fusionnerParCle(a.resultats, b.resultats, fusionnerResultatNiveau),
     mondeActifIndex: Math.max(a.mondeActifIndex ?? 0, b.mondeActifIndex ?? 0),
     terminee: Boolean(a.terminee) || Boolean(b.terminee),
-    termineeLe: plusAncienne(a.termineeLe, b.termineeLe),
-    cinematiquesVues: [...new Set([...(a.cinematiquesVues ?? []), ...(b.cinematiquesVues ?? [])])],
+    termineeLe: choisirDate(a.termineeLe, b.termineeLe, (autre, retenue) => autre < retenue),
+    cinematiquesVues: union(a.cinematiquesVues, b.cinematiquesVues),
   }
 }
 
@@ -97,28 +98,9 @@ function fusionnerMaitrise(a, b) {
   }
 }
 
-/** Fusionne la carte de maîtrise (une fiche par compétence). */
-function fusionnerToutesMaitrises(a = {}, b = {}) {
-  const resultat = {}
-  for (const competence of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    resultat[competence] = fusionnerMaitrise(a[competence], b[competence])
-  }
-  return resultat
-}
-
-/** Fusionne les compteurs d'erreurs fréquentes, par compétence puis par étiquette. */
-function fusionnerErreurs(a = {}, b = {}) {
-  const resultat = {}
-  for (const competence of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const comptesA = a[competence] ?? {}
-    const comptesB = b[competence] ?? {}
-    const comptes = {}
-    for (const etiquette of new Set([...Object.keys(comptesA), ...Object.keys(comptesB)])) {
-      comptes[etiquette] = Math.max(comptesA[etiquette] ?? 0, comptesB[etiquette] ?? 0)
-    }
-    resultat[competence] = comptes
-  }
-  return resultat
+/** Fusionne les compteurs d'erreurs fréquentes d'une compétence, par étiquette. */
+function fusionnerErreurs(a, b) {
+  return fusionnerParCle(a, b, (x, y) => Math.max(x ?? 0, y ?? 0))
 }
 
 /**
@@ -130,11 +112,9 @@ function fusionnerErreurs(a = {}, b = {}) {
 export function fusionnerProgression(local, distant) {
   return {
     aventures: fusionnerAventures(local?.aventures, distant?.aventures),
-    maitrise: fusionnerToutesMaitrises(local?.maitrise, distant?.maitrise),
-    erreurs: fusionnerErreurs(local?.erreurs, distant?.erreurs),
-    testsBlancsTermines: [
-      ...new Set([...(local?.testsBlancsTermines ?? []), ...(distant?.testsBlancsTermines ?? [])]),
-    ],
+    maitrise: fusionnerParCle(local?.maitrise, distant?.maitrise, fusionnerMaitrise),
+    erreurs: fusionnerParCle(local?.erreurs, distant?.erreurs, fusionnerErreurs),
+    testsBlancsTermines: union(local?.testsBlancsTermines, distant?.testsBlancsTermines),
   }
 }
 
@@ -153,18 +133,11 @@ export function fusionnerProgression(local, distant) {
  * @param {{aventures, maitrise, erreurs, testsBlancsTermines}} distant
  */
 export function remplacerProgression(local, distant) {
-  if (!distant || distant.aventures === undefined) {
-    return {
-      aventures: local?.aventures ?? [],
-      maitrise: local?.maitrise ?? {},
-      erreurs: local?.erreurs ?? {},
-      testsBlancsTermines: local?.testsBlancsTermines ?? [],
-    }
-  }
+  const source = !distant || distant.aventures === undefined ? local : distant
   return {
-    aventures: distant.aventures ?? [],
-    maitrise: distant.maitrise ?? {},
-    erreurs: distant.erreurs ?? {},
-    testsBlancsTermines: distant.testsBlancsTermines ?? [],
+    aventures: source?.aventures ?? [],
+    maitrise: source?.maitrise ?? {},
+    erreurs: source?.erreurs ?? {},
+    testsBlancsTermines: source?.testsBlancsTermines ?? [],
   }
 }

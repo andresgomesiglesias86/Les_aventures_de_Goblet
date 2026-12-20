@@ -19,23 +19,22 @@ function deviceIdCourant() {
   }
 }
 
+function signaler(message, details) {
+  journaliser('erreur', message, details, deviceIdCourant())
+}
+
 window.addEventListener('error', (evenement) => {
-  journaliser(
-    'erreur',
-    evenement.message || 'Erreur JavaScript non interceptée',
-    { source: evenement.filename, ligne: evenement.lineno, colonne: evenement.colno, pile: evenement.error?.stack },
-    deviceIdCourant(),
-  )
+  signaler(evenement.message || 'Erreur JavaScript non interceptée', {
+    source: evenement.filename,
+    ligne: evenement.lineno,
+    colonne: evenement.colno,
+    pile: evenement.error?.stack,
+  })
 })
 
 window.addEventListener('unhandledrejection', (evenement) => {
   const raison = evenement.reason
-  journaliser(
-    'erreur',
-    raison?.message || String(raison) || 'Promesse rejetée non interceptée',
-    { pile: raison?.stack },
-    deviceIdCourant(),
-  )
+  signaler(raison?.message || String(raison) || 'Promesse rejetée non interceptée', { pile: raison?.stack })
 })
 
 createRoot(document.getElementById('root')).render(

@@ -28,10 +28,32 @@ export function creerSession({ mode, nombreQuestions, contexte = {} }) {
   }
 }
 
+const MODES_DEFI = ['defi-aller', 'defi-retour']
+const MODES_SANS_MEDAILLE = ['exercice', 'exercice-journalier', 'entrainement', ...MODES_DEFI]
+
+/** Résultat d'une tentative : par défaut, rien de gagné et question toujours ouverte. */
+function tentative(session, champs) {
+  return { session, correcte: false, statut: null, points: 0, pieces: 0, montreIndice: false, questionTerminee: false, ...champs }
+}
+
+/** Clôt la question en cours en l'ajoutant à l'historique. */
+function consigner(session, question, statut, points, pieces) {
+  const { competence, difficulte, estBonus } = question
+  return {
+    ...session,
+    essais: 0,
+    indiceAffiche: false,
+    historique: [
+      ...session.historique,
+      { competence, difficulte, statut, points, pieces, estBonus: Boolean(estBonus) },
+    ],
+  }
+}
+
 /** En test blanc et en défi, pas d'indice : l'enfant n'a qu'un essai, comme au vrai test
  *  ou pour que le défi reste équitable entre les deux camarades. */
 export function autoriseIndice(session) {
-  return session.mode !== 'test-blanc' && session.mode !== 'defi-aller' && session.mode !== 'defi-retour'
+  return session.mode !== 'test-blanc' && !MODES_DEFI.includes(session.mode)
 }
 
 /**
@@ -39,9 +61,7 @@ export function autoriseIndice(session) {
  * @returns {{ session, correcte, statut, points, pieces, montreIndice, questionTerminee }}
  */
 export function repondre(session, question, reponseDonnee) {
-  if (session.terminee) {
-    return { session, correcte: false, statut: null, points: 0, pieces: 0, montreIndice: false, questionTerminee: false }
-  }
+  if (session.terminee) return tentative(session)
 
   const correcte = verifier(question, reponseDonnee)
   const essais = session.essais + 1
@@ -58,19 +78,13 @@ export function repondre(session, question, reponseDonnee) {
     // qui détermine la médaille : ratée, elle ne doit jamais abaisser le
     // résultat. Réussie, elle ajoute ses points et ses pièces par-dessus.
     const suivante = {
-      ...session,
+      ...consigner(session, question, statut, points, pieces),
       score: session.score + (question.estBonus ? 0 : points),
       pieces: session.pieces + pieces,
       combo: nouveauCombo,
-      essais: 0,
-      indiceAffiche: false,
-      historique: [
-        ...session.historique,
-        { competence: question.competence, difficulte: question.difficulte, statut, points, pieces, estBonus: Boolean(question.estBonus) },
-      ],
     }
 
-    return { session: suivante, correcte: true, statut, points, pieces, montreIndice: false, questionTerminee: true }
+    return tentative(suivante, { correcte: true, statut, points, pieces, questionTerminee: true })
   }
 
   // Réponse fausse : on casse le combo, on ne retire jamais de pièces.
@@ -80,30 +94,13 @@ export function repondre(session, question, reponseDonnee) {
   const montreIndice = peutRessayer && essais >= 2
 
   if (peutRessayer) {
-    return {
-      session: { ...session, combo: 1, essais, indiceAffiche: montreIndice },
-      correcte: false,
-      statut: null,
-      points: 0,
-      pieces: 0,
-      montreIndice,
-      questionTerminee: false,
-    }
+    return tentative({ ...session, combo: 1, essais, indiceAffiche: montreIndice }, { montreIndice })
   }
 
   // Dernier essai épuisé (ou test blanc) : la question est ratée, on passe à la suite.
-  const suivante = {
-    ...session,
-    combo: 1,
-    essais: 0,
-    indiceAffiche: false,
-    historique: [
-      ...session.historique,
-      { competence: question.competence, difficulte: question.difficulte, statut: 'ratee', points: 0, pieces: 0, estBonus: Boolean(question.estBonus) },
-    ],
-  }
+  const suivante = { ...consigner(session, question, 'ratee', 0, 0), combo: 1 }
 
-  return { session: suivante, correcte: false, statut: 'ratee', points: 0, pieces: 0, montreIndice: false, questionTerminee: true }
+  return tentative(suivante, { statut: 'ratee', questionTerminee: true })
 }
 
 /**
@@ -142,12 +139,7 @@ export function bilan(session) {
   // (voir `repondre`, qui ne les ajoute déjà pas à `session.score`).
   const nombreQuestionsNotees = session.historique.filter((e) => !e.estBonus).length || session.nombreQuestions
   const max = scoreMaximum(nombreQuestionsNotees)
-  const sansMedaille =
-    session.mode === 'exercice' ||
-    session.mode === 'exercice-journalier' ||
-    session.mode === 'entrainement' ||
-    session.mode === 'defi-aller' ||
-    session.mode === 'defi-retour'
+  const sansMedaille = MODES_SANS_MEDAILLE.includes(session.mode)
   const medaille = sansMedaille ? null : medaillePour(session.score, nombreQuestionsNotees)
   const pointsBonus = session.historique.filter((e) => e.estBonus).reduce((s, e) => s + e.points, 0)
   const parCompetence = {}

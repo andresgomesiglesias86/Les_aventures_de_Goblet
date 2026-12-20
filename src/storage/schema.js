@@ -219,32 +219,23 @@ export function maitriseInitiale() {
 
 /**
  * Migrations de schéma. Chaque fonction fait passer de la version n à n+1.
- * Ajouter ici les futures migrations ; `migrer` les applique dans l'ordre.
+ * Ajouter ici les futures migrations ; `migrer` les applique dans l'ordre et
+ * numérote lui-même la version obtenue.
  */
 const MIGRATIONS = {
   // v1 → v2 : éclatement de `calcul` et `bonds` en compétences fines.
   1: (donnees) => ({
     ...donnees,
-    version: 2,
     maitrise: eclaterParCompetence(donnees.maitrise, (fiche) => ({ ...fiche })),
     erreurs: eclaterParCompetence(donnees.erreurs, (compte) => ({ ...compte })),
-    devoirs: Array.isArray(donnees.devoirs)
-      ? donnees.devoirs.map((devoir) => ({
-          ...devoir,
-          competences: remplacerCompetences(devoir.competences),
-        }))
-      : donnees.devoirs,
+    devoirs: siListe(donnees.devoirs, (devoirs) =>
+      devoirs.map((devoir) => ({ ...devoir, competences: remplacerCompetences(devoir.competences) })),
+    ),
   }),
 
   // v2 → v3 : retrait du devoir d'exemple « Fiche des bonds ». Les devoirs
   // ajoutés par le parent ne sont pas touchés : seuls les ids d'exemple le sont.
-  2: (donnees) => ({
-    ...donnees,
-    version: 3,
-    devoirs: Array.isArray(donnees.devoirs)
-      ? donnees.devoirs.filter((devoir) => !DEVOIRS_RETIRES.includes(devoir?.id))
-      : donnees.devoirs,
-  }),
+  2: retirerDevoirsExemple,
 
   // v3 → v4 : les devoirs d'exemple (ex. « TS Maths ») sont remis à jour avec le
   // contenu actuel du code (ex. ajout d'additions/soustractions) quand une partie
@@ -254,13 +245,12 @@ const MIGRATIONS = {
     const defautsParId = new Map(devoirsParDefaut().map((d) => [d.id, d]))
     return {
       ...donnees,
-      version: 4,
-      devoirs: Array.isArray(donnees.devoirs)
-        ? donnees.devoirs.map((devoir) => {
-            const defaut = defautsParId.get(devoir?.id)
-            return defaut ? { ...devoir, ...defaut } : devoir
-          })
-        : donnees.devoirs,
+      devoirs: siListe(donnees.devoirs, (devoirs) =>
+        devoirs.map((devoir) => {
+          const defaut = defautsParId.get(devoir?.id)
+          return defaut ? { ...devoir, ...defaut } : devoir
+        }),
+      ),
     }
   },
 
@@ -270,7 +260,6 @@ const MIGRATIONS = {
   // d'aventure à préserver.
   4: (donnees) => ({
     ...donnees,
-    version: 5,
     aventures: Array.isArray(donnees.aventures) ? donnees.aventures : [],
   }),
 
@@ -284,10 +273,7 @@ const MIGRATIONS = {
   // sur tout le catalogue.
   5: (donnees) => ({
     ...donnees,
-    version: 6,
-    aventures: Array.isArray(donnees.aventures)
-      ? donnees.aventures.map((instance) => renommerMondesInstance(instance))
-      : donnees.aventures,
+    aventures: siListe(donnees.aventures, (aventures) => aventures.map(renommerMondesInstance)),
   }),
 
   // v6 → v7 : ajout de la cinématique d'intro par monde. Les aventures déjà en
@@ -296,19 +282,14 @@ const MIGRATIONS = {
   // déclencher après coup sur une partie en cours.
   6: (donnees) => ({
     ...donnees,
-    version: 7,
-    aventures: Array.isArray(donnees.aventures)
-      ? donnees.aventures.map((instance) => ({
-          ...instance,
-          cinematiquesVues: deduireCinematiquesVues(instance),
-        }))
-      : donnees.aventures,
+    aventures: siListe(donnees.aventures, (aventures) =>
+      aventures.map((instance) => ({ ...instance, cinematiquesVues: deduireCinematiquesVues(instance) })),
+    ),
   }),
 
   // v7 → v8 : ajout des cœurs envoyés entre camarades.
   7: (donnees) => ({
     ...donnees,
-    version: 8,
     coeursRecus: Number.isFinite(donnees.coeursRecus) ? donnees.coeursRecus : 0,
     coeursVusIds: Array.isArray(donnees.coeursVusIds) ? donnees.coeursVusIds : [],
   }),
@@ -318,7 +299,6 @@ const MIGRATIONS = {
   // personne des médailles acquises avant ce changement.
   8: (donnees) => ({
     ...donnees,
-    version: 9,
     medaillesTotal: Number.isFinite(donnees.medaillesTotal)
       ? donnees.medaillesTotal
       : (donnees.aventures ?? []).reduce(
@@ -330,7 +310,6 @@ const MIGRATIONS = {
   // v9 → v10 : ajout de l'exercice journalier (un cœur gagnable par jour).
   9: (donnees) => ({
     ...donnees,
-    version: 10,
     exerciceJournalierFaitLe: donnees.exerciceJournalierFaitLe ?? null,
   }),
 
@@ -340,7 +319,6 @@ const MIGRATIONS = {
   // progression passée plutôt que de repartir de zéro.
   10: (donnees) => ({
     ...donnees,
-    version: 11,
     xp: Number.isFinite(donnees.xp)
       ? donnees.xp
       : Object.values(donnees.maitrise ?? {}).reduce((total, fiche) => total + (fiche?.points ?? 0), 0),
@@ -350,39 +328,35 @@ const MIGRATIONS = {
   // parties déjà en cours ne l'ont pas encore dans leur liste de devoirs : on
   // l'ajoute s'il manque, sans toucher aux devoirs déjà présents (ajoutés par
   // le parent ou l'ancien test de maths).
-  11: (donnees) => {
-    const nouveau = devoirsParDefaut().find((d) => d.id === 'test-musique-2026-12-10')
-    const devoirs = Array.isArray(donnees.devoirs) ? donnees.devoirs : []
-    const dejaPresent = devoirs.some((d) => d?.id === nouveau.id)
-    return {
-      ...donnees,
-      version: 12,
-      devoirs: dejaPresent ? devoirs : [...devoirs, nouveau],
-    }
-  },
+  11: (donnees) => ajouterDevoirExemple(donnees, 'test-musique-2026-12-10'),
 
   // v12 → v13 : retrait du test d'exemple « TS Français » (aucun vrai test de
   // français n'est prévu pour le moment) — même logique qu'en v2 → v3.
-  12: (donnees) => ({
-    ...donnees,
-    version: 13,
-    devoirs: Array.isArray(donnees.devoirs)
-      ? donnees.devoirs.filter((devoir) => !DEVOIRS_RETIRES.includes(devoir?.id))
-      : donnees.devoirs,
-  }),
+  12: retirerDevoirsExemple,
 
   // v13 → v14 : ajout du test d'exemple « Test de lecture » (français) —
   // même logique qu'en v11 → v12 : ajouté s'il manque, rien d'autre ne bouge.
-  13: (donnees) => {
-    const nouveau = devoirsParDefaut().find((d) => d.id === 'test-lecture-2026-12-18')
-    const devoirs = Array.isArray(donnees.devoirs) ? donnees.devoirs : []
-    const dejaPresent = devoirs.some((d) => d?.id === nouveau.id)
-    return {
-      ...donnees,
-      version: 14,
-      devoirs: dejaPresent ? devoirs : [...devoirs, nouveau],
-    }
-  },
+  13: (donnees) => ajouterDevoirExemple(donnees, 'test-lecture-2026-12-18'),
+}
+
+/** Transforme une liste de la sauvegarde ; tout autre contenu reste tel quel. */
+function siListe(valeur, transformer) {
+  return Array.isArray(valeur) ? transformer(valeur) : valeur
+}
+
+/** Retire les devoirs d'exemple abandonnés (voir `DEVOIRS_RETIRES`). */
+function retirerDevoirsExemple(donnees) {
+  return {
+    ...donnees,
+    devoirs: siListe(donnees.devoirs, (devoirs) => devoirs.filter((d) => !DEVOIRS_RETIRES.includes(d?.id))),
+  }
+}
+
+/** Ajoute un devoir d'exemple s'il manque, sans toucher aux autres. */
+function ajouterDevoirExemple(donnees, id) {
+  const devoirs = Array.isArray(donnees.devoirs) ? donnees.devoirs : []
+  if (devoirs.some((d) => d?.id === id)) return { ...donnees, devoirs }
+  return { ...donnees, devoirs: [...devoirs, devoirsParDefaut().find((d) => d.id === id)] }
 }
 
 /**
@@ -479,7 +453,7 @@ export function migrer(donnees) {
 
   while (version < VERSION && MIGRATIONS[version]) {
     courant = MIGRATIONS[version](courant)
-    version = Number(courant.version) || version + 1
+    version += 1
   }
 
   // Complète les champs absents (sauvegarde ancienne ou partielle) sans écraser l'existant.

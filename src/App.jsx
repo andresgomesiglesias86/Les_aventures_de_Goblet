@@ -53,13 +53,6 @@ export default function App() {
   const profilSupprime = useStore((e) => e.profilSupprime)
   const messageBienvenue = useStore((e) => e.messageBienvenue)
   const Composant = ECRANS[ecran] ?? Accueil
-  const chargerCadeauxRecus = useStore((e) => e.chargerCadeauxRecus)
-  const chargerDefisRecus = useStore((e) => e.chargerDefisRecus)
-  const chargerResultatsDefisRecus = useStore((e) => e.chargerResultatsDefisRecus)
-  const chargerEncouragementsRecus = useStore((e) => e.chargerEncouragementsRecus)
-  const synchroniserPersonnageMaintenant = useStore((e) => e.synchroniserPersonnageMaintenant)
-  const chargerSujetsDesactivesGlobalement = useStore((e) => e.chargerSujetsDesactivesGlobalement)
-  const chargerDecorNoel = useStore((e) => e.chargerDecorNoel)
   const decorNoel = useStore((e) => e.decorNoel)
 
   // Les quatre files (cadeaux, défis reçus, résultats de défis lancés,
@@ -84,27 +77,28 @@ export default function App() {
   // redéclencherait rien tant que la page n'est pas rechargée. Tant que le
   // profil n'est pas renseigné (premier lancement), il n'y a pas encore de
   // personnage à synchroniser.
+  // Les actions du store sont stables : on les lit au moment de l'effet.
   useEffect(() => {
-    if (profilPret) {
-      chargerCadeauxRecus()
-      chargerDefisRecus()
-      chargerResultatsDefisRecus()
-      chargerEncouragementsRecus()
-    }
-  }, [profilPret, deviceId, chargerCadeauxRecus, chargerDefisRecus, chargerResultatsDefisRecus, chargerEncouragementsRecus])
+    if (!profilPret) return
+    const actions = useStore.getState()
+    actions.chargerCadeauxRecus()
+    actions.chargerDefisRecus()
+    actions.chargerResultatsDefisRecus()
+    actions.chargerEncouragementsRecus()
+  }, [profilPret, deviceId])
 
   // Réglage admin global (sujets désactivés pour toute la classe) : chargé une
   // fois au démarrage, indépendamment du profil (l'écran Admin n'en a pas besoin).
   useEffect(() => {
-    chargerSujetsDesactivesGlobalement()
-  }, [chargerSujetsDesactivesGlobalement])
+    useStore.getState().chargerSujetsDesactivesGlobalement()
+  }, [])
 
   // Décoration de Noël (réglage admin global) : rechargée aussi dès qu'un
   // profil est prêt, pour offrir la tenue de Père Noël au personnage tout
   // juste créé ou rechargé.
   useEffect(() => {
-    chargerDecorNoel()
-  }, [chargerDecorNoel, profilPret, deviceId])
+    useStore.getState().chargerDecorNoel()
+  }, [profilPret, deviceId])
 
   // Classe `noel` sur <html> : active les petits chapeaux de neige des boutons (index.css).
   useEffect(() => {
@@ -136,8 +130,8 @@ export default function App() {
   // `synchroniserPersonnageMaintenant`), puis repousse l'état courant vers la
   // galerie de classe.
   useEffect(() => {
-    if (profilPret) synchroniserPersonnageMaintenant()
-  }, [profilPret, deviceId, synchroniserPersonnageMaintenant])
+    if (profilPret) useStore.getState().synchroniserPersonnageMaintenant()
+  }, [profilPret, deviceId])
 
   useEffect(() => {
     if (enPopstate.current) {

@@ -19,6 +19,14 @@ import {
 } from '../components/Icones.jsx'
 import MenuAutre from './MenuAutre.jsx'
 
+/** Les quatre grandes tuiles ; « Tests » reçoit en plus son compte à rebours. */
+const TUILES = [
+  { ecran: 'classe', Icone: TuileClasse, libelle: 'Classe', fond: '#FFE49A', ombre: '#F0CB63' },
+  { ecran: 'aventures', Icone: TuileAventure, libelle: 'Aventure', fond: '#BDEBD6', ombre: '#8FD2B4' },
+  { ecran: 'exercice', Icone: TuileExercice, libelle: 'Exercice', fond: '#DCCFF7', ombre: '#BBA8EA' },
+  { ecran: 'devoir', Icone: TuileDevoir, libelle: 'Tests', fond: '#FFD8BF', ombre: '#F4B892' },
+]
+
 export default function Accueil() {
   const donnees = useStore((e) => e.donnees)
   const matiereActive = useStore((e) => e.matiereActive)
@@ -272,36 +280,18 @@ export default function Accueil() {
             </button>
 
             <div className="grid grid-cols-2 gap-3.5">
-              <Tuile
-                icone={<TuileClasse />}
-                libelle="Classe"
-                fond="#FFE49A"
-                ombre="#F0CB63"
-                onClick={() => aller('classe')}
-              />
-              <Tuile
-                icone={<TuileAventure />}
-                libelle="Aventure"
-                fond="#BDEBD6"
-                ombre="#8FD2B4"
-                onClick={() => aller('aventures')}
-              />
-              <Tuile
-                icone={<TuileExercice />}
-                libelle="Exercice"
-                fond="#DCCFF7"
-                ombre="#BBA8EA"
-                onClick={() => aller('exercice')}
-              />
-              <Tuile
-                icone={<TuileDevoir />}
-                libelle="Tests"
-                fond="#FFD8BF"
-                ombre="#F4B892"
-                badge={badgeDevoir}
-                mention={mentionDevoir}
-                onClick={() => aller('devoir')}
-              />
+              {TUILES.map(({ ecran, Icone, libelle, fond, ombre }) => (
+                <Tuile
+                  key={ecran}
+                  icone={<Icone />}
+                  libelle={libelle}
+                  fond={fond}
+                  ombre={ombre}
+                  badge={ecran === 'devoir' ? badgeDevoir : undefined}
+                  mention={ecran === 'devoir' ? mentionDevoir : undefined}
+                  onClick={() => aller(ecran)}
+                />
+              ))}
             </div>
           </motion.div>
         </AnimatePresence>

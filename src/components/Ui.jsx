@@ -63,24 +63,24 @@ export function EnTete({ onRetour, titre, surTitre, droite, libelleRetour = 'Ret
   )
 }
 
-/** Compteur de pièces. */
-export function CompteurPieces({ pieces }) {
+/** Pastille blanche des compteurs : une icône et une valeur. */
+function Pastille({ libelle, icone, valeur }) {
   return (
-    <div className="pastille" aria-label={`${pieces} pièces`}>
-      <Piece />
-      <span>{pieces}</span>
+    <div className="pastille" aria-label={libelle}>
+      {icone}
+      <span>{valeur}</span>
     </div>
   )
 }
 
+/** Compteur de pièces. */
+export function CompteurPieces({ pieces }) {
+  return <Pastille libelle={`${pieces} pièces`} icone={<Piece />} valeur={pieces} />
+}
+
 /** Compteur de médailles, toutes confondues. */
 export function CompteurMedailles({ medailles }) {
-  return (
-    <div className="pastille" aria-label={`${medailles} médailles`}>
-      <MedaillePetite />
-      <span>{medailles}</span>
-    </div>
-  )
+  return <Pastille libelle={`${medailles} médailles`} icone={<MedaillePetite />} valeur={medailles} />
 }
 
 /** Compteur détaillé : une pastille par médaille demandée (par défaut or, argent, bronze). */
@@ -88,10 +88,12 @@ export function CompteurMedaillesParType({ parType, types = ['or', 'argent', 'br
   return (
     <div className="flex gap-2">
       {types.map((type) => (
-        <div key={type} className="pastille" aria-label={`${parType[type]} médailles ${type}`}>
-          <PastilleMedaille type={type} taille={20} />
-          <span>{parType[type]}</span>
-        </div>
+        <Pastille
+          key={type}
+          libelle={`${parType[type]} médailles ${type}`}
+          icone={<PastilleMedaille type={type} taille={20} />}
+          valeur={parType[type]}
+        />
       ))}
     </div>
   )
@@ -99,12 +101,7 @@ export function CompteurMedaillesParType({ parType, types = ['or', 'argent', 'br
 
 /** Compteur de cœurs reçus des camarades. */
 export function CompteurCoeurs({ coeurs }) {
-  return (
-    <div className="pastille" aria-label={`${coeurs} cœurs reçus`}>
-      <Coeur taille={20} />
-      <span>{coeurs}</span>
-    </div>
-  )
+  return <Pastille libelle={`${coeurs} cœurs reçus`} icone={<Coeur taille={20} />} valeur={coeurs} />
 }
 
 /**
@@ -187,10 +184,12 @@ function degradeMedailles(seuils) {
   )
 }
 
+const PALIERS = ['bronze', 'argent', 'or']
+
 export function JaugeScore({ ratio, seuils = { bronze: 0.4, argent: 0.65, or: 0.85 }, anime = false }) {
   const borne = Math.max(0, Math.min(1, ratio))
   const pourcent = borne * 100
-  const gagnees = ['bronze', 'argent', 'or'].filter((nom) => borne >= seuils[nom])
+  const gagnees = PALIERS.filter((nom) => borne >= seuils[nom])
   const resume = gagnees.length > 0 ? `, médaille ${gagnees.at(-1)} atteinte` : ''
 
   return (
@@ -210,7 +209,7 @@ export function JaugeScore({ ratio, seuils = { bronze: 0.4, argent: 0.65, or: 0.
           />
         </motion.div>
       </div>
-      {['bronze', 'argent', 'or'].map((nom) => {
+      {PALIERS.map((nom) => {
         const atteinte = borne >= seuils[nom]
         return (
           <motion.span

@@ -1,10 +1,31 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, MATIERES, devoirsTries } from '../state/store.js'
-import { Page, EnTete, Legende, Modale, SectionRepliable, Interrupteur } from '../components/Ui.jsx'
+import { Page, EnTete, Modale, SectionRepliable, Interrupteur } from '../components/Ui.jsx'
 import { Livre } from '../components/Icones.jsx'
 import Fiches from '../components/Fiches.jsx'
 import { trouverCamarade } from '../services/classe.js'
+import { SectionFixe, LigneListe, ActionsPersonnage, ModaleConfirmation } from './Partages.jsx'
+import { formaterDate, formaterDateHeure } from './formats.js'
+
+/** Les trois actions sur le personnage : même fenêtre de saisie, textes différents. */
+const ACTIONS_PERSONNAGE = {
+  charger: {
+    bouton: 'Charger',
+    titre: 'Charger un personnage',
+    texte: 'Tape le nom et le prénom d’un personnage déjà créé dans la classe pour reprendre sa partie sur cet appareil.',
+  },
+  modifier: {
+    bouton: 'Modifier',
+    titre: 'Modifier le nom du personnage',
+    texte: 'Le personnage actif garde ses pièces, médailles et objets, seul son nom change.',
+  },
+  creer: {
+    bouton: 'Créer',
+    titre: 'Créer un nouveau personnage',
+    texte: 'Un personnage neuf est créé sur cet appareil, avec pièces, médailles et objets à zéro. La partie du personnage actif sera remplacée.',
+  },
+}
 
 export default function Parents() {
   const donnees = useStore((e) => e.donnees)
@@ -62,6 +83,57 @@ export default function Parents() {
     return () => clearTimeout(minuteur)
   }, [notification])
 
+  const ouvrirAction = (action) => {
+    // Seule la modification repart du nom actuel.
+    setBrouillonNom(action === 'modifier' ? donnees.profil.nom : '')
+    setBrouillonPrenom(action === 'modifier' ? donnees.profil.prenom : '')
+    setErreurPersonnage(null)
+    setActionPersonnage(action)
+  }
+
+  const validerPersonnage = async () => {
+    const nom = brouillonNom.trim()
+    const prenom = brouillonPrenom.trim()
+    setValidationEnCours(true)
+    const trouve = await trouverCamarade(nom, prenom, donnees.deviceId)
+    setValidationEnCours(false)
+
+    if (actionPersonnage === 'charger') {
+      if (!trouve) {
+        setErreurPersonnage(`Aucun personnage ne s’appelle ${prenom} ${nom} dans la classe.`)
+        return
+      }
+      reprendrePersonnageCamarade(trouve)
+      setActionPersonnage(null)
+      aller('accueil')
+      return
+    }
+
+    // Modifier comme créer : le nom ne doit pas déjà être pris.
+    if (trouve) {
+      setErreurPersonnage(`${prenom} ${nom} existe déjà dans la classe. Utilise plutôt « Charger ».`)
+      return
+    }
+
+    if (actionPersonnage === 'modifier') {
+      renommerPersonnageActuel(nom, prenom)
+      setActionPersonnage(null)
+      setNotification(`Nom mis à jour : te voilà ${prenom} ${nom} !`)
+      return
+    }
+
+    // actionPersonnage === 'creer'
+    setValidationEnCours(true)
+    const creation = await creerNouveauPersonnage(nom, prenom)
+    setValidationEnCours(false)
+    if (creation?.ok === false) {
+      setErreurPersonnage('Impossible de créer le personnage pour l’instant. Vérifie la connexion internet et réessaie.')
+      return
+    }
+    setActionPersonnage(null)
+    aller('accueil')
+  }
+
   return (
     <Page>
       <EnTete onRetour={() => aller('accueil')} titre="Parents" libelleRetour="Retour à l'accueil" />
@@ -92,13 +164,10 @@ export default function Parents() {
       </AnimatePresence>
 
       {/* ───── Nom et prénom ───── */}
-      <section className="carte flex flex-col gap-3 p-5">
-        <div className="flex flex-col gap-0.5">
-          <Legende>Nom et prénom de l’enfant</Legende>
-          <span className="text-[12px] font-extrabold text-doux">
-            Utilisés partout dans l’app, et pour retrouver le bon profil si l’enfant change de tablette.
-          </span>
-        </div>
+      <SectionFixe
+        titre="Nom et prénom de l’enfant"
+        description="Utilisés partout dans l’app, et pour retrouver le bon profil si l’enfant change de tablette."
+      >
         <div className="rounded-3xl bg-creme px-4 py-3">
           <span className="block text-[12px] font-extrabold text-doux">Personnage actif</span>
           <span className="block text-[17px] font-black leading-tight">
@@ -106,95 +175,54 @@ export default function Parents() {
           </span>
         </div>
         <div className="flex gap-2">
-          <button
-            type="button"
-            className="bouton-secondaire flex-1 px-2 text-[14px]"
-            onClick={() => {
-              setBrouillonNom('')
-              setBrouillonPrenom('')
-              setErreurPersonnage(null)
-              setActionPersonnage('charger')
-            }}
-          >
-            Charger
-          </button>
-          <button
-            type="button"
-            className="bouton-secondaire flex-1 px-2 text-[14px]"
-            onClick={() => {
-              setBrouillonNom(donnees.profil.nom)
-              setBrouillonPrenom(donnees.profil.prenom)
-              setErreurPersonnage(null)
-              setActionPersonnage('modifier')
-            }}
-          >
-            Modifier
-          </button>
-          <button
-            type="button"
-            className="bouton-secondaire flex-1 px-2 text-[14px]"
-            onClick={() => {
-              setBrouillonNom('')
-              setBrouillonPrenom('')
-              setErreurPersonnage(null)
-              setActionPersonnage('creer')
-            }}
-          >
-            Créer
-          </button>
+          {Object.entries(ACTIONS_PERSONNAGE).map(([action, { bouton }]) => (
+            <button
+              key={action}
+              type="button"
+              className="bouton-secondaire flex-1 px-2 text-[14px]"
+              onClick={() => ouvrirAction(action)}
+            >
+              {bouton}
+            </button>
+          ))}
         </div>
-      </section>
+      </SectionFixe>
 
       {/* ───── Personnages précédents ───── */}
       {archives.length > 0 && (
-        <section className="carte flex flex-col gap-3 p-5">
-          <div className="flex flex-col gap-0.5">
-            <Legende>Personnages précédents sur cet appareil</Legende>
-            <span className="text-[12px] font-extrabold text-doux">
-              Reprends-en un pour continuer sa partie.
-            </span>
-          </div>
+        <SectionFixe titre="Personnages précédents sur cet appareil" description="Reprends-en un pour continuer sa partie.">
           <div className="flex flex-col gap-2">
-            {archives.map((archive) => (
-              <div
-                key={archive.id}
-                className="flex items-center gap-3 rounded-3xl bg-creme px-4"
-                style={{ minHeight: 56 }}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-black leading-tight">
-                    {archive.donnees?.profil?.prenom} {archive.donnees?.profil?.nom}
-                  </span>
-                  <span className="block truncate text-[12px] font-extrabold text-doux">
-                    Mis de côté le {formaterDateHeure(archive.archiveLe)}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="bouton-secondaire shrink-0 px-3 py-2 text-[13px]"
-                  onClick={() => {
-                    restaurerArchive(archive.id)
-                    setBrouillonNom(archive.donnees?.profil?.nom ?? '')
-                    setBrouillonPrenom(archive.donnees?.profil?.prenom ?? '')
-                    setNotification(
-                      `Changement effectué : te voilà ${archive.donnees?.profil?.prenom} ${archive.donnees?.profil?.nom} !`
-                    )
-                  }}
+            {archives.map((archive) => {
+              const prenom = archive.donnees?.profil?.prenom
+              const nom = archive.donnees?.profil?.nom
+              return (
+                <LigneListe
+                  key={archive.id}
+                  className="flex items-center gap-3 rounded-3xl bg-creme px-4"
+                  style={{ minHeight: 56 }}
+                  nom={
+                    <>
+                      {prenom} {nom}
+                    </>
+                  }
+                  detail={<>Mis de côté le {formaterDateHeure(archive.archiveLe)}</>}
                 >
-                  Reprendre
-                </button>
-                <button
-                  type="button"
-                  className="shrink-0 text-[13px] font-extrabold text-corail"
-                  onClick={() => setArchiveASupprimer(archive.id)}
-                  aria-label={`Supprimer définitivement ${archive.donnees?.profil?.prenom} ${archive.donnees?.profil?.nom}`}
-                >
-                  Supprimer
-                </button>
-              </div>
-            ))}
+                  <ActionsPersonnage
+                    libelle="Reprendre"
+                    onAction={() => {
+                      restaurerArchive(archive.id)
+                      setBrouillonNom(nom ?? '')
+                      setBrouillonPrenom(prenom ?? '')
+                      setNotification(`Changement effectué : te voilà ${prenom} ${nom} !`)
+                    }}
+                    onSupprimer={() => setArchiveASupprimer(archive.id)}
+                    libelleSupprimer={`Supprimer définitivement ${prenom} ${nom}`}
+                  />
+                </LigneListe>
+              )
+            })}
           </div>
-        </section>
+        </SectionFixe>
       )}
 
       {/* ───── Futurs tests ───── */}
@@ -288,26 +316,21 @@ export default function Parents() {
         onBasculer={() => basculerSection('menuExercice')}
       >
         <div className="flex flex-col gap-2">
-          {competencesActives.map((competence) => {
-            const visible = !sujetsMasques.includes(competence.id)
-            return (
-              <div
-                key={competence.id}
-                className="flex items-center gap-3 rounded-3xl bg-creme px-4"
-                style={{ minHeight: 56 }}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
-                  <span className="block truncate text-[12px] font-extrabold text-doux">{competence.description}</span>
-                </span>
-                <Interrupteur
-                  actif={visible}
-                  onChange={(nouvelleValeur) => reglerSujetExercice(competence.id, nouvelleValeur)}
-                  libelle={`Afficher ${competence.nom} dans le menu Exercice`}
-                />
-              </div>
-            )
-          })}
+          {competencesActives.map((competence) => (
+            <LigneListe
+              key={competence.id}
+              className="flex items-center gap-3 rounded-3xl bg-creme px-4"
+              style={{ minHeight: 56 }}
+              nom={competence.nom}
+              detail={competence.description}
+            >
+              <Interrupteur
+                actif={!sujetsMasques.includes(competence.id)}
+                onChange={(nouvelleValeur) => reglerSujetExercice(competence.id, nouvelleValeur)}
+                libelle={`Afficher ${competence.nom} dans le menu Exercice`}
+              />
+            </LigneListe>
+          ))}
         </div>
 
         {competencesArchivees.length > 0 && (
@@ -321,30 +344,28 @@ export default function Parents() {
               {competencesArchivees.map((competence) => {
                 const reactive = sujetsReactivesParParent.includes(competence.id)
                 return (
-                  <div
+                  <LigneListe
                     key={competence.id}
                     className="flex items-center gap-3 rounded-3xl bg-creme px-4"
                     style={{ minHeight: 56 }}
+                    nom={competence.nom}
+                    badge={
+                      <span className="shrink-0 rounded-full bg-doux/20 px-2 py-0.5 text-[11px] font-black text-doux">
+                        Archivé
+                      </span>
+                    }
+                    detail={
+                      reactive
+                        ? 'Archivé par l’administrateur, réactivé par toi pour ton enfant.'
+                        : 'Archivé par l’administrateur pour toute la classe.'
+                    }
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="block text-[15px] font-black leading-tight">{competence.nom}</span>
-                        <span className="shrink-0 rounded-full bg-doux/20 px-2 py-0.5 text-[11px] font-black text-doux">
-                          Archivé
-                        </span>
-                      </span>
-                      <span className="block truncate text-[12px] font-extrabold text-doux">
-                        {reactive
-                          ? 'Archivé par l’administrateur, réactivé par toi pour ton enfant.'
-                          : 'Archivé par l’administrateur pour toute la classe.'}
-                      </span>
-                    </span>
                     <Interrupteur
                       actif={reactive}
                       onChange={(nouvelleValeur) => reglerReactivationSujet(competence.id, nouvelleValeur)}
                       libelle={`Réactiver ${competence.nom} dans le menu Exercice`}
                     />
-                  </div>
+                  </LigneListe>
                 )
               })}
             </div>
@@ -403,53 +424,30 @@ export default function Parents() {
       </SectionRepliable>
 
       {/* ───── Réinitialisation ───── */}
-      <section className="carte flex flex-col gap-3 p-5">
-        <div className="flex flex-col gap-0.5">
-          <Legende>Réinitialisation</Legende>
-          <span className="text-[12px] font-extrabold text-doux">
-            Efface pièces, médailles et objets pour repartir de zéro.
-          </span>
-        </div>
+      <SectionFixe titre="Réinitialisation" description="Efface pièces, médailles et objets pour repartir de zéro.">
         <button type="button" className="bouton-corail w-full" onClick={() => setConfirmeReset(true)}>
           Effacer toute la partie
         </button>
-      </section>
+      </SectionFixe>
 
       {/* ───── Contact ───── */}
-      <section className="carte flex flex-col gap-3 p-5">
-        <div className="flex flex-col gap-0.5">
-          <Legende>Une question, un problème ?</Legende>
-          <span className="text-[12px] font-extrabold text-doux">
-            Pour toute demande, problème ou modification de l’application, envoie un mail.
-          </span>
-        </div>
-        <a
-          href="mailto:andres.gomesiglesias@gmail.com"
-          className="bouton-secondaire w-full text-center"
-        >
+      <SectionFixe
+        titre="Une question, un problème ?"
+        description="Pour toute demande, problème ou modification de l’application, envoie un mail."
+      >
+        <a href="mailto:andres.gomesiglesias@gmail.com" className="bouton-secondaire w-full text-center">
           Envoyer un mail
         </a>
-      </section>
+      </SectionFixe>
 
       {/* ───── Modales ───── */}
       <Modale
         ouverte={Boolean(actionPersonnage)}
         onFermer={() => setActionPersonnage(null)}
-        titre={
-          actionPersonnage === 'charger'
-            ? 'Charger un personnage'
-            : actionPersonnage === 'modifier'
-              ? 'Modifier le nom du personnage'
-              : 'Créer un nouveau personnage'
-        }
+        titre={ACTIONS_PERSONNAGE[actionPersonnage]?.titre}
       >
         <p className="mb-4 text-[14px] font-extrabold leading-snug text-doux">
-          {actionPersonnage === 'charger' &&
-            'Tape le nom et le prénom d’un personnage déjà créé dans la classe pour reprendre sa partie sur cet appareil.'}
-          {actionPersonnage === 'modifier' &&
-            'Le personnage actif garde ses pièces, médailles et objets, seul son nom change.'}
-          {actionPersonnage === 'creer' &&
-            'Un personnage neuf est créé sur cet appareil, avec pièces, médailles et objets à zéro. La partie du personnage actif sera remplacée.'}
+          {ACTIONS_PERSONNAGE[actionPersonnage]?.texte}
         </p>
         <div className="mb-4 flex items-center gap-2">
           <input
@@ -488,101 +486,36 @@ export default function Parents() {
             type="button"
             className="bouton-principal w-full"
             disabled={validationEnCours || brouillonNom.trim() === '' || brouillonPrenom.trim() === ''}
-            onClick={async () => {
-              const nom = brouillonNom.trim()
-              const prenom = brouillonPrenom.trim()
-              setValidationEnCours(true)
-              const trouve = await trouverCamarade(nom, prenom, donnees.deviceId)
-              setValidationEnCours(false)
-
-              if (actionPersonnage === 'charger') {
-                if (!trouve) {
-                  setErreurPersonnage(`Aucun personnage ne s’appelle ${prenom} ${nom} dans la classe.`)
-                  return
-                }
-                reprendrePersonnageCamarade(trouve)
-                setActionPersonnage(null)
-                aller('accueil')
-                return
-              }
-
-              if (actionPersonnage === 'modifier') {
-                if (trouve) {
-                  setErreurPersonnage(`${prenom} ${nom} existe déjà dans la classe. Utilise plutôt « Charger ».`)
-                  return
-                }
-                renommerPersonnageActuel(nom, prenom)
-                setActionPersonnage(null)
-                setNotification(`Nom mis à jour : te voilà ${prenom} ${nom} !`)
-                return
-              }
-
-              // actionPersonnage === 'creer'
-              if (trouve) {
-                setErreurPersonnage(`${prenom} ${nom} existe déjà dans la classe. Utilise plutôt « Charger ».`)
-                return
-              }
-              setValidationEnCours(true)
-              const creation = await creerNouveauPersonnage(nom, prenom)
-              setValidationEnCours(false)
-              if (creation?.ok === false) {
-                setErreurPersonnage('Impossible de créer le personnage pour l’instant. Vérifie la connexion internet et réessaie.')
-                return
-              }
-              setActionPersonnage(null)
-              aller('accueil')
-            }}
+            onClick={validerPersonnage}
           >
-            {actionPersonnage === 'charger' ? 'Charger' : actionPersonnage === 'modifier' ? 'Modifier' : 'Créer'}
+            {ACTIONS_PERSONNAGE[actionPersonnage]?.bouton}
           </button>
         </div>
       </Modale>
 
-      <Modale
+      <ModaleConfirmation
         ouverte={Boolean(archiveASupprimer)}
         onFermer={() => setArchiveASupprimer(null)}
         titre="Supprimer définitivement ce personnage ?"
-      >
-        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
-          Sa partie (pièces, médailles, objets) sera perdue pour toujours, sans possibilité de la reprendre.
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setArchiveASupprimer(null)}>
-            Annuler
-          </button>
-          <button
-            type="button"
-            className="bouton-corail w-full"
-            onClick={() => {
-              supprimerArchivePersonnage(archiveASupprimer)
-              setArchiveASupprimer(null)
-            }}
-          >
-            Oui, supprimer
-          </button>
-        </div>
-      </Modale>
+        texte="Sa partie (pièces, médailles, objets) sera perdue pour toujours, sans possibilité de la reprendre."
+        confirmer="Oui, supprimer"
+        onConfirmer={() => {
+          supprimerArchivePersonnage(archiveASupprimer)
+          setArchiveASupprimer(null)
+        }}
+      />
 
-      <Modale ouverte={confirmeReset} onFermer={() => setConfirmeReset(false)} titre="Effacer toute la partie ?">
-        <p className="mb-5 text-[17px] font-extrabold leading-snug text-doux">
-          Les pièces, les médailles et les objets seront perdus. Pense à exporter la partie avant, si tu veux la garder.
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <button type="button" className="bouton-secondaire w-full" onClick={() => setConfirmeReset(false)}>
-            Annuler
-          </button>
-          <button
-            type="button"
-            className="bouton-corail w-full"
-            onClick={() => {
-              reinitialiser()
-              setConfirmeReset(false)
-            }}
-          >
-            Oui, tout effacer
-          </button>
-        </div>
-      </Modale>
+      <ModaleConfirmation
+        ouverte={confirmeReset}
+        onFermer={() => setConfirmeReset(false)}
+        titre="Effacer toute la partie ?"
+        texte="Les pièces, les médailles et les objets seront perdus. Pense à exporter la partie avant, si tu veux la garder."
+        confirmer="Oui, tout effacer"
+        onConfirmer={() => {
+          reinitialiser()
+          setConfirmeReset(false)
+        }}
+      />
 
       <Fiches
         ouverte={Boolean(fichesDe)}
@@ -623,19 +556,4 @@ function erreursParSujet(erreurs, matiere, combienParSujet = 3) {
   return sujets.sort((a, b) => b.total - a.total)
 }
 
-function formaterDate(iso) {
-  const [a, m, j] = iso.split('-')
-  return `${j}.${m}.${a}`
-}
-
-/** Date + heure lisibles à partir d'un horodatage ISO complet (ex. date d'archivage). */
-function formaterDateHeure(iso) {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '—'
-  const jj = String(date.getDate()).padStart(2, '0')
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const hh = String(date.getHours()).padStart(2, '0')
-  const min = String(date.getMinutes()).padStart(2, '0')
-  return `${jj}.${mm}.${date.getFullYear()} à ${hh}:${min}`
-}
 
